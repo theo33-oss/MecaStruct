@@ -10,7 +10,7 @@
 // Le numéro VERSION change avec construire_web.py (même empreinte que le build : zip, plotly, scripts, style.css) : les
 // anciennes copies sont effacées. Le cache du Python compilé (mecastruct-pyc, tenu par la page) n'est jamais effacé ici.
 
-const VERSION = "mecastruct-1.7.0-25b79361";
+const VERSION = "mecastruct-1.7.0-54f32e20";
 const CDN_CACHE = "mecastruct-cdn-314.0.8"; // posé par construire_web.py : version de Pyodide ; adresses à version figée
 const CDN = ["https://cdn.jsdelivr.net/", "https://cdnjs.cloudflare.com/", "https://unpkg.com/", "https://files.pythonhosted.org/", "https://pypi.org/"];
 

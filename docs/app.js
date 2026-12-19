@@ -165,14 +165,18 @@ const App = (() => {
   const biblios = new Map();
   function bibliotheque(id, test) {
     if (!biblios.has(id)) {
-      biblios.set(id, new Promise((ok, ko) => {
+      biblios.set(id, (async () => {
+        if (test()) return;
         const s = document.getElementById("script-" + id);
-        const echec = () => ko(new Error("chargement de « " + id + " » impossible"));
-        if (test()) return ok();
-        if (!s || s.dataset.echec) return echec();
-        s.addEventListener("load", () => (test() ? ok() : echec()));
-        s.addEventListener("error", echec);
-      }));
+        if (s && !s.dataset.echec) { // le CDN principal répond (ou va répondre)
+          if (await new Promise((r) => { s.addEventListener("load", () => r(test())); s.addEventListener("error", () => r(false)); })) return;
+        }
+        if (s && s.dataset.secours) { // repli sur unpkg : même fichier, même empreinte « integrity »
+          const n = el("script", { src: s.dataset.secours, integrity: s.integrity, crossorigin: "anonymous" });
+          if (await new Promise((r) => { n.onload = () => r(test()); n.onerror = () => r(false); document.head.append(n); })) return;
+        }
+        throw new Error("chargement de « " + id + " » impossible");
+      })());
     }
     return biblios.get(id);
   }
@@ -496,16 +500,22 @@ const App = (() => {
   // Deux moteurs de tracé : plotly.js « basic » (index.html, 1 Mo : courbes et barres) et, seulement pour une figure en 3D
   // (scatter3d, cone), plotly.js « gl3d » chargé à la demande. Le second est rangé dans window.Plotly3D : il ne prend pas
   // la place du premier (le bundle s'écrit dans window.Plotly : on le remet aussitôt en place).
-  const PLOTLY_3D = { src: "https://cdn.jsdelivr.net/npm/plotly.js-gl3d-dist-min@3.0.1/plotly-gl3d.min.js", integrity: "sha384-A0EijT3kCTyfFJW/IaRTp9a7KrbnGdkMQ8sI48OOWTSd8rFkQ7D5V6SMdssJN7W4" };
+  const PLOTLY_3D = { src: "https://cdn.jsdelivr.net/npm/plotly.js-gl3d-dist-min@3.0.1/plotly-gl3d.min.js", integrity: "sha384-A0EijT3kCTyfFJW/IaRTp9a7KrbnGdkMQ8sI48OOWTSd8rFkQ7D5V6SMdssJN7W4",
+    secours: "https://unpkg.com/plotly.js-gl3d-dist-min@3.0.1/plotly-gl3d.min.js" };
   const est3D = (f) => !!f && Array.isArray(f.data) && f.data.some((t) => t && /3d$|^cone$/.test(t.type || ""));
   let promesse3D = null;
   function charger3D() {
     if (window.Plotly3D) return Promise.resolve(window.Plotly3D);
     if (!promesse3D) {
       promesse3D = (async () => {
-        const rep = await fetch(PLOTLY_3D.src, { integrity: PLOTLY_3D.integrity, mode: "cors" });
-        if (!rep.ok) throw new Error("plotly 3D : réponse " + rep.status);
-        const texte = await rep.text();
+        let texte = null;
+        for (const adresse of [PLOTLY_3D.src, PLOTLY_3D.secours]) { // CDN principal, puis unpkg (même empreinte)
+          try {
+            const rep = await fetch(adresse, { integrity: PLOTLY_3D.integrity, mode: "cors" });
+            if (rep.ok) { texte = await rep.text(); break; }
+          } catch (e) { /* adresse suivante */ }
+        }
+        if (texte === null) throw new Error("plotly 3D : téléchargement impossible");
         // exécuté d'un seul trait : window.Plotly (basic) est remis en place avant que rien d'autre ne s'exécute
         const basic = window.Plotly;
         try { (0, eval)(texte + "\n//# sourceURL=plotly-gl3d.min.js"); window.Plotly3D = window.Plotly; } finally { window.Plotly = basic; }
@@ -697,8 +707,22 @@ const App = (() => {
     try {
       return JSON.parse(pont.appeler(ident, JSON.stringify(saisie)));
     } catch (e) {
+      if (/pyodide_fatal_error|fatal error/i.test(String(e && (e.message || e)))) return moteurArrete();
       return { ok: false, erreur: "Erreur inattendue du calcul : " + e.message };
     }
+  }
+
+  // Pyodide s'est arrêté (mémoire saturée, erreur fatale) : plus aucun calcul ne peut aboutir avant un rechargement.
+  // Un seul bandeau « Recharger », quel que soit le nombre de calculs refusés ensuite.
+  function moteurArrete() {
+    const texte = "Le moteur de calcul s'est arrêté (mémoire insuffisante ou erreur interne). Rechargez la page pour le relancer ; vos saisies sont gardées dans ce navigateur.";
+    if (!$("bandeau-arret")) {
+      const b = message("erreur", texte + " ");
+      b.id = "bandeau-arret";
+      b.append(el("button", { type: "button", class: "primaire", texte: "Recharger", onclick: () => location.reload() }));
+      $("contenu").before(b);
+    }
+    return { ok: false, erreur: texte };
   }
 
   // ---------- saisies des pages, partagées pour les échanges entre pages (section → Poutres…) ----------
@@ -1017,12 +1041,13 @@ const App = (() => {
     const nbCalcul = PAGES.filter((p) => p.genre === "machine").length;
     return "Déjà lisibles : " + lisibles.join(", ") + ". En préparation : les " + nbCalcul + " pages de calcul, le convertisseur, les matériaux et les références : elles s'activent toutes à la fin de l'étape 4/4.";
   }
+  let dernierPas = performance.now(); // dernière étape de chargement atteinte (garde de 90 s)
   function etat(texte, pas) {
     $("etat").className = "message info";
     $("etat-texte").textContent = texte;
     $("etat").hidden = !texte;
     $("avance").hidden = !pas;
-    if (pas) $("avance").value = pas;
+    if (pas) { $("avance").value = pas; dernierPas = performance.now(); }
     if (!texte) arreterMinuteur();
   }
 
@@ -1120,6 +1145,26 @@ await compiler()
     await cache.put(cle, new Response(octets));
   }
 
+  // Message d'échec du chargement avec « Réessayer » (un seul bouton, même si le message change).
+  function messageChargement(texte) {
+    $("etat").hidden = false;
+    $("etat").className = "message erreur";
+    $("etat").setAttribute("role", "alert");
+    $("etat-texte").textContent = texte;
+    $("avance").hidden = true;
+    if (!$("etat-reessayer")) $("etat").append(el("button", { id: "etat-reessayer", type: "button", class: "secondaire petit", texte: "Réessayer", onclick: () => location.reload() }));
+  }
+
+  // Garde : une étape qui ne se termine pas en 90 s (connexion coupée sans erreur, CDN muet) est signalée ; le chargement
+  // continue si la connexion revient, et le message disparaît alors avec l'état « prêt ».
+  const DELAI_GARDE = 90000;
+  let gardeDite = false;
+  function surveillerChargement() {
+    if (gardeDite || performance.now() - dernierPas < DELAI_GARDE) return;
+    gardeDite = true;
+    messageChargement("Le chargement ne progresse plus depuis 90 secondes (connexion très lente ou coupée, ou bloqueur de contenu). Cliquez sur « Réessayer » ; vos saisies sont gardées dans ce navigateur.");
+  }
+
   async function demarrer() {
     const build = document.querySelector('meta[name="build"]')?.content || "";
     $("version").textContent = "version " + VERSION + (build ? " · build " + build : "");
@@ -1141,7 +1186,8 @@ await compiler()
     $("etat-detail").textContent = detailChargement();
     $("etat-duree").hidden = false;
     majDuree(debut);
-    minuteur = setInterval(() => majDuree(debut), 1000);
+    dernierPas = performance.now();
+    minuteur = setInterval(() => { majDuree(debut); surveillerChargement(); }, 1000);
     const empreinteZip = document.querySelector('meta[name="zip"]')?.content || Date.now();
     // les deux archives (calcul, plotly allégé) partent tout de suite, en parallèle de Pyodide ; lues plus tard, déjà arrivées
     const archiveZip = fetch("mecastruct.zip?v=" + empreinteZip).then((r) => lire(r, "mecastruct.zip").arrayBuffer());
@@ -1185,11 +1231,7 @@ await compiler()
       $("etat-duree").hidden = true;
       $("etat-detail").hidden = true;
       for (const x of document.querySelectorAll(".exemple")) x.remove(); // le lien « Ouvrir la vraie page » ne s'activerait jamais
-      $("etat").className = "message erreur";
-      $("etat").setAttribute("role", "alert");
-      $("etat-texte").textContent = "Le calcul n'a pas pu se charger (la connexion Internet est nécessaire la première fois). Vérifiez la connexion Internet, puis réessayez. Détail : " + echec;
-      $("avance").hidden = true;
-      if (!$("etat-reessayer")) $("etat").append(el("button", { id: "etat-reessayer", type: "button", class: "secondaire petit", texte: "Réessayer", onclick: () => location.reload() }));
+      messageChargement("Le calcul n'a pas pu se charger (la connexion Internet est nécessaire la première fois). Vérifiez la connexion Internet, puis réessayez. Détail : " + echec);
       for (const m of document.querySelectorAll("[data-attente-calcul]")) m.replaceWith(messageEchec()); // pages déjà ouvertes : plus d'attente éternelle
       return;
     }

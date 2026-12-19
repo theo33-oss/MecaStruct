@@ -29,6 +29,17 @@ def main() -> int:
     if not trouvees:
         print("Aucune empreinte integrity trouvée : la page n'est plus protégée.")
         return 1
+    # adresses de repli (data-secours=, unpkg) : le même fichier doit avoir la même empreinte que l'adresse principale
+    for nom in ("index.html", "app.js"):
+        texte = (DOCS / nom).read_text(encoding="utf-8")
+        for balise in re.findall(r"<(?:script|link)\b[^>]*>", texte):
+            repli, empreinte = re.search(r'data-secours="(https://[^"]+)"', balise), re.search(r'integrity="(sha384-[^"]+)"', balise)
+            if repli and empreinte:
+                trouvees.append((repli.group(1), empreinte.group(1)))
+        # objet JS { src: "…", integrity: "…", secours: "…" }
+        for bloc in re.findall(r"\{[^{}]*\bintegrity\s*:[^{}]*\bsecours\s*:[^{}]*\}", texte):
+            repli, empreinte = re.search(r'secours\s*:\s*"(https://[^"]+)"', bloc), re.search(r'integrity\s*:\s*"(sha384-[^"]+)"', bloc)
+            trouvees.append((repli.group(1), empreinte.group(1)))
     ecarts = 0
     for adresse, attendue in trouvees:
         obtenue = somme(adresse)

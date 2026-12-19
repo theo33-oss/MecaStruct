@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#2C2348" media="(prefers-color-scheme: dark)">
 <meta name="zip" content="6e306c29">
 <meta name="plotly" content="paquets/plotly-7.1.0-12feb9bc.zip">
-<meta name="build" content="25b79361">
+<meta name="build" content="54f32e20">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -27,7 +27,7 @@
 try { var t = localStorage.getItem("mecastruct.theme"); if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.dataset.theme = t; } catch (e) { document.documentElement.dataset.theme = "light"; }
 </script>
 <link rel="stylesheet" href="style.css?v=bc384582">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" media="print" onload="this.media='all'" data-secours="https://unpkg.com/katex@0.16.11/dist/katex.min.css" onerror="if(!this.dataset.essaye){this.dataset.essaye=1;this.href=this.dataset.secours}">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous"></noscript>
 </head>
 <body>
@@ -71,9 +71,9 @@ try { var t = localStorage.getItem("mecastruct.theme"); if (t !== "light" && t !
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script id="script-pyodide" async src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js" integrity="sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo" crossorigin="anonymous" onerror="this.dataset.echec=1"></script>
-<script id="script-plotly" async src="https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@3.0.1/plotly-basic.min.js" integrity="sha384-f7DYOxgF8vFtWQJTH76yjeKSWvD1nr0M+XqZKbw8A11Af7XsTqZmRBvxrUcTgYW9" crossorigin="anonymous" onerror="this.dataset.echec=1"></script>
-<script id="script-katex" async src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" onerror="this.dataset.echec=1"></script>
-<script defer src="app.js?v=aabee36a"></script>
+<script id="script-plotly" async src="https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@3.0.1/plotly-basic.min.js" data-secours="https://unpkg.com/plotly.js-basic-dist-min@3.0.1/plotly-basic.min.js" integrity="sha384-f7DYOxgF8vFtWQJTH76yjeKSWvD1nr0M+XqZKbw8A11Af7XsTqZmRBvxrUcTgYW9" crossorigin="anonymous" onerror="this.dataset.echec=1"></script>
+<script id="script-katex" async src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" data-secours="https://unpkg.com/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" onerror="this.dataset.echec=1"></script>
+<script defer src="app.js?v=3c66f659"></script>
 <script defer src="js/accueil.js?v=1d69dbc2"></script>
 <script defer src="js/machine.js?v=0e293d4c"></script>
 <script defer src="js/guide.js?v=1b65412e"></script>
