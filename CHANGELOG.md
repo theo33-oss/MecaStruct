@@ -12,6 +12,7 @@ l'installateur Windows de chaque version est dans les [Releases](https://github.
 
 ## Non publié (site)
 
+- Site : le préchargement ne télécharge plus que les roues des autres pages (adresses lues dans pyodide-lock.json, sans import) ; scipy, shapely, sympy… ne sont importés qu'à l'ouverture de la page qui les demande (l'accueil est prêt plus vite) ; rien n'est préchargé en mode économie de données, sous 4 Go de mémoire ou sur écran tactile.
 - Site : chargement plus fiable : réponse « ok » exigée pour le zip du calcul et plotly, message et bouton « Réessayer » quand une étape ne progresse plus depuis 90 s, un seul bandeau « Recharger » si Pyodide s'arrête (erreur fatale), repli sur unpkg pour plotly.js (basic et gl3d) et KaTeX avec la même empreinte `integrity` (vérifiée par `verifier_sri.py`).
 - Site : le Python compilé (.pyc de plotly, numpy, pandas et du calcul, 6 Mo) est gardé dans le navigateur (cache `mecastruct-pyc`) après la première visite ; les visites suivantes sautent la compilation (étape « mecastruct » de 7 s à 3 s sur la machine d'essai).
 - Site, service worker : les fichiers à adresse `?v=` sont servis d'abord depuis la copie, `?verif` et `?maj` ne sont jamais gardés ; la page envoie la liste de ce qu'elle a chargé (Pyodide, paquets, plotly, KaTeX, calcul) une fois « prêt » puis après le préchargement, pour un usage hors ligne dès la première visite ; le cache des bibliothèques porte la version de Pyodide (`mecastruct-cdn-<version>`, les autres sont effacés) ; la clé du service worker suit le build (js/*.js compris).

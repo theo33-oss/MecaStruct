@@ -777,18 +777,43 @@ const App = (() => {
     return enCours.get(cle);
   }
 
-  // Dès que le calcul est prêt, charge en arrière-plan les bibliothèques des autres pages (scipy, shapely, jinja2, sympy) :
-  // l'accueil se lit pendant ce temps et les pages lourdes s'ouvrent ensuite sans attente. Évité en mode économie de données.
+  // Dès que le calcul est prêt, télécharge en arrière-plan les roues des autres pages (scipy, shapely, jinja2, sympy…) sans
+  // les importer : elles restent dans le cache (navigateur et service worker) et l'import se fait à l'ouverture de la page.
+  // Rien du tout en mode économie de données, sur un appareil à moins de 4 Go de mémoire ou à écran tactile (téléphone) :
+  // il n'y télécharge que ce que la page ouverte demande.
+  const prechargementPermis = () => {
+    if (navigator.connection && navigator.connection.saveData) return false;
+    if (navigator.deviceMemory && navigator.deviceMemory < 4) return false;
+    if (window.matchMedia && matchMedia("(pointer: coarse)").matches) return false;
+    return true;
+  };
+  // Adresses des roues (paquets Pyodide et leurs dépendances non encore chargées), d'après pyodide-lock.json.
+  async function adressesRoues(noms) {
+    const base = new URL(".", $("script-pyodide").src).href;
+    const lock = await (await fetch(base + "pyodide-lock.json")).json();
+    const deja = new Set(Object.keys(App.pyodide.loadedPackages || {}).map((n) => n.toLowerCase()));
+    const vus = new Set(), adresses = [];
+    const pile = [...noms];
+    while (pile.length) {
+      const nom = String(pile.pop()).toLowerCase().replace(/_/g, "-");
+      if (vus.has(nom) || deja.has(nom)) continue;
+      vus.add(nom);
+      const p = lock.packages[nom];
+      if (!p) continue; // pas un paquet Pyodide (pur Python pris sur PyPI) : rien à télécharger d'avance
+      adresses.push(base + p.file_name);
+      pile.push(...(p.depends || []));
+    }
+    return adresses;
+  }
   async function prechargerPages() {
-    if (navigator.connection && navigator.connection.saveData) return;
-    const vues = new Set();
-    for (const p of PAGES) {
-      if (!p.pont) continue;
-      const cle = p.pont + "|" + (p.paquets || []).join(",");
-      if (vues.has(cle)) continue;
-      vues.add(cle);
+    if (!prechargementPermis()) return;
+    const noms = new Set();
+    for (const p of PAGES) if (p.pont) for (const n of [...(PAQUETS_PONT[p.pont] || []), ...(p.paquets || [])]) noms.add(n);
+    let adresses = [];
+    try { adresses = await adressesRoues([...noms]); } catch (e) { return; }
+    for (const url of adresses) {
       await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 3000 }) : setTimeout(r, 300)));
-      try { await preparer(p); } catch (e) { console.warn("Préchargement impossible :", p.id, e); }
+      try { const r = await fetch(url); if (r.ok) await r.arrayBuffer(); } catch (e) { /* réseau refusé : la page téléchargera elle-même */ }
     }
   }
 
