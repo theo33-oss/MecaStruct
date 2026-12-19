@@ -1,18 +1,53 @@
 "use strict";
 // Service worker : le site reste utilisable sans Internet après une première visite.
-// Fichiers du site : réseau d'abord (toujours la dernière version), copie gardée pour le hors ligne.
-// Bibliothèques des CDN (Pyodide, Plotly, KaTeX) : adresses à version figée, donc copie gardée d'abord.
-// Le numéro change avec construire_web.py (empreinte du zip) : les anciennes copies sont alors effacées.
+// Fichiers du site à adresse versionnée (?v=empreinte du contenu) : copie gardée d'abord, une nouvelle version a une autre adresse.
+// Les autres (la page elle-même…) : réseau d'abord (toujours la dernière version, 4 s au plus), copie gardée pour le hors ligne.
+// ?verif= et ?maj= (usage unique, horodatage) : toujours le réseau, jamais gardés.
+// Bibliothèques (CDN : Pyodide, plotly.js, KaTeX, paquets PyPI ; dossier paquets/ : plotly allégé) : copie gardée d'abord,
+// d'une version du site à l'autre ; le cache des CDN porte la version de Pyodide, les autres sont effacés.
+// Première visite : ce qui est chargé avant l'installation ne passe pas par ici ; la page envoie ensuite la liste des adresses
+// (message « precache », après « prêt »), prises dans le cache HTTP du navigateur sans nouveau téléchargement.
+// Le numéro VERSION change avec construire_web.py (même empreinte que le build : zip, plotly, scripts, style.css) : les
+// anciennes copies sont effacées. Le cache du Python compilé (mecastruct-pyc, tenu par la page) n'est jamais effacé ici.
 
-const VERSION = "mecastruct-1.7.0-da0bddcb";
-const CDN_CACHE = "mecastruct-cdn"; // adresses à version figée : gardées d'une version du site à l'autre
-const CDN = ["https://cdn.jsdelivr.net/", "https://cdnjs.cloudflare.com/", "https://files.pythonhosted.org/", "https://pypi.org/"];
+const VERSION = "mecastruct-1.7.0-c13b435c";
+const CDN_CACHE = "mecastruct-cdn-314.0.8"; // posé par construire_web.py : version de Pyodide ; adresses à version figée
+const CDN = ["https://cdn.jsdelivr.net/", "https://cdnjs.cloudflare.com/", "https://unpkg.com/", "https://files.pythonhosted.org/", "https://pypi.org/"];
+
+const estCdn = (url) => CDN.some((c) => url.startsWith(c));
+const estPaquet = (url) => url.startsWith(self.registration.scope + "paquets/");
+
+async function precacher(adresses, page, build) {
+  const portee = self.registration.scope;
+  for (const url of new Set(adresses)) {
+    const externe = estCdn(url);
+    if (!externe && !url.startsWith(portee)) continue;
+    try {
+      const cache = await caches.open(externe || estPaquet(url) ? CDN_CACHE : VERSION);
+      if (await cache.match(url)) continue;
+      // déjà dans le cache HTTP du navigateur (force-cache) : rien n'est retéléchargé, et c'est le contenu que la page a reçu
+      const rep = await fetch(url, url === page ? { cache: "no-cache" } : { mode: "cors", credentials: "omit", cache: "force-cache" });
+      if (!rep.ok) continue;
+      // page plus récente que les scripts gardés (mise en ligne entre-temps) : elle serait cassée hors ligne
+      if (url === page && !(await rep.clone().text()).includes(`name="build" content="${build}"`)) continue;
+      await cache.put(url, rep);
+    } catch (e) { /* hors ligne ou stockage plein : les autres adresses sont tentées */ }
+  }
+  // les plotly allégés d'anciennes versions ne servent plus
+  const cdn = await caches.open(CDN_CACHE);
+  for (const req of await cdn.keys()) if (estPaquet(req.url) && !adresses.includes(req.url)) await cdn.delete(req);
+}
+
+self.addEventListener("message", (e) => {
+  const d = e.data;
+  if (d && d.type === "precache" && Array.isArray(d.adresses)) e.waitUntil(precacher(d.adresses, d.page, d.build));
+});
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     // seulement les copies de MecaStruct : l'origine (…github.io) est partagée avec d'autres projets, dont les caches restent intacts
-    for (const nom of await caches.keys()) if (nom.startsWith("mecastruct-") && nom !== VERSION && nom !== CDN_CACHE) await caches.delete(nom);
+    for (const nom of await caches.keys()) if (nom.startsWith("mecastruct-") && nom !== VERSION && nom !== CDN_CACHE && nom !== "mecastruct-pyc") await caches.delete(nom);
     await self.clients.claim();
   })());
 });
@@ -21,7 +56,7 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = req.url;
-  if (CDN.some((c) => url.startsWith(c))) {
+  if (estCdn(url) || estPaquet(url)) {
     e.respondWith((async () => {
       const cache = await caches.open(CDN_CACHE);
       const garde = await cache.match(req);
@@ -35,7 +70,12 @@ self.addEventListener("fetch", (e) => {
       // vérification de version (?verif=) et actualisation forcée (?maj=) : toujours le réseau, jamais gardées en copie
       if (/[?&](verif|maj)=/.test(url)) return fetch(req);
       const cache = await caches.open(VERSION);
-      const copie = () => cache.match(req, { ignoreSearch: url.includes("mecastruct.zip") ? false : true });
+      // adresse versionnée (?v=empreinte) : son contenu ne change jamais, la copie répond d'abord
+      if (/[?&]v=[0-9a-f]{8}$/.test(url)) {
+        const garde = await cache.match(req);
+        if (garde) return garde;
+      }
+      const copie = () => cache.match(req, { ignoreSearch: !url.includes("mecastruct.zip") });
       const reseau = fetch(req).then((rep) => {
         if (rep.ok) cache.put(req, rep.clone());
         return rep;

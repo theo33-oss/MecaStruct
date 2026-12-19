@@ -12,6 +12,7 @@ l'installateur Windows de chaque version est dans les [Releases](https://github.
 
 ## Non publié (site)
 
+- Site, service worker : les fichiers à adresse `?v=` sont servis d'abord depuis la copie, `?verif` et `?maj` ne sont jamais gardés ; la page envoie la liste de ce qu'elle a chargé (Pyodide, paquets, plotly, KaTeX, calcul) une fois « prêt » puis après le préchargement, pour un usage hors ligne dès la première visite ; le cache des bibliothèques porte la version de Pyodide (`mecastruct-cdn-<version>`, les autres sont effacés) ; la clé du service worker suit le build (js/*.js compris).
 - Site : plotly.js « basic » (1 Mo au lieu de 4,7 Mo) pour les courbes et les barres ; plotly.js « gl3d » (1,6 Mo) n'est téléchargé qu'à l'ouverture d'une figure en 3D (ossature, treillis 3D), avec son empreinte `integrity`.
 - Site : plotly (Python) allégé à 2,7 Mo, rangé dans `docs/paquets/` et déballé directement avec le calcul ; Pyodide charge numpy, pandas, narwhals et packaging d'un coup ; plus de micropip ni de pypi.org au démarrage (micropip seulement pour openpyxl).
 - Site : retrait du genre de page « bureau » (code mort : aucune page ne l'utilisait).

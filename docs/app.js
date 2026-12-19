@@ -1045,10 +1045,32 @@ const App = (() => {
     toast(ok ? "Liens du site et du projet copiés : collez-les dans votre message." : "Copie impossible : le navigateur refuse l'accès au presse-papiers.");
   }
 
+  // Version de Pyodide chargée par index.html : elle nomme le cache des bibliothèques (mecastruct-cdn-<version>, voir sw.js).
+  const versionPyodide = () => (($("script-pyodide") || {}).src || "").match(/pyodide\/v([0-9.]+)\//)?.[1] || "";
+
   async function actualiserSite() {
     try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* pas de service worker */ }
-    try { for (const n of await caches.keys()) if (n.startsWith("mecastruct-") && n !== "mecastruct-cdn") await caches.delete(n); } catch (e) { /* pas de cache */ }
+    // les copies de MecaStruct, sauf les bibliothèques de la version de Pyodide en cours et le Python compilé
+    try { for (const n of await caches.keys()) if (n.startsWith("mecastruct-") && n !== "mecastruct-cdn-" + versionPyodide() && n !== "mecastruct-pyc") await caches.delete(n); } catch (e) { /* pas de cache */ }
     location.replace(location.pathname + "?maj=" + Date.now() + location.hash);
+  }
+
+  // Hors ligne dès la première visite : le service worker garde la page, ses scripts et ce que le navigateur a déjà
+  // téléchargé (Pyodide, ses paquets, plotly, KaTeX, le calcul), sans rien retélécharger. Appelé une fois « prêt ».
+  async function preparerHorsLigne(build) {
+    if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
+    const reg = await navigator.serviceWorker.register("sw.js");
+    try { await reg.update(); } catch (e) { /* hors ligne */ }
+    const nouveau = reg.installing || reg.waiting; // nouvelle version : attendre qu'elle ait effacé les anciennes copies
+    if (nouveau && nouveau.state !== "activated") {
+      await new Promise((ok) => nouveau.addEventListener("statechange", () => { if (nouveau.state === "activated" || nouveau.state === "redundant") ok(); }));
+    }
+    const actif = (await navigator.serviceWorker.ready).active;
+    if (!actif) return;
+    const page = new URL(location.pathname, location.href).href;
+    const balises = document.querySelectorAll("script[src], link[rel~=stylesheet], link[rel~=icon], link[rel=manifest], link[rel=apple-touch-icon]");
+    const vues = performance.getEntriesByType("resource").map((r) => r.name);
+    actif.postMessage({ type: "precache", page, build, adresses: [...new Set([page, ...[...balises].map((b) => b.src || b.href), ...vues])] });
   }
 
   // Compare le build de cette page à celui du site en ligne : une page ancienne le dit et propose de se mettre à jour.
@@ -1137,15 +1159,14 @@ const App = (() => {
     mesures.total = Math.round(performance.now() - debut);
     mesures.pret = Math.round(performance.now()); // depuis l'ouverture de la page
     await bibliotheque("katex", () => !!window.katex).catch(() => {}); // formules : sans KaTeX elles s'affichent en texte brut
-    if ("serviceWorker" in navigator && location.protocol === "https:") {
-      navigator.serviceWorker.register("sw.js").catch((e) => console.warn("Hors ligne indisponible :", e));
-    }
+    preparerHorsLigne(build).catch((e) => console.warn("Hors ligne indisponible :", e));
     console.info("MecaStruct prêt", mesures);
     etat("");
     document.dispatchEvent(new Event("mecastruct:pret"));
     // fin du chargement : seules les pages qui dépendent du calcul se redessinent (l'accueil et les textes gardent leur défilement et leurs replis)
     if (courante && ["machine", "convertisseur", "base", "references", "glossaire"].includes(courante.genre)) afficher();
-    prechargerPages();
+    // une fois les paquets des autres pages téléchargés (scipy, shapely, sympy…), ils rejoignent la copie hors ligne
+    prechargerPages().then(() => preparerHorsLigne(build)).catch(() => {});
   }
 
   function genre(nom, rendu) {
