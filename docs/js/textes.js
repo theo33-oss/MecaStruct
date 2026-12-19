@@ -4,35 +4,42 @@
 (() => {
   const { el } = App;
 
-  // Section « Vérifications indépendantes » de la page Limites : cas à solution exacte (services/verifications.py), calculés
+  // Section « Vérifications indépendantes » de la page Limites : cas de référence (services/verifications.py), calculés
   // à l'ouverture de la page seulement (le calcul des poutres demande scipy, chargé à ce moment-là).
   function verifications(zone, page, { pret, perime }) {
     const corps = el("div", {});
     zone.append(el("section", { class: "verifications", "aria-labelledby": "verif-titre" },
       el("h2", { id: "verif-titre", texte: "Vérifications indépendantes" }),
-      el("p", { texte: "Chaque ligne compare MecaStruct à une formule fermée de manuel, refaite à la main dans le code : aucune valeur ne vient d'une norme ni de la mémoire. L'écart est relatif ; la ligne est conforme quand il ne dépasse pas la tolérance (1e-9, soit de l'arrondi de calcul). Ces calculs sont refaits à chaque ouverture de cette page." }),
+      el("p", { texte: "Chaque ligne compare MecaStruct à une valeur de référence, dont le genre est écrit en tête de groupe : formule de manuel refaite à la main dans le code, document de cours ou de TD, valeur de norme saisie à la main. L'écart est relatif ; la ligne est conforme quand il ne dépasse pas sa tolérance : 1e-9 (arrondi de calcul) pour les formules, une valeur justifiée sur la ligne pour les autres genres. Ces calculs sont refaits à chaque ouverture de cette page." }),
+      el("p", {}, el("a", { href: "verification.html", texte: "Les mêmes cas sur une page simple, lisible sans attendre le calcul" })),
       corps));
 
-    const tableau = (lignes) => {
-      const groupes = [...new Set(lignes.map((l) => l.page))];
+    const tableau = (lignes, genres) => {
+      const entete = (classe, texte) => el("tr", { class: classe }, el("th", { scope: "colgroup", colspan: "6", texte }));
       const corpsTable = [];
-      for (const g of groupes) {
-        corpsTable.push(el("tr", { class: "verif-groupe" }, el("th", { scope: "colgroup", colspan: "6", texte: g })));
-        for (const l of lignes.filter((x) => x.page === g)) {
-          corpsTable.push(el("tr", { "data-id": l.id },
-            el("td", {}, el("strong", { texte: l.titre }),
-              l.donnees ? el("div", { class: "legende", texte: l.donnees }) : null,
-              l.reference ? el("div", { class: "legende", texte: l.reference }) : null,
-              l.erreur ? el("div", { class: "ecart", texte: l.erreur }) : null),
-            el("td", { texte: l.formule }),
-            el("td", { class: "num", texte: `${l.cible_txt} ${l.unite}` }),
-            el("td", { class: "num", texte: `${l.calculee_txt} ${l.unite}` }),
-            el("td", { class: "num", texte: l.ecart_txt }),
-            el("td", { class: "verdict " + (l.ok ? "succes" : "erreur"), texte: l.ok ? "✓ conforme" : "✗ hors tolérance" })));
+      for (const genre of genres) {
+        const duGenre = lignes.filter((x) => x.genre === genre.genre);
+        corpsTable.push(entete("verif-genre", genre.titre));
+        for (const g of new Set(duGenre.map((l) => l.page))) {
+          corpsTable.push(entete("verif-groupe", g));
+          for (const l of duGenre.filter((x) => x.page === g)) {
+            corpsTable.push(el("tr", { "data-id": l.id },
+              el("td", {}, el("strong", { texte: l.titre }),
+                l.donnees ? el("div", { class: "legende", texte: l.donnees }) : null,
+                l.reference ? el("div", { class: "legende", texte: l.reference }) : null,
+                l.erreur ? el("div", { class: "ecart", texte: l.erreur }) : null),
+              el("td", { texte: l.formule }),
+              el("td", { class: "num", texte: `${l.cible_txt} ${l.unite}` }),
+              el("td", { class: "num", texte: `${l.calculee_txt} ${l.unite}` }),
+              el("td", {}, el("div", { texte: l.ecart_txt }),
+                el("div", { class: "legende", texte: `tolérance : ${l.tolerance_txt}` }),
+                l.justification ? el("div", { class: "legende", texte: l.justification }) : null),
+              el("td", { class: "verdict " + (l.ok ? "succes" : "erreur"), texte: l.ok ? "✓ conforme" : "✗ hors tolérance" })));
+          }
         }
       }
       return el("div", { class: "defile" }, el("table", { "aria-label": "Vérifications indépendantes de MecaStruct" },
-        el("thead", {}, el("tr", {}, ["Calcul", "Formule de manuel", "Valeur attendue", "Valeur MecaStruct", "Écart relatif", "Verdict"].map((t) => el("th", { scope: "col", texte: t })))),
+        el("thead", {}, el("tr", {}, ["Calcul", "Formule", "Valeur attendue", "Valeur MecaStruct", "Écart relatif", "Verdict"].map((t) => el("th", { scope: "col", texte: t })))),
         el("tbody", {}, corpsTable)));
     };
 
@@ -56,9 +63,9 @@
       corps.replaceChildren(
         App.message(resume.tout_ok ? "succes" : "erreur",
           resume.tout_ok
-            ? `Les ${resume.total} vérifications sont conformes. Écart relatif maximal : ${resume.ecart_max_txt}.`
+            ? `Les ${resume.total} vérifications sont conformes. Écart relatif maximal par genre : ${resume.groupes.map((g) => `${g.titre} : ${g.ecart_max_txt}`).join(" ; ")}.`
             : `${n(resume.total - resume.ok, "vérification")} sur ${resume.total} hors tolérance : ne vous fiez pas aux pages concernées avant correction.`),
-        tableau(lignes));
+        tableau(lignes, resume.groupes));
     };
 
     if (pret) afficher();

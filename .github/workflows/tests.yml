@@ -57,11 +57,12 @@ jobs:
           cache-dependency-path: application/requirements.lock
       - run: pip install -r application/requirements.lock playwright
       - run: playwright install --with-deps chromium
-      # le zip, les empreintes et le service worker de docs/ doivent être ceux que construire_web.py fabrique
+      # le zip, les empreintes, le service worker et la page de vérification de docs/ doivent être ceux que
+      # construire_web.py fabrique (les bibliothèques installées ci-dessus servent à calculer la page)
       - name: docs/ est à jour
         run: |
           python construire_web.py
-          git diff --exit-code -- docs/mecastruct.zip docs/index.html docs/sw.js docs/app.js
+          git diff --exit-code -- docs/mecastruct.zip docs/index.html docs/sw.js docs/app.js docs/verification.html
       - name: Mêmes résultats dans le navigateur et sur le bureau
         working-directory: application
         run: python tools/parite_site.py

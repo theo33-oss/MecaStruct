@@ -517,7 +517,9 @@ def test_page_limites_les_verifications_independantes_sont_conformes():
     assert r["ok"], r.get("erreur")
     s = r["sortie"]
     assert s["resume"]["tout_ok"] and s["resume"]["total"] == len(s["lignes"]) >= 40
-    assert all(x["ok"] and x["cible_txt"] and x["calculee_txt"] and x["formule"] for x in s["lignes"])
+    assert all(x["ok"] and x["cible_txt"] and x["calculee_txt"] and x["reference"] for x in s["lignes"])
+    assert sum(g["total"] for g in s["resume"]["groupes"]) == s["resume"]["total"]
+    assert {x["genre"] for x in s["lignes"]} == {g["genre"] for g in s["resume"]["groupes"]}
     app = (DOCS / "app.js").read_text(encoding="utf-8")
     assert re.search(r'id: "limites"[^\n]*pont: "structures"[^\n]*verifications: true', app)
     assert "Vérifications indépendantes" in (DOCS / "js" / "textes.js").read_text(encoding="utf-8")

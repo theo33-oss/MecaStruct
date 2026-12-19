@@ -76,6 +76,10 @@ vérifiez les résultats avant tout usage réel. Le calcul est contrôlé par pl
 de formules de manuel. Ce qui est vérifié, et ce qui ne l'est pas, est écrit dans [LIMITES.md](LIMITES.md) ;
 les cours et normes cités sont dans la page Références. Les changements de version : [CHANGELOG.md](CHANGELOG.md).
 
+Les cas de référence sont publiés sur la [page de vérification](https://theo33-oss.github.io/MecaStruct/verification.html) :
+source, valeur attendue, valeur calculée, écart, tolérance et verdict, cas par cas.
+
+
 ## Pour les développeurs
 
 ```bash

@@ -7,7 +7,9 @@ import pandas as pd
 from mecastruct.bureau import theme
 from mecastruct.bureau.widgets import Page, Zone
 from mecastruct.services import verifications
+from mecastruct.services.page_verification import grouper
 from mecastruct.services.pages_texte import INTROS
+from mecastruct.services.verifications_base import GENRES
 
 
 def chemin_limites() -> Path | None:
@@ -16,23 +18,29 @@ def chemin_limites() -> Path | None:
     return next((p for p in (ici.parents[3] / "LIMITES.md", ici.parents[4] / "LIMITES.md") if p.is_file()), None)
 
 
-COLONNES = ("Calcul", "Données", "Formule de manuel", "Valeur attendue", "Valeur MecaStruct", "Écart relatif", "Verdict")
+COLONNES = ("Calcul", "Genre", "Données", "Référence", "Formule", "Valeur attendue", "Valeur MecaStruct",
+            "Écart relatif", "Tolérance", "Verdict")  # fmt: skip
 
 
 def tableau_verifications(lignes: list[dict]) -> pd.DataFrame:
-    """Les lignes de services/verifications.py en tableau de textes (mêmes colonnes que sur le site)."""
+    """Les lignes de services/verifications.py en tableau de textes, groupées par genre puis par page comme sur le site."""
     return pd.DataFrame(
         [
             [
                 f"{x['page']} : {x['titre']}",
+                GENRES[genre],
                 x["donnees"],
+                x["reference"],
                 x["formule"],
                 f"{x['cible_txt']} {x['unite']}",
                 f"{x['calculee_txt']} {x['unite']}",
                 x["ecart_txt"],
+                f"{x['tolerance_txt']} ({x['justification']})" if x["justification"] else x["tolerance_txt"],
                 "✓ conforme" if x["ok"] else "✗ hors tolérance",
             ]
-            for x in lignes
+            for genre, pages in grouper(lignes)
+            for _page, rangees in pages
+            for x in rangees
         ],
         columns=list(COLONNES),
     )
@@ -64,17 +72,19 @@ class PageLimites(Page):
         self.rendre_verifications(z)
 
     def rendre_verifications(self, z: Zone) -> None:
-        """Section « Vérifications indépendantes » : MecaStruct contre des formules de manuel (cas à solution exacte)."""
+        """Section « Vérifications indépendantes » : MecaStruct contre des valeurs de référence, groupées par genre."""
         z.sousTitre("Vérifications indépendantes")
         z.texte(
-            "Chaque ligne compare MecaStruct à une formule fermée de manuel, refaite à la main dans le code : aucune "
-            "valeur ne vient d'une norme ni de la mémoire. L'écart est relatif ; la ligne est conforme quand il ne "
-            "dépasse pas la tolérance (1e-9, soit de l'arrondi de calcul)."
+            "Chaque ligne compare MecaStruct à une valeur de référence, dont le genre est écrit dans sa colonne : formule "
+            "de manuel refaite à la main dans le code, document de cours ou de TD, valeur "
+            "de norme saisie à la main. L'écart est relatif ; la ligne est conforme quand il ne dépasse pas sa tolérance : "
+            "1e-9 (arrondi de calcul) pour les formules, une valeur justifiée sur la ligne pour les autres genres."
         )
         lignes = self.verifications_calculees()
         bilan = verifications.resume(lignes)
         if bilan["tout_ok"]:
-            z.succes(f"Les {bilan['total']} vérifications sont conformes. Écart relatif maximal : {bilan['ecart_max_txt']}.")
+            maxima = " ; ".join(f"{g['titre']} : {g['ecart_max_txt']}" for g in bilan["groupes"])
+            z.succes(f"Les {bilan['total']} vérifications sont conformes. Écart relatif maximal par genre : {maxima}.")
         else:
             z.erreur(
                 f"{bilan['total'] - bilan['ok']} vérification(s) sur {bilan['total']} hors tolérance : ne vous fiez pas "

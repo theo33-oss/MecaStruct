@@ -22,7 +22,10 @@ def test_ensemble_non_vide_et_identifiants_uniques():
 @pytest.mark.parametrize("ligne", LIGNES, ids=[x["id"] for x in LIGNES])
 def test_cas_dans_sa_tolerance(ligne):
     assert not ligne["erreur"], ligne["erreur"]
-    assert ligne["tolerance"] <= 1e-6  # jamais plus large sans justification écrite dans le module
+    if ligne["genre"] == "formule":
+        assert ligne["tolerance"] <= 1e-6  # une solution exacte : de l'arrondi, rien d'autre
+    else:
+        assert ligne["tolerance"] <= 0.03 and ligne["justification"]  # précision d'impression, de mesure ou d'abaque
     assert math.isfinite(ligne["valeur_cible"]) and math.isfinite(ligne["valeur_calculee"])
     assert ligne["ecart"] <= ligne["tolerance"], (
         f"{ligne['titre']} : attendu {ligne['cible_txt']}, MecaStruct {ligne['calculee_txt']} {ligne['unite']}"
@@ -40,7 +43,9 @@ def test_chaque_ligne_est_complete():
 def test_resume():
     r = v.resume(LIGNES)
     assert r["total"] == len(LIGNES) and r["ok"] == len(LIGNES) and r["tout_ok"]
-    assert r["ecart_max"] <= 1e-9
+    assert sum(g["total"] for g in r["groupes"]) == r["total"]
+    formules = next(g for g in r["groupes"] if g["genre"] == "formule")
+    assert formules["ecart_max"] <= 1e-9 and formules["ecart_max_txt"] == "< 10⁻⁹"
 
 
 def test_un_ecart_est_detecte():
@@ -59,6 +64,12 @@ def test_moteur_en_panne_donne_une_ligne_en_echec(monkeypatch):
     lignes = v.verifier()
     assert len(lignes) == 1 and not lignes[0]["ok"] and "panne simulée" in lignes[0]["erreur"]
     assert not v.resume(lignes)["tout_ok"]
+
+
+def test_formater_ecart():
+    assert v.formater_ecart(0.0) == v.formater_ecart(4e-15) == "< 10⁻⁹"
+    assert v.formater_ecart(0.0068) == "0,68 %"
+    assert v.formater_ecart(float("nan")) == "–"
 
 
 def test_formater():

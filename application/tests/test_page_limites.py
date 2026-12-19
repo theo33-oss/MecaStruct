@@ -12,5 +12,6 @@ def test_page_limites_montre_les_verifications_independantes(bureau):
     t = tableaux[-1]
     entetes = [t.horizontalHeaderItem(j).text() for j in range(t.columnCount())]
     assert entetes[:1] == ["Calcul"] and entetes[-1] == "Verdict"
+    assert {"Genre", "Référence", "Tolérance"} <= set(entetes)
     assert t.rowCount() >= 40
     assert all(t.item(i, t.columnCount() - 1).text().startswith("✓") for i in range(t.rowCount()))

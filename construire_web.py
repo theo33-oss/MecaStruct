@@ -3,12 +3,14 @@
 À relancer après toute modification de application/mecastruct (core, services, plots, pont), de application/data,
 ou des fichiers du site (docs/*.js, docs/js/*.js, style.css). Il met aussi une empreinte dans l'adresse de chaque
 script de docs/index.html (?v=…) : GitHub Pages fait garder les fichiers 10 minutes, et sans cela un visiteur
-recevrait de nouveaux scripts avec d'anciens. Usage : python construire_web.py
+recevrait de nouveaux scripts avec d'anciens. Il refait aussi docs/verification.html (il faut alors les bibliothèques
+de application/requirements.lock). Usage : python construire_web.py
 """
 
 import hashlib
 import re
 import shutil
+import sys
 import zipfile
 from pathlib import Path
 
@@ -79,6 +81,27 @@ if nouveau_app != texte_app:
     app_js.write_text(nouveau_app, encoding="utf-8", newline="\n")
 print(f"version {version}")
 
+# page publique de vérification : calculée avec le vrai moteur, lisible sans JavaScript (docs/verification.html)
+echecs_verification = 0
+try:
+    sys.path.insert(0, str(appli))
+    import numpy, pandas, scipy, shapely  # noqa: E401, F401 : sans elles, les moteurs ne calculent pas
+
+    from mecastruct.services import page_verification, verifications
+except ImportError as erreur:
+    print(f"ATTENTION : docs/verification.html non refaite, l'ancien fichier est gardé ({erreur}). "
+          "Installez application/requirements.lock ou lancez le script avec le Python de application/.venv.")
+else:
+    lignes = verifications.verifier()
+    bilan = verifications.resume(lignes)
+    echecs_verification = bilan["total"] - bilan["ok"]
+    cible_page = docs / "verification.html"
+    texte_page = page_verification.rendre(lignes, bilan, version)
+    if not cible_page.exists() or cible_page.read_text(encoding="utf-8") != texte_page:
+        cible_page.write_text(texte_page, encoding="utf-8", newline="\n")
+    print(f"verification.html : {bilan['ok']}/{bilan['total']} cas conformes")
+
+
 def octets(chemin) -> bytes:
     """Contenu d'un fichier du site, fins de ligne LF : même empreinte sous Windows (CRLF) et dans la CI (LF)."""
     b = (docs / chemin).read_bytes()
@@ -119,3 +142,6 @@ nouvelle = re.sub(r'(<span id="version">)[^<]*(</span>)', rf'\g<1>version {versi
 if nouvelle != page:
     index.write_text(nouvelle, encoding="utf-8", newline="\n")
 print(f"index.html : {len(re.findall(r'[?]v=[0-9a-f]+', nouvelle))} adresses versionnées")
+
+if echecs_verification:  # tout est écrit, mais la construction signale l'échec (CI rouge)
+    sys.exit(f"ERREUR : {echecs_verification} cas de vérification non conforme(s), voir docs/verification.html")

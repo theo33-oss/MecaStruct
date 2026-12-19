@@ -1,4 +1,7 @@
-"""Vérifications indépendantes : MecaStruct contre des formules fermées de manuel, écrites en clair ici.
+"""Vérifications de MecaStruct : valeur attendue contre valeur calculée, cas par cas.
+
+Ici : les cas de RdM contre des formules fermées de manuel. Les machines et l'ossature 3D sont dans
+verifications_machines.py, les cours, essais et normes dans verifications_cours.py (format : verifications_base.py).
 
 Chaque ligne compare deux nombres :
 - `valeur_cible` : calculée dans ce module, à la main, par la formule de manuel donnée dans `formule` (aucune valeur
@@ -20,80 +23,22 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 
+from mecastruct.services import verifications_cours, verifications_machines
+from mecastruct.services.verifications_base import GENRES, TOLERANCE, formater, formater_ecart, formater_tolerance
+from mecastruct.services.verifications_base import ligne as _ligne
+
 # Données d'entrée communes aux poutres (acier : E = 210 GPa, valeur du projet ; Iz = 8e-6 m⁴, poutre des tests).
 E_ACIER = 210e9
 G_ACIER = 80e9
 IZ = 8e-6
 EI = E_ACIER * IZ
 
-TOLERANCE = 1e-9
 REF_RDM = "Formule de manuel de résistance des matériaux"
 REF_STATIQUE = "Équilibre statique (calcul à la main)"
 REF_EULER = "Formule de manuel : charge critique d'Euler"
 REF_MOHR = "Formule de manuel : cercle de Mohr, état plan de contraintes"
 REF_HOOKE = "Formule de manuel : loi de Hooke isotrope"
 REF_JAUGES = "Formule de manuel d'extensométrie"
-
-
-# ----------------------------------------------------------------------------------------------- affichage
-
-
-def formater(x: float, chiffres: int = 6) -> str:
-    """Nombre à la française avec `chiffres` chiffres significatifs : « 1 586,98 », « 1,2·10⁻⁵ »."""
-    if x is None or (isinstance(x, float) and math.isnan(x)):
-        return "–"
-    if x == 0:
-        return "0"
-    if math.isinf(x):
-        return "∞" if x > 0 else "−∞"
-    t = format(float(x), f".{chiffres}g")
-    if "e" in t:
-        mantisse, _, exposant = t.partition("e")
-        n = int(exposant)
-        sup = str(abs(n)).translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹"))
-        return (mantisse.replace(".", ",") + "·10" + ("⁻" if n < 0 else "") + sup).replace("-", "−")
-    entier, _, dec = t.lstrip("-").partition(".")
-    entier = f"{int(entier):,}".replace(",", " ")
-    return ("−" if t.startswith("-") else "") + entier + ("," + dec if dec else "")
-
-
-def _ligne(
-    ident: str,
-    page: str,
-    titre: str,
-    donnees: str,
-    formule: str,
-    reference: str,
-    cible: float,
-    calculee: float,
-    unite: str,
-    echelle: float = 1.0,
-    tolerance: float = TOLERANCE,
-) -> dict:
-    """Une ligne de vérification ; `echelle` convertit les deux valeurs (SI) vers l'unité affichée."""
-    cible = float(cible) * echelle
-    calculee = float(calculee) * echelle
-    ecart = abs(calculee - cible) / abs(cible) if cible != 0 else abs(calculee - cible)
-    ok = math.isfinite(calculee) and ecart <= tolerance
-    return {
-        "id": ident,
-        "page": page,
-        "titre": titre,
-        "donnees": donnees,
-        "formule": formule,
-        "reference": reference,
-        "unite": unite,
-        "valeur_cible": cible,
-        "valeur_calculee": calculee,
-        "tolerance": tolerance,
-        "ecart": ecart,
-        "ok": bool(ok),
-        "erreur": "",
-        "cible_txt": formater(cible),
-        "calculee_txt": formater(calculee),
-        "ecart_txt": "0" if ecart == 0 else formater(ecart, 2),
-        "tolerance_txt": formater(tolerance, 1),
-    }
 
 
 # ------------------------------------------------------------------------------------------------ poutres
@@ -526,6 +471,8 @@ _GROUPES: list[tuple[str, str, Callable[[], list[dict]]]] = [
     ("sollicitations", "Sollicitations", _sollicitations),
     ("tenseur", "Tenseurs et critères", _tenseurs),
     ("hooke-jauges", "Hooke et jauges", _hooke_jauges),
+    *verifications_machines.GROUPES,
+    *verifications_cours.GROUPES,
 ]
 
 
@@ -544,6 +491,8 @@ def verifier() -> list[dict]:
                     "donnees": "",
                     "formule": "",
                     "reference": "",
+                    "genre": "formule",
+                    "justification": "",
                     "unite": "",
                     "valeur_cible": math.nan,
                     "valeur_calculee": math.nan,
@@ -554,21 +503,30 @@ def verifier() -> list[dict]:
                     "cible_txt": "–",
                     "calculee_txt": "–",
                     "ecart_txt": "–",
-                    "tolerance_txt": formater(TOLERANCE, 1),
+                    "tolerance_txt": formater_tolerance(TOLERANCE),
                 }
             )
     return lignes
 
 
 def resume(lignes: list[dict]) -> dict:
-    """Total, nombre de lignes conformes, écart relatif maximal et verdict de l'ensemble."""
-    ecarts = [x["ecart"] for x in lignes if math.isfinite(x["ecart"])]
+    """Total, lignes conformes et verdict de l'ensemble, avec le détail par genre de référence (ordre de GENRES)."""
+    groupes = []
+    for genre, titre in GENRES.items():
+        sous = [x for x in lignes if x["genre"] == genre]
+        if not sous:
+            continue
+        ecarts = [x["ecart"] for x in sous if math.isfinite(x["ecart"])]
+        ecart_max = max(ecarts) if ecarts else math.nan
+        groupes.append(
+            {
+                "genre": genre,
+                "titre": titre,
+                "total": len(sous),
+                "ok": sum(1 for x in sous if x["ok"]),
+                "ecart_max": ecart_max,
+                "ecart_max_txt": formater_ecart(ecart_max),
+            }
+        )
     ok = sum(1 for x in lignes if x["ok"])
-    ecart_max = max(ecarts) if ecarts else math.nan
-    return {
-        "total": len(lignes),
-        "ok": ok,
-        "ecart_max": ecart_max,
-        "ecart_max_txt": "0" if ecart_max == 0 else formater(ecart_max, 2),
-        "tout_ok": bool(lignes) and ok == len(lignes),
-    }
+    return {"total": len(lignes), "ok": ok, "tout_ok": bool(lignes) and ok == len(lignes), "groupes": groupes}

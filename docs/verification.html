@@ -1,0 +1,1117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vérification · MecaStruct RdM</title>
+<meta name="description" content="Cas de référence de MecaStruct RdM : valeur attendue, valeur calculée, écart et verdict, cas par cas, avec la source et la tolérance.">
+<link rel="canonical" href="https://theo33-oss.github.io/MecaStruct/verification.html">
+<meta name="theme-color" content="#5C4B99" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2C2348" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<style>
+:root { color-scheme: light dark; --fond: #F6F4FA; --carte: #FFFFFF; --encre: #2A1B4A; --discret: #5E5577; --bord: #C9C1E0; --bord-fort: #5C4B99; --accent: #5C4B99; --bandeau: #3D246C; --alt: #F1EEF8; --lien: #4A3A8C; --ok-fond: #D3F2DC; --ok-texte: #0B3D1A; --err-fond: #FFD3D3; --err-texte: #6B0A12; }
+@media (prefers-color-scheme: dark) { :root { --fond: #0F0C18; --carte: #1A1626; --encre: #EDE6F7; --discret: #B7ABD8; --bord: #3A3254; --bord-fort: #9F91CC; --accent: #7A68C0; --bandeau: #2C2348; --alt: #211C30; --lien: #C8BDF0; --ok-fond: #123522; --ok-texte: #BFEBCC; --err-fond: #431419; --err-texte: #FFCBCF; } }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0 16px 32px; background: var(--fond); color: var(--encre); font: 16px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; overflow-wrap: break-word; }
+header, main, footer { max-width: 1200px; margin-left: auto; margin-right: auto; }
+a { color: var(--lien); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.marque { display: inline-flex; align-items: center; gap: 10px; padding: 12px 0 0; text-decoration: none; color: var(--encre); font-weight: 700; font-size: 1.2rem; }
+h1 { font-size: 1.8rem; margin: 20px 0 4px; line-height: 1.25; }
+h2 { font-size: 1.25rem; margin: 28px 0 8px; padding: 2px 0 4px 10px; border-left: 4px solid var(--accent); border-bottom: 2px solid var(--bord-fort); }
+h3 { font-size: 1.05rem; margin: 18px 0 6px; }
+p { max-width: 90ch; }
+.legende { display: block; font-size: .85rem; color: var(--discret); }
+.bilan { display: inline-block; margin: 8px 0; padding: 8px 16px; border-radius: 6px; font-size: 1.15rem; font-weight: 700; }
+.succes { background: var(--ok-fond); color: var(--ok-texte); }
+.erreur { background: var(--err-fond); color: var(--err-texte); }
+.liens { padding-left: 20px; }
+.liens a, footer a { display: inline-block; min-height: 24px; line-height: 24px; }
+code { background: var(--alt); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.defile { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--carte); font-size: .9rem; }
+th { text-align: left; vertical-align: top; }
+thead th { background: var(--bandeau); color: #FFFFFF; padding: 6px 8px; font-weight: 600; }
+td, tbody th { padding: 6px 8px; border-bottom: 1px solid var(--bord); vertical-align: top; }
+tbody th { font-weight: 400; }
+tbody tr:nth-child(even) { background: var(--alt); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.valeur { white-space: nowrap; }
+td.verdict { font-weight: 600; white-space: nowrap; }
+.cas { table-layout: fixed; }
+.cas col.c1 { width: 24%; }
+.cas col.c2 { width: 26%; }
+.cas col.c3, .cas col.c4 { width: 12%; }
+.cas col.c5 { width: 15%; }
+.cas col.c6 { width: 11%; }
+.cas .valeur { white-space: normal; }
+footer { margin-top: 40px; border-top: 1px solid var(--bord); padding-top: 8px; font-size: .9rem; }
+/* écran étroit : chaque cas devient une carte, le nom de la colonne devant sa valeur */
+@media (max-width: 800px) {
+  .cas, .cas tbody, .cas tr, .cas th, .cas td { display: block; width: auto; }
+  .cas { background: transparent; }
+  .cas colgroup { display: none; }
+  .cas thead { position: absolute; left: -9999px; }
+  .cas tbody tr { background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; margin: 0 0 10px; overflow: hidden; }
+  .cas td, .cas tbody th { text-align: left; }
+  .cas td::before { display: block; font-size: .75rem; font-weight: 600; color: var(--discret); text-transform: uppercase; letter-spacing: .03em; }
+  .cas td:nth-of-type(1)::before { content: "Source"; }
+  .cas td:nth-of-type(2)::before { content: "Valeur attendue"; }
+  .cas td:nth-of-type(3)::before { content: "Valeur calculée"; }
+  .cas td:nth-of-type(4)::before { content: "Écart"; }
+  .cas td.verdict { border-bottom: 0; white-space: normal; }
+  .cas td.verdict::before { content: none; }
+}
+@media (max-width: 640px) { h1 { font-size: 1.45rem; } }
+</style>
+</head>
+<body>
+<header><a class="marque" href="index.html#/accueil"><img src="icone.svg" alt="" width="32" height="32">MecaStruct RdM</a></header>
+<main>
+<h1>Vérification</h1>
+<p class="bilan succes">109/109 cas conformes</p>
+<p class="legende">Version 1.7.0</p>
+<p>Chaque cas appelle le moteur de calcul de MecaStruct et compare son résultat à une valeur de référence.<br>
+L&#x27;écart est relatif ; un cas est conforme quand il ne dépasse pas la tolérance indiquée sur sa ligne.<br>
+Les cas sont choisis par le projet ; hors formules, la tolérance suit la précision de la référence et sa justification est écrite sur la ligne.<br>
+Ces cas ne couvrent pas tous les calculs ni toutes les saisies possibles : vos résultats restent à vérifier.</p>
+<ul class="liens">
+<li><a href="index.html#/accueil">Retour à l'application</a></li>
+<li><a href="index.html#/limites">Ce qui n'est PAS vérifié</a></li>
+<li><a href="index.html#/limites">Refaire les calculs dans votre navigateur</a> (en bas de la page des limites)</li>
+<li><a href="https://github.com/theo33-oss/MecaStruct">Code source sur GitHub</a></li>
+</ul>
+<p>Pour relancer les vérifications avec le code source : <code>cd application</code> puis <code>python -m pytest -q tests/test_verifications.py</code>.</p>
+<h2 id="recapitulatif">Récapitulatif</h2>
+<div class="defile"><table aria-labelledby="recapitulatif">
+<thead><tr><th scope="col">Genre de référence</th><th scope="col">Cas</th><th scope="col">Conformes</th><th scope="col">Écart maximal</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="#genre-formule">Formules de manuel (recalcul indépendant)</a></th><td class="num">94</td><td class="num">94</td><td class="num">< 10⁻⁹</td></tr>
+<tr><th scope="row"><a href="#genre-cours">Documents de cours et de TD</a></th><td class="num">9</td><td class="num">9</td><td class="num">1,6 %</td></tr>
+<tr><th scope="row"><a href="#genre-norme">Valeurs de norme</a></th><td class="num">6</td><td class="num">6</td><td class="num">< 10⁻⁹</td></tr>
+</tbody>
+</table></div>
+<section aria-labelledby="genre-formule">
+<h2 id="genre-formule">Formules de manuel (recalcul indépendant)</h2>
+<p>La valeur attendue vient d&#x27;une formule de manuel, réécrite à part du moteur mais dans le même projet. Ces cas prouvent que le moteur applique bien la formule, pas que la formule convient à votre problème.</p>
+<h3 id="page-formule-1">Poutres</h3>
+<table class="cas" aria-labelledby="page-formule-1">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-poutre-console-fleche">
+<th scope="row"><strong>Console, charge en bout : flèche en bout</strong><span class="legende">console L = 2 m, P = 1 000 N en bout, E = 210 GPa, Iz = 8·10⁻⁶ m⁴</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">f = P·L³ / (3·E·I)</span></td>
+<td class="num"><span class="valeur">1,5873 mm</span></td>
+<td class="num"><span class="valeur">1,5873 mm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-console-rotation">
+<th scope="row"><strong>Console, charge en bout : rotation en bout</strong><span class="legende">console L = 2 m, P = 1 000 N en bout, E = 210 GPa, Iz = 8·10⁻⁶ m⁴</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">α = P·L² / (2·E·I)</span></td>
+<td class="num"><span class="valeur">0,00119048 rad</span></td>
+<td class="num"><span class="valeur">0,00119048 rad</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-console-moment">
+<th scope="row"><strong>Console, charge en bout : moment d&#x27;encastrement</strong><span class="legende">console L = 2 m, P = 1 000 N en bout, E = 210 GPa, Iz = 8·10⁻⁶ m⁴</span></th>
+<td>Équilibre statique (calcul à la main)<span class="legende">M = P·L</span></td>
+<td class="num"><span class="valeur">2 000 N·m</span></td>
+<td class="num"><span class="valeur">2 000 N·m</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-console-reaction">
+<th scope="row"><strong>Console, charge en bout : réaction d&#x27;encastrement</strong><span class="legende">console L = 2 m, P = 1 000 N en bout, E = 210 GPa, Iz = 8·10⁻⁶ m⁴</span></th>
+<td>Équilibre statique (calcul à la main)<span class="legende">R = P</span></td>
+<td class="num"><span class="valeur">1 000 N</span></td>
+<td class="num"><span class="valeur">1 000 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-2appuis-q-fleche">
+<th scope="row"><strong>Deux appuis, charge répartie : flèche maximale</strong><span class="legende">poutre de L = 5 m sur deux appuis, q = 20 000 N/m sur toute la longueur, E·Iz = 210 GPa × 8·10⁻⁶ m⁴</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">f = 5·q·L⁴ / (384·E·I)</span></td>
+<td class="num"><span class="valeur">96,8812 mm</span></td>
+<td class="num"><span class="valeur">96,8812 mm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-2appuis-q-moment">
+<th scope="row"><strong>Deux appuis, charge répartie : moment maximal</strong><span class="legende">poutre de L = 5 m sur deux appuis, q = 20 000 N/m sur toute la longueur, E·Iz = 210 GPa × 8·10⁻⁶ m⁴</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">M = q·L² / 8</span></td>
+<td class="num"><span class="valeur">62 500 N·m</span></td>
+<td class="num"><span class="valeur">62 500 N·m</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-2appuis-q-reaction">
+<th scope="row"><strong>Deux appuis, charge répartie : réaction d&#x27;appui</strong><span class="legende">poutre de L = 5 m sur deux appuis, q = 20 000 N/m sur toute la longueur, E·Iz = 210 GPa × 8·10⁻⁶ m⁴</span></th>
+<td>Équilibre statique (calcul à la main)<span class="legende">R = q·L / 2</span></td>
+<td class="num"><span class="valeur">50 000 N</span></td>
+<td class="num"><span class="valeur">50 000 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-2appuis-P-fleche">
+<th scope="row"><strong>Deux appuis, charge au milieu : flèche maximale</strong><span class="legende">poutre de L = 4 m sur deux appuis, P = 10 000 N au milieu, E·Iz = 210 GPa × 8·10⁻⁶ m⁴</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">f = P·L³ / (48·E·I)</span></td>
+<td class="num"><span class="valeur">7,93651 mm</span></td>
+<td class="num"><span class="valeur">7,93651 mm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-2appuis-P-moment">
+<th scope="row"><strong>Deux appuis, charge au milieu : moment maximal</strong><span class="legende">poutre de L = 4 m sur deux appuis, P = 10 000 N au milieu, E·Iz = 210 GPa × 8·10⁻⁶ m⁴</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">M = P·L / 4</span></td>
+<td class="num"><span class="valeur">10 000 N·m</span></td>
+<td class="num"><span class="valeur">10 000 N·m</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-encastree-appuyee-reaction">
+<th scope="row"><strong>Encastrée-appuyée, charge répartie : réaction de l&#x27;appui B</strong><span class="legende">poutre encastrée en A et appuyée en B, L = 5 m, q = 1 000 N/m (hyperstatique de degré 1)</span></th>
+<td>Formule de manuel : poutre hyperstatique (méthode des forces)<span class="legende">R_B = 3·q·L / 8</span></td>
+<td class="num"><span class="valeur">1 875 N</span></td>
+<td class="num"><span class="valeur">1 875 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-encastree-appuyee-moment">
+<th scope="row"><strong>Encastrée-appuyée, charge répartie : moment d&#x27;encastrement</strong><span class="legende">poutre encastrée en A et appuyée en B, L = 5 m, q = 1 000 N/m (hyperstatique de degré 1)</span></th>
+<td>Formule de manuel : poutre hyperstatique (méthode des forces)<span class="legende">M_A = q·L² / 8</span></td>
+<td class="num"><span class="valeur">3 125 N·m</span></td>
+<td class="num"><span class="valeur">3 125 N·m</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-biencastree-moment">
+<th scope="row"><strong>Bi-encastrée, charge répartie : moment d&#x27;encastrement</strong><span class="legende">poutre bi-encastrée, L = 6 m, q = 10 000 N/m, E·Iz = 210 GPa × 8·10⁻⁶ m⁴ (hyperstatique de degré 2)</span></th>
+<td>Formule de manuel : poutre hyperstatique (méthode des forces)<span class="legende">M_A = q·L² / 12</span></td>
+<td class="num"><span class="valeur">30 000 N·m</span></td>
+<td class="num"><span class="valeur">30 000 N·m</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-biencastree-fleche">
+<th scope="row"><strong>Bi-encastrée, charge répartie : flèche maximale</strong><span class="legende">poutre bi-encastrée, L = 6 m, q = 10 000 N/m, E·Iz = 210 GPa × 8·10⁻⁶ m⁴ (hyperstatique de degré 2)</span></th>
+<td>Formule de manuel : poutre hyperstatique (méthode des forces)<span class="legende">f = q·L⁴ / (384·E·I)</span></td>
+<td class="num"><span class="valeur">20,0893 mm</span></td>
+<td class="num"><span class="valeur">20,0893 mm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-ossature3d-console-fleche-verticale">
+<th scope="row"><strong>Ossature 3D, console : flèche verticale en bout</strong><span class="legende">console de L = 2,5 m d&#x27;axe (0,6 ; 0,8 ; 0) ; E = 210 GPa, G = 80 GPa, Iy = 8·10⁻⁶ m⁴ (flexion verticale), Iz = 3·10⁻⁶ m⁴ (flexion horizontale), J = 10⁻⁶ m⁴ ; en bout : 1 200 N vers le bas, 700 N horizontaux normaux à l&#x27;axe, couple de torsion 250 N·m</span></th>
+<td>Formule de manuel : console d&#x27;Euler-Bernoulli (effort tranchant négligé) et torsion uniforme<span class="legende">w = −Pv·L³ / (3·E·Iy)</span></td>
+<td class="num"><span class="valeur">−3,72024 mm</span></td>
+<td class="num"><span class="valeur">−3,72024 mm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-ossature3d-console-fleche-horizontale">
+<th scope="row"><strong>Ossature 3D, console : flèche horizontale en bout, normale à l&#x27;axe</strong><span class="legende">console de L = 2,5 m d&#x27;axe (0,6 ; 0,8 ; 0) ; E = 210 GPa, G = 80 GPa, Iy = 8·10⁻⁶ m⁴ (flexion verticale), Iz = 3·10⁻⁶ m⁴ (flexion horizontale), J = 10⁻⁶ m⁴ ; en bout : 1 200 N vers le bas, 700 N horizontaux normaux à l&#x27;axe, couple de torsion 250 N·m</span></th>
+<td>Formule de manuel : console d&#x27;Euler-Bernoulli (effort tranchant négligé) et torsion uniforme<span class="legende">v = Ph·L³ / (3·E·Iz)</span></td>
+<td class="num"><span class="valeur">5,78704 mm</span></td>
+<td class="num"><span class="valeur">5,78704 mm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-ossature3d-console-torsion">
+<th scope="row"><strong>Ossature 3D, console : angle de torsion en bout</strong><span class="legende">console de L = 2,5 m d&#x27;axe (0,6 ; 0,8 ; 0) ; E = 210 GPa, G = 80 GPa, Iy = 8·10⁻⁶ m⁴ (flexion verticale), Iz = 3·10⁻⁶ m⁴ (flexion horizontale), J = 10⁻⁶ m⁴ ; en bout : 1 200 N vers le bas, 700 N horizontaux normaux à l&#x27;axe, couple de torsion 250 N·m</span></th>
+<td>Formule de manuel : console d&#x27;Euler-Bernoulli (effort tranchant négligé) et torsion uniforme<span class="legende">φ = T·L / (G·J)</span></td>
+<td class="num"><span class="valeur">7,8125 mrad</span></td>
+<td class="num"><span class="valeur">7,8125 mrad</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-ossature3d-L-fleche">
+<th scope="row"><strong>Ossature 3D, console en L : flèche au bout libre</strong><span class="legende">console en L horizontale : branche 1 a = 1,8 m selon x (Iy = 8·10⁻⁶ m⁴, J = 1,2·10⁻⁶ m⁴), branche 2 b = 1,1 m selon y (Iy = 5·10⁻⁶ m⁴) ; E = 210 GPa, G = 80 GPa ; P = 900 N vers le bas au bout libre</span></th>
+<td>Formule de manuel : Castigliano (intégrales de Mohr), flexion et torsion, effort tranchant négligé<span class="legende">w = −[P·a³ / (3·E·I₁) + P·b³ / (3·E·I₂) + P·a·b² / (G·J₁)]</span></td>
+<td class="num"><span class="valeur">−21,8405 mm</span></td>
+<td class="num"><span class="valeur">−21,8405 mm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-ossature3d-L-rotation">
+<th scope="row"><strong>Ossature 3D, console en L : rotation autour de x au bout libre</strong><span class="legende">console en L horizontale : branche 1 a = 1,8 m selon x (Iy = 8·10⁻⁶ m⁴, J = 1,2·10⁻⁶ m⁴), branche 2 b = 1,1 m selon y (Iy = 5·10⁻⁶ m⁴) ; E = 210 GPa, G = 80 GPa ; P = 900 N vers le bas au bout libre</span></th>
+<td>Formule de manuel : Castigliano (intégrales de Mohr), flexion et torsion, effort tranchant négligé<span class="legende">θx = −[P·b·a / (G·J₁) + P·b² / (2·E·I₂)]</span></td>
+<td class="num"><span class="valeur">−19,0811 mrad</span></td>
+<td class="num"><span class="valeur">−19,0811 mrad</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-console-force-3L4">
+<th scope="row"><strong>Console, force à 3L/4 de l&#x27;encastrement : flèche en bout</strong><span class="legende">console L = 2 m, E = 210 GPa, Iz = 8,356·10⁷ mm⁴ (valeurs choisies pour évaluer la formule littérale) ; F = 10 000 N à 1,5 m</span></th>
+<td>Notes de TD manuscrites « Moment des aires », p. 1<span class="legende">f = 27·F·L³ / (128·E·I)</span></td>
+<td class="num"><span class="valeur">0,96167 mm</span></td>
+<td class="num"><span class="valeur">0,96167 mm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-poutre-console-repartie-3L4">
+<th scope="row"><strong>Console, charge répartie sur les 3/4 de la longueur : flèche en bout</strong><span class="legende">console L = 2 m, E = 210 GPa, Iz = 8,356·10⁷ mm⁴ (valeurs choisies pour évaluer la formule littérale) ; q = 10 N/mm de 0 à 1,5 m</span></th>
+<td>Notes de TD manuscrites « Moment des aires », p. 2<span class="legende">f = 117·q·L⁴ / (2048·E·I)</span></td>
+<td class="num"><span class="valeur">0,520905 mm</span></td>
+<td class="num"><span class="valeur">0,520905 mm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-2">Treillis</h3>
+<table class="cas" aria-labelledby="page-formule-2">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-treillis-effort-barre-1">
+<th scope="row"><strong>Treillis à deux barres : effort dans la barre 1-3</strong><span class="legende">nœuds (0 ; 0), (6 ; 0) appuyés et (3 ; 4) m ; barres 1-3 et 2-3 ; au nœud 3 : H = 6 000 N, P = 12 000 N vers le bas</span></th>
+<td>Méthode des nœuds (calcul à la main)<span class="legende">N₁ = (−P/sinα + H/cosα) / 2, cosα = 3/5, sinα = 4/5</span></td>
+<td class="num"><span class="valeur">−2 500 N</span></td>
+<td class="num"><span class="valeur">−2 500 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-treillis-effort-barre-2">
+<th scope="row"><strong>Treillis à deux barres : effort dans la barre 2-3</strong><span class="legende">nœuds (0 ; 0), (6 ; 0) appuyés et (3 ; 4) m ; barres 1-3 et 2-3 ; au nœud 3 : H = 6 000 N, P = 12 000 N vers le bas</span></th>
+<td>Méthode des nœuds (calcul à la main)<span class="legende">N₂ = (−P/sinα − H/cosα) / 2</span></td>
+<td class="num"><span class="valeur">−12 500 N</span></td>
+<td class="num"><span class="valeur">−12 500 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-treillis-reaction-appui-2">
+<th scope="row"><strong>Treillis à deux barres : réaction verticale du nœud 2</strong><span class="legende">nœuds (0 ; 0), (6 ; 0) appuyés et (3 ; 4) m ; barres 1-3 et 2-3 ; au nœud 3 : H = 6 000 N, P = 12 000 N vers le bas</span></th>
+<td>Équilibre statique (calcul à la main)<span class="legende">R_y2 = (3·P + 4·H) / 6 (moment autour du nœud 1)</span></td>
+<td class="num"><span class="valeur">10 000 N</span></td>
+<td class="num"><span class="valeur">10 000 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-treillis-hyper-effort-vertical">
+<th scope="row"><strong>Treillis hyperstatique : effort dans la barre verticale</strong><span class="legende">nœud libre (0 ; 0) tenu par trois barres vers les appuis A (−3 ; 4), B (0 ; 4) et C (7,5 ; 4) m ; S = 400, 250 et 600 mm² ; E = 210 GPa ; au nœud libre : H = 15 000 N vers +x, P = 40 000 N vers le bas</span></th>
+<td>Formule de manuel : treillis hyperstatique par la méthode des forces (compatibilité des déplacements)<span class="legende">N_B = −Σ(N₀·n·L/ES) / Σ(n²·L/ES), N₀ et n tirés de l&#x27;équilibre du nœud</span></td>
+<td class="num"><span class="valeur">18 685,9 N</span></td>
+<td class="num"><span class="valeur">18 685,9 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-treillis-hyper-effort-incline">
+<th scope="row"><strong>Treillis hyperstatique : effort dans la barre inclinée A</strong><span class="legende">nœud libre (0 ; 0) tenu par trois barres vers les appuis A (−3 ; 4), B (0 ; 4) et C (7,5 ; 4) m ; S = 400, 250 et 600 mm² ; E = 210 GPa ; au nœud libre : H = 15 000 N vers +x, P = 40 000 N vers le bas</span></th>
+<td>Formule de manuel : treillis hyperstatique par la méthode des forces (compatibilité des déplacements)<span class="legende">équilibre du nœud avec N_B connu : −3/5·N_A + 15/17·N_C + H = 0 et 4/5·N_A + N_B + 8/17·N_C = P</span></td>
+<td class="num"><span class="valeur">26 173,3 N</span></td>
+<td class="num"><span class="valeur">26 173,3 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-treillis-hyper-deplacement">
+<th scope="row"><strong>Treillis hyperstatique : déplacement vertical du nœud libre</strong><span class="legende">nœud libre (0 ; 0) tenu par trois barres vers les appuis A (−3 ; 4), B (0 ; 4) et C (7,5 ; 4) m ; S = 400, 250 et 600 mm² ; E = 210 GPa ; au nœud libre : H = 15 000 N vers +x, P = 40 000 N vers le bas</span></th>
+<td>Formule de manuel : treillis hyperstatique par la méthode des forces (compatibilité des déplacements)<span class="legende">v = −N_B·L_B / (E·S_B) (allongement de la barre verticale)</span></td>
+<td class="num"><span class="valeur">−1,42369 mm</span></td>
+<td class="num"><span class="valeur">−1,42369 mm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-treillis-3d-effort-barre-1">
+<th scope="row"><strong>Treillis 3D isostatique : effort dans la barre 1</strong><span class="legende">trépied : appuis (0 ; 0 ; 0), (4 ; 0 ; 0) et (1 ; 3 ; 0) m, tête (1,5 ; 1 ; 2,5) m ; charge en tête F = (3 000 ; −2 000 ; −12 000) N</span></th>
+<td>Formule de manuel : équilibre d&#x27;un nœud dans l&#x27;espace (méthode des nœuds, règle de Cramer)<span class="legende">N₁ = [−F, e₂, e₃] / [e₁, e₂, e₃] (produits mixtes)</span></td>
+<td class="num"><span class="valeur">−4 777,42 N</span></td>
+<td class="num"><span class="valeur">−4 777,42 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-treillis-3d-effort-barre-2">
+<th scope="row"><strong>Treillis 3D isostatique : effort dans la barre 2</strong><span class="legende">trépied : appuis (0 ; 0 ; 0), (4 ; 0 ; 0) et (1 ; 3 ; 0) m, tête (1,5 ; 1 ; 2,5) m ; charge en tête F = (3 000 ; −2 000 ; −12 000) N</span></th>
+<td>Formule de manuel : équilibre d&#x27;un nœud dans l&#x27;espace (méthode des nœuds, règle de Cramer)<span class="legende">N₂ = [e₁, −F, e₃] / [e₁, e₂, e₃] (produits mixtes)</span></td>
+<td class="num"><span class="valeur">−8 511,98 N</span></td>
+<td class="num"><span class="valeur">−8 511,98 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-3">Flambage</h3>
+<table class="cas" aria-labelledby="page-formule-3">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-flambage-euler-articule-articule">
+<th scope="row"><strong>Charge critique d&#x27;Euler, articulé-articulé (K = 1)</strong><span class="legende">barre ronde Ø 20 mm, L = 1 m, E = 210 GPa, Re = 235 MPa, I = π·d⁴/64</span></th>
+<td>Formule de manuel : charge critique d&#x27;Euler<span class="legende">Pcr = π²·E·I / (K·L)²</span></td>
+<td class="num"><span class="valeur">16,2783 kN</span></td>
+<td class="num"><span class="valeur">16,2783 kN</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-flambage-euler-encastre-libre">
+<th scope="row"><strong>Charge critique d&#x27;Euler, encastré-libre (K = 2)</strong><span class="legende">barre ronde Ø 20 mm, L = 1 m, E = 210 GPa, Re = 235 MPa, I = π·d⁴/64</span></th>
+<td>Formule de manuel : charge critique d&#x27;Euler<span class="legende">Pcr = π²·E·I / (K·L)²</span></td>
+<td class="num"><span class="valeur">4,06957 kN</span></td>
+<td class="num"><span class="valeur">4,06957 kN</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-flambage-euler-encastre-encastre">
+<th scope="row"><strong>Charge critique d&#x27;Euler, encastré-encastré (K = 1/2)</strong><span class="legende">barre ronde Ø 20 mm, L = 1 m, E = 210 GPa, Re = 235 MPa, I = π·d⁴/64</span></th>
+<td>Formule de manuel : charge critique d&#x27;Euler<span class="legende">Pcr = π²·E·I / (K·L)²</span></td>
+<td class="num"><span class="valeur">65,1132 kN</span></td>
+<td class="num"><span class="valeur">65,1132 kN</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-flambage-ec3-b-lambda1-lambda">
+<th scope="row"><strong>Eurocode 3, courbe b : élancement réduit λ̄</strong><span class="legende">barre A = 1 000 mm², fy = 235 MPa, E = 210 GPa, Lcr = 2 m, I réglée pour λ̄ = 1, courbe b (α = 0.34), γM1 = 1</span></th>
+<td>Formule de l&#x27;EN 1993-1-1 (6.3.1), refaite à la main ; courbe choisie, tableau 6.2 non utilisé<span class="legende">λ̄ = √(A·fy / Ncr), Ncr = π²·E·I / Lcr²</span></td>
+<td class="num"><span class="valeur">1 sans unité</span></td>
+<td class="num"><span class="valeur">1 sans unité</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-flambage-ec3-b-lambda1-phi">
+<th scope="row"><strong>Eurocode 3, courbe b : Φ</strong><span class="legende">barre A = 1 000 mm², fy = 235 MPa, E = 210 GPa, Lcr = 2 m, I réglée pour λ̄ = 1, courbe b (α = 0.34), γM1 = 1</span></th>
+<td>Formule de l&#x27;EN 1993-1-1 (6.3.1), refaite à la main ; courbe choisie, tableau 6.2 non utilisé<span class="legende">Φ = 0,5·[1 + α·(λ̄ − 0,2) + λ̄²]</span></td>
+<td class="num"><span class="valeur">1,136 sans unité</span></td>
+<td class="num"><span class="valeur">1,136 sans unité</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-flambage-ec3-b-lambda1-chi">
+<th scope="row"><strong>Eurocode 3, courbe b : coefficient de réduction χ</strong><span class="legende">barre A = 1 000 mm², fy = 235 MPa, E = 210 GPa, Lcr = 2 m, I réglée pour λ̄ = 1, courbe b (α = 0.34), γM1 = 1</span></th>
+<td>Formule de l&#x27;EN 1993-1-1 (6.3.1), refaite à la main ; courbe choisie, tableau 6.2 non utilisé<span class="legende">χ = 1 / (Φ + √(Φ² − λ̄²))</span></td>
+<td class="num"><span class="valeur">0,597023 sans unité</span></td>
+<td class="num"><span class="valeur">0,597023 sans unité</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-flambage-ec3-b-lambda1-nbrd">
+<th scope="row"><strong>Eurocode 3, courbe b : résistance Nb,Rd</strong><span class="legende">barre A = 1 000 mm², fy = 235 MPa, E = 210 GPa, Lcr = 2 m, I réglée pour λ̄ = 1, courbe b (α = 0.34), γM1 = 1</span></th>
+<td>Formule de l&#x27;EN 1993-1-1 (6.3.1), refaite à la main ; courbe choisie, tableau 6.2 non utilisé<span class="legende">Nb,Rd = χ·A·fy / γM1</span></td>
+<td class="num"><span class="valeur">140,3 kN</span></td>
+<td class="num"><span class="valeur">140,3 kN</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-flambage-ec3-d-lambda2-lambda">
+<th scope="row"><strong>Eurocode 3, courbe d : élancement réduit λ̄</strong><span class="legende">barre A = 1 000 mm², fy = 235 MPa, E = 210 GPa, Lcr = 2 m, I réglée pour λ̄ = 2, courbe d (α = 0.76), γM1 = 1</span></th>
+<td>Formule de l&#x27;EN 1993-1-1 (6.3.1), refaite à la main ; courbe choisie, tableau 6.2 non utilisé<span class="legende">λ̄ = √(A·fy / Ncr), Ncr = π²·E·I / Lcr²</span></td>
+<td class="num"><span class="valeur">2 sans unité</span></td>
+<td class="num"><span class="valeur">2 sans unité</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-flambage-ec3-d-lambda2-phi">
+<th scope="row"><strong>Eurocode 3, courbe d : Φ</strong><span class="legende">barre A = 1 000 mm², fy = 235 MPa, E = 210 GPa, Lcr = 2 m, I réglée pour λ̄ = 2, courbe d (α = 0.76), γM1 = 1</span></th>
+<td>Formule de l&#x27;EN 1993-1-1 (6.3.1), refaite à la main ; courbe choisie, tableau 6.2 non utilisé<span class="legende">Φ = 0,5·[1 + α·(λ̄ − 0,2) + λ̄²]</span></td>
+<td class="num"><span class="valeur">3,184 sans unité</span></td>
+<td class="num"><span class="valeur">3,184 sans unité</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-flambage-ec3-d-lambda2-chi">
+<th scope="row"><strong>Eurocode 3, courbe d : coefficient de réduction χ</strong><span class="legende">barre A = 1 000 mm², fy = 235 MPa, E = 210 GPa, Lcr = 2 m, I réglée pour λ̄ = 2, courbe d (α = 0.76), γM1 = 1</span></th>
+<td>Formule de l&#x27;EN 1993-1-1 (6.3.1), refaite à la main ; courbe choisie, tableau 6.2 non utilisé<span class="legende">χ = 1 / (Φ + √(Φ² − λ̄²))</span></td>
+<td class="num"><span class="valeur">0,176633 sans unité</span></td>
+<td class="num"><span class="valeur">0,176633 sans unité</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-flambage-ec3-d-lambda2-nbrd">
+<th scope="row"><strong>Eurocode 3, courbe d : résistance Nb,Rd</strong><span class="legende">barre A = 1 000 mm², fy = 235 MPa, E = 210 GPa, Lcr = 2 m, I réglée pour λ̄ = 2, courbe d (α = 0.76), γM1 = 1</span></th>
+<td>Formule de l&#x27;EN 1993-1-1 (6.3.1), refaite à la main ; courbe choisie, tableau 6.2 non utilisé<span class="legende">Nb,Rd = χ·A·fy / γM1</span></td>
+<td class="num"><span class="valeur">41,5087 kN</span></td>
+<td class="num"><span class="valeur">41,5087 kN</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-flambage-ec3-lambda-petit">
+<th scope="row"><strong>Eurocode 3 : λ̄ ≤ 0,2, pas de flambement (χ = 1), Nb,Rd</strong><span class="legende">même barre, I réglée pour λ̄ = 0.15 (≤ 0,2), courbe a, γM1 = 1.2 (valeur d&#x27;essai)</span></th>
+<td>Formule de l&#x27;EN 1993-1-1 (6.3.1), refaite à la main ; courbe choisie, tableau 6.2 non utilisé<span class="legende">χ = 1 donc Nb,Rd = A·fy / γM1</span></td>
+<td class="num"><span class="valeur">195,833 kN</span></td>
+<td class="num"><span class="valeur">195,833 kN</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-4">Sections</h3>
+<table class="cas" aria-labelledby="page-formule-4">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-section-rectangle-aire">
+<th scope="row"><strong>Rectangle : aire</strong><span class="legende">rectangle b = 100 mm (largeur) × h = 200 mm (hauteur)</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">S = b·h</span></td>
+<td class="num"><span class="valeur">20 000 mm²</span></td>
+<td class="num"><span class="valeur">20 000 mm²</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-section-rectangle-inertie">
+<th scope="row"><strong>Rectangle : moment quadratique Iz</strong><span class="legende">rectangle b = 100 mm (largeur) × h = 200 mm (hauteur)</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">Iz = b·h³ / 12</span></td>
+<td class="num"><span class="valeur">6,66667·10⁷ mm⁴</span></td>
+<td class="num"><span class="valeur">6,66667·10⁷ mm⁴</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-section-rectangle-module">
+<th scope="row"><strong>Rectangle : module de flexion Wz</strong><span class="legende">rectangle b = 100 mm (largeur) × h = 200 mm (hauteur)</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">Wz = Iz / (h/2) = b·h² / 6</span></td>
+<td class="num"><span class="valeur">666 667 mm³</span></td>
+<td class="num"><span class="valeur">666 667 mm³</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-section-disque-aire">
+<th scope="row"><strong>Disque : aire</strong><span class="legende">disque plein D = 100 mm</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">S = π·D² / 4</span></td>
+<td class="num"><span class="valeur">7 853,98 mm²</span></td>
+<td class="num"><span class="valeur">7 853,98 mm²</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-section-disque-inertie">
+<th scope="row"><strong>Disque : moment quadratique I</strong><span class="legende">disque plein D = 100 mm</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">I = π·D⁴ / 64</span></td>
+<td class="num"><span class="valeur">4,90874·10⁶ mm⁴</span></td>
+<td class="num"><span class="valeur">4,90874·10⁶ mm⁴</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-section-disque-module">
+<th scope="row"><strong>Disque : module de flexion W</strong><span class="legende">disque plein D = 100 mm</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">W = I / (D/2) = π·D³ / 32</span></td>
+<td class="num"><span class="valeur">98 174,8 mm³</span></td>
+<td class="num"><span class="valeur">98 174,8 mm³</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-section-disque-torsion">
+<th scope="row"><strong>Disque : constante de torsion J</strong><span class="legende">disque plein D = 100 mm</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">J = π·D⁴ / 32</span></td>
+<td class="num"><span class="valeur">9,81748·10⁶ mm⁴</span></td>
+<td class="num"><span class="valeur">9,81748·10⁶ mm⁴</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-section-tube-aire">
+<th scope="row"><strong>Tube : aire</strong><span class="legende">tube D = 100 mm extérieur, d = 80 mm intérieur</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">S = π·(D² − d²) / 4</span></td>
+<td class="num"><span class="valeur">2 827,43 mm²</span></td>
+<td class="num"><span class="valeur">2 827,43 mm²</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-section-tube-inertie">
+<th scope="row"><strong>Tube : moment quadratique I</strong><span class="legende">tube D = 100 mm extérieur, d = 80 mm intérieur</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">I = π·(D⁴ − d⁴) / 64</span></td>
+<td class="num"><span class="valeur">2,89812·10⁶ mm⁴</span></td>
+<td class="num"><span class="valeur">2,89812·10⁶ mm⁴</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-section-tube-module">
+<th scope="row"><strong>Tube : module de flexion W</strong><span class="legende">tube D = 100 mm extérieur, d = 80 mm intérieur</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">W = I / (D/2) = π·(D⁴ − d⁴) / (32·D)</span></td>
+<td class="num"><span class="valeur">57 962,4 mm³</span></td>
+<td class="num"><span class="valeur">57 962,4 mm³</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-section-rectangle-flexion">
+<th scope="row"><strong>Rectangle en flexion simple : contrainte normale maximale</strong><span class="legende">rectangle b = 100 mm × h = 200 mm ; M = 20 000 N·m, T = 60 000 N</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">σ = M / W = 6·M / (b·h²)</span></td>
+<td class="num"><span class="valeur">30 MPa</span></td>
+<td class="num"><span class="valeur">30 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-section-rectangle-cisaillement">
+<th scope="row"><strong>Rectangle sous effort tranchant : τ maximale (Jourawski)</strong><span class="legende">rectangle b = 100 mm × h = 200 mm ; M = 20 000 N·m, T = 60 000 N</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">τmax = 3·T / (2·b·h)</span></td>
+<td class="num"><span class="valeur">4,5 MPa</span></td>
+<td class="num"><span class="valeur">4,5 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-5">Sollicitations</h3>
+<table class="cas" aria-labelledby="page-formule-5">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-traction-contrainte">
+<th scope="row"><strong>Traction simple : contrainte normale</strong><span class="legende">barre en traction N = 50 000 N, S = 200 mm², L = 2 m, E = 210 GPa</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">σ = N / S</span></td>
+<td class="num"><span class="valeur">250 MPa</span></td>
+<td class="num"><span class="valeur">250 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-traction-allongement">
+<th scope="row"><strong>Traction simple : allongement (intégration numérique de N/(E·S))</strong><span class="legende">barre en traction N = 50 000 N, S = 200 mm², L = 2 m, E = 210 GPa</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">ΔL = N·L / (E·S)</span></td>
+<td class="num"><span class="valeur">2,38095 mm</span></td>
+<td class="num"><span class="valeur">2,38095 mm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-torsion-contrainte">
+<th scope="row"><strong>Torsion d&#x27;un arbre plein : contrainte de cisaillement maximale</strong><span class="legende">arbre plein Ø 40 mm, moment de torsion T = 200 N·m, L = 1 m, G = 80 GPa</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">τ = 16·T / (π·d³)</span></td>
+<td class="num"><span class="valeur">15,9155 MPa</span></td>
+<td class="num"><span class="valeur">15,9155 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-torsion-angle">
+<th scope="row"><strong>Torsion d&#x27;un arbre plein : angle de torsion (énergétique ∂U/∂T)</strong><span class="legende">arbre plein Ø 40 mm, moment de torsion T = 200 N·m, L = 1 m, G = 80 GPa</span></th>
+<td>Formule de manuel de résistance des matériaux<span class="legende">φ = T·L / (G·J), J = π·d⁴ / 32</span></td>
+<td class="num"><span class="valeur">0,00994718 rad</span></td>
+<td class="num"><span class="valeur">0,00994718 rad</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-6">Tenseurs et critères</h3>
+<table class="cas" aria-labelledby="page-formule-6">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-tenseur-contrainte-principale-1">
+<th scope="row"><strong>Contrainte principale σ1 (cercle de Mohr)</strong><span class="legende">état plan σx = 100 MPa, σy = 20 MPa, τxy = 30 MPa (σz = 0)</span></th>
+<td>Formule de manuel : cercle de Mohr, état plan de contraintes<span class="legende">σ1,2 = (σx + σy)/2 ± √(((σx − σy)/2)² + τ²)</span></td>
+<td class="num"><span class="valeur">110 MPa</span></td>
+<td class="num"><span class="valeur">110 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-tenseur-contrainte-principale-2">
+<th scope="row"><strong>Contrainte principale σ2 (cercle de Mohr)</strong><span class="legende">état plan σx = 100 MPa, σy = 20 MPa, τxy = 30 MPa (σz = 0)</span></th>
+<td>Formule de manuel : cercle de Mohr, état plan de contraintes<span class="legende">σ1,2 = (σx + σy)/2 ± √(((σx − σy)/2)² + τ²)</span></td>
+<td class="num"><span class="valeur">10 MPa</span></td>
+<td class="num"><span class="valeur">10 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-tenseur-cisaillement-max-plan">
+<th scope="row"><strong>Cisaillement maximal dans le plan (rayon du cercle)</strong><span class="legende">état plan σx = 100 MPa, σy = 20 MPa, τxy = 30 MPa (σz = 0)</span></th>
+<td>Formule de manuel : cercle de Mohr, état plan de contraintes<span class="legende">τmax = √(((σx − σy)/2)² + τ²)</span></td>
+<td class="num"><span class="valeur">50 MPa</span></td>
+<td class="num"><span class="valeur">50 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-tenseur-principale-3d-1">
+<th scope="row"><strong>Contrainte principale σ1 (tenseur 3×3, valeurs propres)</strong><span class="legende">état plan σx = 100 MPa, σy = 20 MPa, τxy = 30 MPa (σz = 0)</span></th>
+<td>Formule de manuel : cercle de Mohr, état plan de contraintes<span class="legende">σ1,2 = (σx + σy)/2 ± √(((σx − σy)/2)² + τ²)</span></td>
+<td class="num"><span class="valeur">110 MPa</span></td>
+<td class="num"><span class="valeur">110 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-tenseur-von-mises">
+<th scope="row"><strong>Contrainte équivalente de Von Mises (σ3 = 0)</strong><span class="legende">état plan σx = 100 MPa, σy = 20 MPa, τxy = 30 MPa (σz = 0)</span></th>
+<td>Formule de manuel : critère de Von Mises<span class="legende">σVM = √(σ1² − σ1·σ2 + σ2²)</span></td>
+<td class="num"><span class="valeur">105,357 MPa</span></td>
+<td class="num"><span class="valeur">105,357 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-tenseur-tresca">
+<th scope="row"><strong>Contrainte équivalente de Tresca (σ3 = 0)</strong><span class="legende">état plan σx = 100 MPa, σy = 20 MPa, τxy = 30 MPa (σz = 0)</span></th>
+<td>Formule de manuel : critère de Tresca<span class="legende">σTresca = σ1 − σ3 = σ1</span></td>
+<td class="num"><span class="valeur">110 MPa</span></td>
+<td class="num"><span class="valeur">110 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-7">Hooke et jauges</h3>
+<table class="cas" aria-labelledby="page-formule-7">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-hooke-deformation-axiale">
+<th scope="row"><strong>Hooke, traction uniaxiale : déformation axiale</strong><span class="legende">acier E = 210 GPa, ν = 0,3, traction uniaxiale σx = 100 MPa</span></th>
+<td>Formule de manuel : loi de Hooke isotrope<span class="legende">εx = σx / E</span></td>
+<td class="num"><span class="valeur">476,19 µdéf</span></td>
+<td class="num"><span class="valeur">476,19 µdéf</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-hooke-deformation-transversale">
+<th scope="row"><strong>Hooke, traction uniaxiale : déformation transversale</strong><span class="legende">acier E = 210 GPa, ν = 0,3, traction uniaxiale σx = 100 MPa</span></th>
+<td>Formule de manuel : loi de Hooke isotrope<span class="legende">εy = εz = −ν·σx / E</span></td>
+<td class="num"><span class="valeur">−142,857 µdéf</span></td>
+<td class="num"><span class="valeur">−142,857 µdéf</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-hooke-glissement">
+<th scope="row"><strong>Hooke, cisaillement pur : glissement</strong><span class="legende">acier E = 210 GPa, ν = 0,3, cisaillement pur τxy = 50 MPa</span></th>
+<td>Formule de manuel : loi de Hooke isotrope<span class="legende">γxy = τxy / G, G = E / (2·(1 + ν))</span></td>
+<td class="num"><span class="valeur">619,048 µdéf</span></td>
+<td class="num"><span class="valeur">619,048 µdéf</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-jauge-variation-relative">
+<th scope="row"><strong>Jauge de déformation : variation relative de résistance</strong><span class="legende">jauge K = 2, ε = 1 000 µdéf, R₀ = 120 Ω</span></th>
+<td>Formule de manuel d&#x27;extensométrie<span class="legende">ΔR / R = K·ε</span></td>
+<td class="num"><span class="valeur">2 10⁻³</span></td>
+<td class="num"><span class="valeur">2 10⁻³</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-jauge-variation-resistance">
+<th scope="row"><strong>Jauge de déformation : variation de résistance</strong><span class="legende">jauge K = 2, ε = 1 000 µdéf, R₀ = 120 Ω</span></th>
+<td>Formule de manuel d&#x27;extensométrie<span class="legende">ΔR = R₀·K·ε</span></td>
+<td class="num"><span class="valeur">0,24 Ω</span></td>
+<td class="num"><span class="valeur">0,24 Ω</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-pont-quart-lineaire">
+<th scope="row"><strong>Pont de Wheatstone en quart de pont : tension de sortie (linéarisée)</strong><span class="legende">quart de pont, K = 2, ε = 1 000 µdéf, Vin = 5 V</span></th>
+<td>Formule de manuel d&#x27;extensométrie<span class="legende">Vout = Vin·K·ε / 4</span></td>
+<td class="num"><span class="valeur">2,5 mV</span></td>
+<td class="num"><span class="valeur">2,5 mV</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-pont-quart-exact">
+<th scope="row"><strong>Pont de Wheatstone en quart de pont : tension de sortie (exacte)</strong><span class="legende">quart de pont, K = 2, ε = 1 000 µdéf, Vin = 5 V</span></th>
+<td>Formule de manuel d&#x27;extensométrie<span class="legende">Vout = Vin·x / (2·(2 + x)), x = K·ε</span></td>
+<td class="num"><span class="valeur">2,4975 mV</span></td>
+<td class="num"><span class="valeur">2,4975 mV</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-rosette-deformation-principale-1">
+<th scope="row"><strong>Rosette à 45° : déformation principale ε1</strong><span class="legende">rosette à 45° : ε0° = 600, ε90° = −200, ε45° = 500 µdéf ; E = 210 GPa, ν = 0,3</span></th>
+<td>Formule de manuel d&#x27;extensométrie<span class="legende">ε1,2 = (ε0 + ε90)/2 ± √(((ε0 − ε90)/2)² + (γxy/2)²), γxy = 2·ε45 − ε0 − ε90</span></td>
+<td class="num"><span class="valeur">700 µdéf</span></td>
+<td class="num"><span class="valeur">700 µdéf</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-rosette-deformation-principale-2">
+<th scope="row"><strong>Rosette à 45° : déformation principale ε2</strong><span class="legende">rosette à 45° : ε0° = 600, ε90° = −200, ε45° = 500 µdéf ; E = 210 GPa, ν = 0,3</span></th>
+<td>Formule de manuel d&#x27;extensométrie<span class="legende">ε1,2 = (ε0 + ε90)/2 ± √(((ε0 − ε90)/2)² + (γxy/2)²)</span></td>
+<td class="num"><span class="valeur">−300 µdéf</span></td>
+<td class="num"><span class="valeur">−300 µdéf</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-rosette-contrainte-principale-1">
+<th scope="row"><strong>Rosette à 45° : contrainte principale σ1 (contraintes planes)</strong><span class="legende">rosette à 45° : ε0° = 600, ε90° = −200, ε45° = 500 µdéf ; E = 210 GPa, ν = 0,3</span></th>
+<td>Formule de manuel : loi de Hooke isotrope<span class="legende">σ1 = E / (1 − ν²) · (ε1 + ν·ε2)</span></td>
+<td class="num"><span class="valeur">140,769 MPa</span></td>
+<td class="num"><span class="valeur">140,769 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-8">Roulements</h3>
+<table class="cas" aria-labelledby="page-formule-8">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-roulements-billes-l10h">
+<th scope="row"><strong>Roulement à billes : durée de vie L10h</strong><span class="legende">roulement à billes : Fr = 7 300 N, Fa = 3 900 N, C = 52 000 N, 720 tr/min ; e = 0,35, X = 0,56, Y = 1,55 saisis ; fiabilité 96 %</span></th>
+<td>Formule de manuel : durée de vie des roulements, L10 = (C/P)ⁿ<span class="legende">L10h = 10⁶·(C/P)³ / (60·N)</span></td>
+<td class="num"><span class="valeur">3 128,33 h</span></td>
+<td class="num"><span class="valeur">3 128,33 h</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-roulements-billes-lnh">
+<th scope="row"><strong>Roulement à billes : durée de vie corrigée de la fiabilité Lnh</strong><span class="legende">roulement à billes : Fr = 7 300 N, Fa = 3 900 N, C = 52 000 N, 720 tr/min ; e = 0,35, X = 0,56, Y = 1,55 saisis ; fiabilité 96 %</span></th>
+<td>Formule de manuel : loi de Weibull de pente 1,5 (hypothèse du cours de roulements)<span class="legende">Lnh = a1·L10h, a1 = (ln(1/F) / ln(1/0,9))^(1/1,5)</span></td>
+<td class="num"><span class="valeur">1 662,61 h</span></td>
+<td class="num"><span class="valeur">1 662,61 h</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-roulements-rouleaux-l10h">
+<th scope="row"><strong>Roulement à rouleaux : durée de vie L10h</strong><span class="legende">roulement à rouleaux : Fr = 14 500 N, Fa = 6 200 N, C = 83 000 N, 950 tr/min ; e = 0,37, X = 0,4, Y = 1,6 saisis ; fiabilité 90 %</span></th>
+<td>Formule de manuel : durée de vie des roulements, L10 = (C/P)ⁿ<span class="legende">L10h = 10⁶·(C/P)^(10/3) / (60·N), P = X·Fr + Y·Fa</span></td>
+<td class="num"><span class="valeur">4 496,52 h</span></td>
+<td class="num"><span class="valeur">4 496,52 h</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-roulements-ensemble">
+<th scope="row"><strong>Ensemble de roulements en série : durée de vie</strong><span class="legende">trois roulements en série sur un même arbre : 18 000 h, 26 000 h et 41 000 h</span></th>
+<td>Formule de manuel : loi de Weibull de pente 1,5 (hypothèse du cours de roulements)<span class="legende">fiabilités multipliées : 1/L_E^1,5 = Σ 1/Lj^1,5</span></td>
+<td class="num"><span class="valeur">11 871,9 h</span></td>
+<td class="num"><span class="valeur">11 871,9 h</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-9">Engrenages</h3>
+<table class="cas" aria-labelledby="page-formule-9">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-engrenages-effort-tangentiel">
+<th scope="row"><strong>Engrènement : effort tangentiel sur la denture</strong><span class="legende">pignon Z1 = 23, module 2,5 mm, 4 200 W à 1 450 tr/min, largeur b = 7,5·m, α = 20°</span></th>
+<td>Formule de manuel : efforts sur une denture droite<span class="legende">Ft = C / (d₁/2), C = P/ω, d₁ = m·Z1</span></td>
+<td class="num"><span class="valeur">962,088 N</span></td>
+<td class="num"><span class="valeur">962,088 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-engrenages-train-couple-sortie">
+<th scope="row"><strong>Train simple : couple de sortie</strong><span class="legende">train de trois engrènements 17/53, 19/47, 23/61 ; entrée 3 500 W à 1 450 tr/min ; η = 0,97 par engrènement</span></th>
+<td>Formule de manuel : train d&#x27;engrenages en série<span class="legende">Cs = Ce·η³·(Z2·Z4·Z6) / (Z1·Z3·Z5), Ce = P/ωe</span></td>
+<td class="num"><span class="valeur">430,289 N·m</span></td>
+<td class="num"><span class="valeur">430,289 N·m</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-engrenages-epicycloidal-porte-satellites">
+<th scope="row"><strong>Train épicycloïdal, couronne bloquée : vitesse du porte-satellites</strong><span class="legende">planétaire Z1 = 21, satellite double Z21 = 33 et Z22 = 21, couronne Z4 = 75, planétaire à 1 500 tr/min</span></th>
+<td>Formule de manuel : roulement sans glissement dans le repère du porte-satellites (Willis)<span class="legende">N_PS = Ne·Z1·Z22 / (Z21·Z4 + Z1·Z22)</span></td>
+<td class="num"><span class="valeur">226,852 tr/min</span></td>
+<td class="num"><span class="valeur">226,852 tr/min</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-engrenages-epicycloidal-couronne">
+<th scope="row"><strong>Train épicycloïdal, porte-satellites bloqué : vitesse de la couronne (sens inversé)</strong><span class="legende">planétaire Z1 = 21, satellite double Z21 = 33 et Z22 = 21, couronne Z4 = 75, planétaire à 1 500 tr/min</span></th>
+<td>Formule de manuel : roulement sans glissement dans le repère du porte-satellites (Willis)<span class="legende">N₄ = −Ne·(Z1/Z21)·(Z22/Z4)</span></td>
+<td class="num"><span class="valeur">−267,273 tr/min</span></td>
+<td class="num"><span class="valeur">−267,273 tr/min</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-10">Freins et embrayages</h3>
+<table class="cas" aria-labelledby="page-formule-10">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-freins-couple-pression-constante">
+<th scope="row"><strong>Frein à disque : couple, pression constante</strong><span class="legende">frein à disque : F = 6 500 N par surface, f = 0,38, 2 surfaces, rayons 85 et 140 mm</span></th>
+<td>Formule de manuel : intégration de la pression de contact sur la couronne<span class="legende">Cf = n·∫ f·p·r·2π·r·dr = n·f·p·2π·(Re³ − Ri³)/3, p = F / (π·(Re² − Ri²))</span></td>
+<td class="num"><span class="valeur">566,819 N·m</span></td>
+<td class="num"><span class="valeur">566,819 N·m</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-freins-couple-usure-constante">
+<th scope="row"><strong>Frein à disque : couple, usure constante</strong><span class="legende">frein à disque : F = 6 500 N par surface, f = 0,38, 2 surfaces, rayons 85 et 140 mm</span></th>
+<td>Formule de manuel : intégration de la pression de contact sur la couronne<span class="legende">Cf = n·f·k·π·(Re² − Ri²), p = k/r, k = F / (2π·(Re − Ri))</span></td>
+<td class="num"><span class="valeur">555,75 N·m</span></td>
+<td class="num"><span class="valeur">555,75 N·m</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-freins-pression-usure-constante">
+<th scope="row"><strong>Frein à disque : pression maximale, usure constante</strong><span class="legende">frein à disque : F = 6 500 N par surface, f = 0,38, 2 surfaces, rayons 85 et 140 mm</span></th>
+<td>Formule de manuel : intégration de la pression de contact sur la couronne<span class="legende">pmax = k / Ri</span></td>
+<td class="num"><span class="valeur">0,221285 MPa</span></td>
+<td class="num"><span class="valeur">0,221285 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-freins-embrayage-couple">
+<th scope="row"><strong>Embrayage : couple à transmettre</strong><span class="legende">moteur à 1 750 tr/min (vitesse constante), JR = 2,3 kg·m², CR = −42 N·m, synchronisation en 3,5 s, 45 /h</span></th>
+<td>Formule de manuel : principe fondamental de la dynamique en rotation et énergie de glissement<span class="legende">CT = JR·ω/ts − CR</span></td>
+<td class="num"><span class="valeur">162,428 N·m</span></td>
+<td class="num"><span class="valeur">162,428 N·m</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-freins-embrayage-puissance">
+<th scope="row"><strong>Embrayage : puissance moyenne dissipée</strong><span class="legende">moteur à 1 750 tr/min (vitesse constante), JR = 2,3 kg·m², CR = −42 N·m, synchronisation en 3,5 s, 45 /h</span></th>
+<td>Formule de manuel : principe fondamental de la dynamique en rotation et énergie de glissement<span class="legende">P = E·cadence / 3600, E = CT·ω·ts / 2</span></td>
+<td class="num"><span class="valeur">651,141 W</span></td>
+<td class="num"><span class="valeur">651,141 W</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-11">Dimensionnement moteur</h3>
+<table class="cas" aria-labelledby="page-formule-11">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-moteur-couple-thermique">
+<th scope="row"><strong>Couple équivalent thermique du cycle</strong><span class="legende">cycle : 85 N·m pendant 0,8 s, 38 N·m pendant 5,5 s, −110 N·m pendant 0,6 s ; Jm = 0,045 kg·m², Js = 3,2 kg·m², réduction 7,5</span></th>
+<td>Formule de manuel : couple quadratique moyen<span class="legende">Cth = √((Ca²·ta + Cc²·tc + Cfr²·tfr) / (ta + tc + tfr))</span></td>
+<td class="num"><span class="valeur">55,1441 N·m</span></td>
+<td class="num"><span class="valeur">55,1441 N·m</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-moteur-inertie-ramenee">
+<th scope="row"><strong>Inertie ramenée à l&#x27;arbre moteur</strong><span class="legende">cycle : 85 N·m pendant 0,8 s, 38 N·m pendant 5,5 s, −110 N·m pendant 0,6 s ; Jm = 0,045 kg·m², Js = 3,2 kg·m², réduction 7,5</span></th>
+<td>Formule de manuel : conservation de l&#x27;énergie cinétique<span class="legende">J = Jm + Js / rs²</span></td>
+<td class="num"><span class="valeur">0,101889 kg·m²</span></td>
+<td class="num"><span class="valeur">0,101889 kg·m²</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-12">Frettage</h3>
+<table class="cas" aria-labelledby="page-formule-12">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-frettage-effort">
+<th scope="row"><strong>Effort à transmettre, coefficient de sécurité compris</strong><span class="legende">C = 900 N·m, Fa = 6 000 N, f = 0,12, s = 1,8 ; d = 60, di = 25, D = 130, L = 70 mm ; arbre E = 210 GPa, ν = 0,30 ; moyeu E = 100 GPa, ν = 0,34</span></th>
+<td>Formule de manuel : assemblage fretté, adhérence et tubes épais de Lamé<span class="legende">R = s·√((2C/d)² + Fa²)</span></td>
+<td class="num"><span class="valeur">55 069,4 N</span></td>
+<td class="num"><span class="valeur">55 069,4 N</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-frettage-pression-mini">
+<th scope="row"><strong>Pression de contact minimale nécessaire</strong><span class="legende">C = 900 N·m, Fa = 6 000 N, f = 0,12, s = 1,8 ; d = 60, di = 25, D = 130, L = 70 mm ; arbre E = 210 GPa, ν = 0,30 ; moyeu E = 100 GPa, ν = 0,34</span></th>
+<td>Formule de manuel : assemblage fretté, adhérence et tubes épais de Lamé<span class="legende">p = R / (f·π·d·L)</span></td>
+<td class="num"><span class="valeur">34,78 MPa</span></td>
+<td class="num"><span class="valeur">34,78 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-frettage-coefficient-lame">
+<th scope="row"><strong>Coefficient de souplesse de l&#x27;assemblage K = δ / (p·d)</strong><span class="legende">C = 900 N·m, Fa = 6 000 N, f = 0,12, s = 1,8 ; d = 60, di = 25, D = 130, L = 70 mm ; arbre E = 210 GPa, ν = 0,30 ; moyeu E = 100 GPa, ν = 0,34</span></th>
+<td>Formule de manuel : assemblage fretté, adhérence et tubes épais de Lamé<span class="legende">K = (1/Ea)·[(d² + di²)/(d² − di²) − νa] + (1/Em)·[(D² + d²)/(D² − d²) + νm]</span></td>
+<td class="num"><span class="valeur">24,1477 10⁻⁶ MPa⁻¹</span></td>
+<td class="num"><span class="valeur">24,1477 10⁻⁶ MPa⁻¹</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-formule-13">Paliers lisses</h3>
+<table class="cas" aria-labelledby="page-formule-13">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-paliers-pression">
+<th scope="row"><strong>Pression diamétrale</strong><span class="legende">coussinet d = 35 mm, L = 28 mm, collerette Ø 48 mm ; Fr = 1 850 N, Fa = 420 N, 230 tr/min</span></th>
+<td>Formule de manuel : palier lisse, pression sur la surface projetée et vitesse de glissement<span class="legende">P = Fr / (d·L)</span></td>
+<td class="num"><span class="valeur">1,88776 MPa</span></td>
+<td class="num"><span class="valeur">1,88776 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-paliers-vitesse">
+<th scope="row"><strong>Vitesse de glissement en rotation</strong><span class="legende">coussinet d = 35 mm, L = 28 mm, collerette Ø 48 mm ; Fr = 1 850 N, Fa = 420 N, 230 tr/min</span></th>
+<td>Formule de manuel : palier lisse, pression sur la surface projetée et vitesse de glissement<span class="legende">V = ω·d/2, ω = 2π·n/60</span></td>
+<td class="num"><span class="valeur">0,421497 m/s</span></td>
+<td class="num"><span class="valeur">0,421497 m/s</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-paliers-vitesse-oscillation">
+<th scope="row"><strong>Vitesse de glissement moyenne en oscillation</strong><span class="legende">coussinet d = 35 mm, 75 oscillations par minute de demi-amplitude 35°</span></th>
+<td>Formule de manuel : palier lisse, pression sur la surface projetée et vitesse de glissement<span class="legende">V = (d/2)·(4β en radians)·f / 60</span></td>
+<td class="num"><span class="valeur">0,0534507 m/s</span></td>
+<td class="num"><span class="valeur">0,0534507 m/s</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-paliers-pression-collerette">
+<th scope="row"><strong>Pression sur la collerette</strong><span class="legende">coussinet d = 35 mm, L = 28 mm, collerette Ø 48 mm ; Fr = 1 850 N, Fa = 420 N, 230 tr/min</span></th>
+<td>Formule de manuel : palier lisse, pression sur la surface projetée et vitesse de glissement<span class="legende">Pa = Fa / (π·(Rfl² − r²))</span></td>
+<td class="num"><span class="valeur">0,495608 MPa</span></td>
+<td class="num"><span class="valeur">0,495608 MPa</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="genre-cours">
+<h2 id="genre-cours">Documents de cours et de TD</h2>
+<p>La valeur attendue vient d&#x27;un document de cours (cours, TD ou devoir), recopié à la main : résultat écrit dans le document, ou sa formule appliquée aux données. La référence est extérieure au code, mais ne vaut que pour ces données et à la précision du document. Ces documents (cours universitaires, notes de TD) ne sont pas publiés ici : la page est citée, mais vous ne pouvez pas la consulter.</p>
+<h3 id="page-cours-1">Sollicitations</h3>
+<table class="cas" aria-labelledby="page-cours-1">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-cours-torsion-td1-limite-elastique">
+<th scope="row"><strong>Arbre en torsion : limite élastique minimale (Tresca)</strong><span class="legende">P = 73,3 kW à N = 1 500 tr/min, arbre plein D = 50 mm, coefficient de sécurité s = 3</span></th>
+<td>Notes de TD manuscrites « Td1 » (arbre en torsion), p. 1<span class="legende">σe ≥ 2·s·τmax, τmax = 16·Mt / (π·D³), Mt = 30·P / (π·N)</span></td>
+<td class="num"><span class="valeur">114 MPa</span></td>
+<td class="num"><span class="valeur">114,076 MPa</span></td>
+<td><span class="valeur">0,067 %</span><span class="legende">tolérance : 0,44 %</span><span class="legende">valeur écrite à 1 MPa près</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-cours-2">Matériaux et profilés</h3>
+<table class="cas" aria-labelledby="page-cours-2">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-cours-kt-arbre-epaule-traction">
+<th scope="row"><strong>Arbre épaulé en traction : coefficient de concentration de contrainte Kt</strong><span class="legende">D = 180 mm, d = 100 mm, congé r = 10 mm (r/d = 0,1 ; D/d = 1,8), traction</span></th>
+<td>Éléments de dimensionnement en fatigue : support de cours et annales (Master 2 Génie mécanique, Université de Bordeaux), p. 80<span class="legende">valeur donnée par l&#x27;énoncé (MecaStruct : ajustement de Peterson)</span></td>
+<td class="num"><span class="valeur">1,95 sans unité</span></td>
+<td class="num"><span class="valeur">1,98077 sans unité</span></td>
+<td><span class="valeur">1,6 %</span><span class="legende">tolérance : 3 %</span><span class="legende">Kt donné par l&#x27;énoncé à 0,01 près, sans source, sans doute lu sur un abaque ; MecaStruct utilise un ajustement de courbes : 3 % admis, précision usuelle d&#x27;un abaque</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-cours-3">Roulements</h3>
+<table class="cas" aria-labelledby="page-cours-3">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-cours-roulement-fiabilite-a1">
+<th scope="row"><strong>Coefficient de fiabilité a1 à 96 %</strong><span class="legende">fiabilité F = 96 %</span></th>
+<td>Calcul sur les roulements : durée de vie L10, fiabilité, charge équivalente, ensembles de roulements (IUT de Bordeaux, GMP), p. 11<span class="legende">a1 = (ln(1/F) / ln(1/0,9))^(1/1,5)</span></td>
+<td class="num"><span class="valeur">0,53 sans unité</span></td>
+<td class="num"><span class="valeur">0,531469 sans unité</span></td>
+<td><span class="valeur">0,28 %</span><span class="legende">tolérance : 0,95 %</span><span class="legende">valeur imprimée à 0,01 près</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-cours-roulement-ensemble">
+<th scope="row"><strong>Ensemble de deux roulements : durée de vie</strong><span class="legende">durées individuelles L1 = 15 000 h et L2 = 25 000 h</span></th>
+<td>Calcul sur les roulements : durée de vie L10, fiabilité, charge équivalente, ensembles de roulements (IUT de Bordeaux, GMP), p. 12<span class="legende">LE = (Σ Lj^(−1,5))^(−1/1,5)</span></td>
+<td class="num"><span class="valeur">11 630 h</span></td>
+<td class="num"><span class="valeur">11 630 h</span></td>
+<td><span class="valeur">0,00022 %</span><span class="legende">tolérance : 0,0044 %</span><span class="legende">valeur imprimée à 1 h près</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-cours-roulement-iso-fiables">
+<th scope="row"><strong>Deux roulements iso-fiables : durée de chacun</strong><span class="legende">durée du guidage 15 000 h, 2 roulements</span></th>
+<td>Calcul sur les roulements : durée de vie L10, fiabilité, charge équivalente, ensembles de roulements (IUT de Bordeaux, GMP), p. 12<span class="legende">L = LG·n^(2/3)</span></td>
+<td class="num"><span class="valeur">23 811 h</span></td>
+<td class="num"><span class="valeur">23 811 h</span></td>
+<td><span class="valeur">6,6·10⁻⁵ %</span><span class="legende">tolérance : 0,0022 %</span><span class="legende">valeur imprimée à 1 h près</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-cours-4">Engrenages</h3>
+<table class="cas" aria-labelledby="page-cours-4">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-cours-train-puissance-intermediaire">
+<th scope="row"><strong>Train d&#x27;engrenages : puissance de l&#x27;arbre intermédiaire</strong><span class="legende">entrée 1 000 W à 500 tr/min, rendement 0,98, premier étage 16/46 dents</span></th>
+<td>Engrenages droits : relations (IUT de Bordeaux, GMP), p. 24<span class="legende">P = η·P entrée</span></td>
+<td class="num"><span class="valeur">980 W</span></td>
+<td class="num"><span class="valeur">980 W</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 0,052 %</span><span class="legende">valeur imprimée à 1 W près</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-cours-train-couple-intermediaire">
+<th scope="row"><strong>Train d&#x27;engrenages : couple de l&#x27;arbre intermédiaire</strong><span class="legende">entrée 1 000 W à 500 tr/min, rendement 0,98, premier étage 16/46 dents</span></th>
+<td>Engrenages droits : relations (IUT de Bordeaux, GMP), p. 24<span class="legende">C = 30·P / (π·N)</span></td>
+<td class="num"><span class="valeur">54 N·m</span></td>
+<td class="num"><span class="valeur">53,8103 N·m</span></td>
+<td><span class="valeur">0,35 %</span><span class="legende">tolérance : 0,93 %</span><span class="legende">valeur imprimée à 1 N·m près</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-cours-epicycloidal-porte-satellites">
+<th scope="row"><strong>Train épicycloïdal : vitesse du porte-satellites</strong><span class="legende">Z1 = 15, Z2 = 9, Z4 = 33, couronne bloquée, planétaire à ω1 = 157 rad/s</span></th>
+<td>Train épicycloïdal (IUT de Bordeaux, GMP, R4.05 ICM S4), p. 19<span class="legende">(ω4 − ω3) / (ω1 − ω3) = −Z1 / Z4, ω4 = 0</span></td>
+<td class="num"><span class="valeur">49 rad/s</span></td>
+<td class="num"><span class="valeur">49,0625 rad/s</span></td>
+<td><span class="valeur">0,13 %</span><span class="legende">tolérance : 1 %</span><span class="legende">valeur imprimée à 1 rad/s près</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+<h3 id="page-cours-5">Freins et embrayages</h3>
+<table class="cas" aria-labelledby="page-cours-5">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-cours-embrayage-couple-acceleration">
+<th scope="row"><strong>Embrayage : couple d&#x27;accélération</strong><span class="legende">JR = 1,2 kg·m², moteur à 1 500 tr/min, synchronisation en 10 s</span></th>
+<td>Frein – Embrayage (IUT de Bordeaux, GMP, R5.05 ICM S5), p. 18 et 19<span class="legende">C = JR·ω / ts, ω = π·N / 30</span></td>
+<td class="num"><span class="valeur">18,8 N·m</span></td>
+<td class="num"><span class="valeur">18,8496 N·m</span></td>
+<td><span class="valeur">0,26 %</span><span class="legende">tolérance : 0,27 %</span><span class="legende">valeur imprimée à 0,1 N·m près</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="genre-norme">
+<h2 id="genre-norme">Valeurs de norme</h2>
+<p>La valeur attendue vient d&#x27;un tableau de norme, saisie à la main. Le cas prouve l&#x27;accord avec cette saisie, pas avec le texte officiel, à vérifier chez l&#x27;éditeur.</p>
+<h3 id="page-norme-1">Ajustements ISO 286</h3>
+<table class="cas" aria-labelledby="page-norme-1">
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"><col class="c6"></colgroup>
+<thead><tr><th scope="col">Cas de référence</th><th scope="col">Source</th><th scope="col">Valeur attendue</th><th scope="col">Valeur calculée</th><th scope="col">Écart</th><th scope="col">Verdict</th></tr></thead>
+<tbody>
+<tr id="cas-norme-iso286-alesage-k7-es">
+<th scope="row"><strong>Alésage K7 : écart supérieur ES</strong><span class="legende">diamètre nominal 30 mm, alésage K7</span></th>
+<td>ISO 286-2, valeur saisie à la main<span class="legende">ES lu dans le tableau des écarts limites</span></td>
+<td class="num"><span class="valeur">6 µm</span></td>
+<td class="num"><span class="valeur">6 µm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span><span class="legende">valeur entière de tableau : l&#x27;application doit la rendre exactement</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-norme-iso286-alesage-n7-es">
+<th scope="row"><strong>Alésage N7 : écart supérieur ES</strong><span class="legende">diamètre nominal 30 mm, alésage N7</span></th>
+<td>ISO 286-2, valeur saisie à la main<span class="legende">ES lu dans le tableau des écarts limites</span></td>
+<td class="num"><span class="valeur">−7 µm</span></td>
+<td class="num"><span class="valeur">−7 µm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span><span class="legende">valeur entière de tableau : l&#x27;application doit la rendre exactement</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-norme-iso286-alesage-p7-es">
+<th scope="row"><strong>Alésage P7 : écart supérieur ES</strong><span class="legende">diamètre nominal 30 mm, alésage P7</span></th>
+<td>ISO 286-2, valeur saisie à la main<span class="legende">ES lu dans le tableau des écarts limites</span></td>
+<td class="num"><span class="valeur">−14 µm</span></td>
+<td class="num"><span class="valeur">−14 µm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span><span class="legende">valeur entière de tableau : l&#x27;application doit la rendre exactement</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-norme-iso286-arbre-f7-ei">
+<th scope="row"><strong>Arbre f7 : écart inférieur ei</strong><span class="legende">diamètre nominal 30 mm, arbre f7</span></th>
+<td>ISO 286-2, valeur saisie à la main<span class="legende">ei lu dans le tableau des écarts limites</span></td>
+<td class="num"><span class="valeur">−41 µm</span></td>
+<td class="num"><span class="valeur">−41 µm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span><span class="legende">valeur entière de tableau : l&#x27;application doit la rendre exactement</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-norme-iso286-arbre-k6-es">
+<th scope="row"><strong>Arbre k6 : écart supérieur es</strong><span class="legende">diamètre nominal 30 mm, arbre k6</span></th>
+<td>ISO 286-2, valeur saisie à la main<span class="legende">es lu dans le tableau des écarts limites</span></td>
+<td class="num"><span class="valeur">15 µm</span></td>
+<td class="num"><span class="valeur">15 µm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span><span class="legende">valeur entière de tableau : l&#x27;application doit la rendre exactement</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-norme-iso286-arbre-r6-es">
+<th scope="row"><strong>Arbre r6 : écart supérieur es</strong><span class="legende">diamètre nominal 30 mm, arbre r6</span></th>
+<td>ISO 286-2, valeur saisie à la main<span class="legende">es lu dans le tableau des écarts limites</span></td>
+<td class="num"><span class="valeur">41 µm</span></td>
+<td class="num"><span class="valeur">41 µm</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span><span class="legende">valeur entière de tableau : l&#x27;application doit la rendre exactement</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+</tbody>
+</table>
+</section>
+</main>
+<footer>
+<p>Outil pédagogique et d'aide au pré-dimensionnement, fourni sans garantie. <a href="https://github.com/theo33-oss/MecaStruct/blob/main/LICENSE">Licence PolyForm Noncommercial 1.0.0</a></p>
+</footer>
+</body>
+</html>

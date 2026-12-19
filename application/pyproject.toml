@@ -28,6 +28,9 @@ ignore = ["E741"]
 "mecastruct/pont/structures.py" = ["E501"]
 "mecastruct/pont/base.py" = ["E501"]
 "tests/test_pont.py" = ["E501", "B"]
+# page HTML et sa feuille de style écrites telles quelles : les couper les rendrait moins lisibles
+"mecastruct/services/page_verification.py" = ["E501"]
+"tests/test_page_verification.py" = ["E501"]
 "tests/test_cours.py" = ["E501", "B"]
 # critères et exports : une ligne par mode de ruine ou par formule Excel (tables lues ligne à ligne)
 "mecastruct/services/criteres.py" = ["E501"]

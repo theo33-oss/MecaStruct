@@ -12,6 +12,7 @@ l'installateur Windows de chaque version est dans les [Releases](https://github.
 
 ## Non publié (site)
 
+- Page publique de vérification (`verification.html`) : 109 cas avec référence, valeur attendue, valeur calculée, écart, tolérance et verdict (94 formules de manuel, 9 valeurs de documents de cours et de TD, 6 écarts ISO 286), lisible sans attendre le chargement du calcul et refaite par `construire_web.py`. Les liaisons, les transmissions, l'ossature 3D et les treillis hyperstatique et 3D ont maintenant des cas. `LIMITES.md` liste deux défauts connus (roulements à Fr = 0, montage d'un satellite double).
 - Fichiers et exports (site et bureau) :
   - Les fichiers d'étude (problème, projet, page de machines) et l'export « Mes études » portent `schema_version` (1) et l'outil qui les a écrits (`outil`). La clé `version` reste inchangée : les anciennes versions installées ouvrent ces fichiers. Un fichier sans `schema_version` est de version 1, une clé inconnue est ignorée, un fichier d'un format plus récent est refusé avec « version plus récente de MecaStruct… mettez l'application à jour ».
   - Poutres : bouton « Exporter les diagrammes (CSV) » (x, N, Ty, Tz, Mt, Mfy, Mfz, rotation, flèche aux points des graphiques ; séparateur « ; », unités dans l'en-tête, virgule ou point décimal au choix). Sur le site, chaque tableau a aussi « Exporter le tableau (CSV) ».

@@ -1,30 +1,45 @@
 # Limites connues
 
 MecaStruct RdM est un outil pédagogique et d'aide au pré-dimensionnement. Les résultats doivent être vérifiés
-avant tout usage réel. Cette page dit ce qui a été vérifié, et contre quoi.
+avant tout usage réel. Cette page dit ce qui a été vérifié, et contre quoi. Les cas chiffrés (valeur attendue, valeur
+calculée, écart) sont sur la [page de vérification](https://theo33-oss.github.io/MecaStruct/verification.html).
 
 ## État de vérification par page
 
 | Page | Vérifié contre | Reste à vérifier |
 |---|---|---|
-| Poutres 2D | Recalcul à la main par formule de manuel (écart relatif ≤ 1e-9) : console chargée en bout (flèche PL³/3EI, rotation PL²/2EI, moment et réaction d'encastrement), deux appuis sous charge répartie (flèche 5qL⁴/384EI, moment qL²/8, réaction) et sous charge au milieu (flèche PL³/48EI, moment PL/4), encastrée-appuyée sous charge répartie (réaction 3qL/8, moment qL²/8) et bi-encastrée (moment qL²/12, flèche qL⁴/384EI) | Charge mobile absente des explications ; réactions surabondantes contrôlées seulement pour ces deux poutres hyperstatiques sous charge répartie, pas pour les autres appuis ni charges |
-| Ossature 3D | Équilibre global ΣF, ΣM | Pas de référence indépendante |
-| Treillis (efforts) | Recalcul à la main d'un treillis isostatique à deux barres (équilibre du nœud : efforts N₁ et N₂, réaction par le moment autour d'un appui) | Pas de recalcul indépendant d'un treillis hyperstatique (méthode des rigidités) ni d'un treillis 3D |
+| Poutres 2D | Recalcul à la main par formule de manuel (écart relatif ≤ 1e-9) : console chargée en bout (flèche PL³/3EI, rotation PL²/2EI, moment et réaction d'encastrement), deux appuis sous charge répartie (flèche 5qL⁴/384EI, moment qL²/8, réaction) et sous charge au milieu (flèche PL³/48EI, moment PL/4), encastrée-appuyée sous charge répartie (réaction 3qL/8, moment qL²/8) et bi-encastrée (moment qL²/12, flèche qL⁴/384EI) ; deux consoles chargées aux 3/4 de la longueur (formules de notes de TD) | Charge mobile absente des explications ; réactions surabondantes contrôlées seulement pour ces deux poutres hyperstatiques sous charge répartie, pas pour les autres appuis ni charges |
+| Ossature 3D | Équilibre global ΣF, ΣM ; recalcul à la main (solutions exactes) : console inclinée (flèches dans les deux plans, torsion) et console en L chargée hors plan (flèche et rotation, Castigliano) | Pas de recalcul indépendant des charges réparties, du poids propre, des rotules, de l'effort normal, des éléments verticaux ou tournés, des contraintes ni des constantes de section calculées |
+| Treillis (efforts) | Recalcul à la main d'un treillis isostatique à deux barres (équilibre du nœud : efforts N₁ et N₂, réaction par le moment autour d'un appui) ; treillis hyperstatique à trois barres (méthode des forces : deux efforts et le déplacement) et trépied 3D isostatique (deux efforts) | Pas de recalcul indépendant des contraintes ni des allongements par barre, des réactions de ces deux derniers cas, d'un treillis 3D hyperstatique |
 | Sections | Recalcul à la main par formule de manuel : rectangle (aire, Iz = bh³/12, Wz), disque (aire, I = πD⁴/64, W, J), tube (aire, I, W), contrainte de flexion simple et cisaillement de Jourawski du rectangle | Pas de recalcul indépendant des profilés du catalogue, des sections en I, T, U, L, creuses et composées, ni de la constante de torsion du rectangle |
-| Sollicitations | Recalcul à la main : traction (σ = N/S, allongement NL/ES) et torsion d'un arbre plein (τ = 16T/πd³, angle TL/GJ) | Pas de recalcul indépendant du cisaillement (clavette, goupille), de la flexion déviée ou composée (la flexion simple du rectangle est dans la ligne Sections), ni de la dilatation thermique |
+| Sollicitations | Recalcul à la main : traction (σ = N/S, allongement NL/ES) et torsion d'un arbre plein (τ = 16T/πd³, angle TL/GJ) ; limite élastique d'un arbre en torsion (notes de TD) | Pas de recalcul indépendant du cisaillement (clavette, goupille), de la flexion déviée ou composée (la flexion simple du rectangle est dans la ligne Sections), ni de la dilatation thermique |
 | Flambage | Recalcul à la main de la charge critique d'Euler π²EI/(KL)² : articulé-articulé (K = 1), encastré-libre (K = 2), encastré-encastré (K = 1/2) ; courbes de flambement de l'Eurocode 3 (EN 1993-1-1, 6.3.1) : Φ, χ et Nb,Rd = χ·A·fy/γM1 refaits à la main pour les courbes b et d (λ̄ = 1 et 2) et pour λ̄ ≤ 0,2 (χ = 1) | Pas de recalcul indépendant de l'encastré-articulé (coefficient L'/L pris à 1/√2), de Rankine, de la limite de compression ni de la courbe de stabilité. Eurocode 3 : la courbe (a0, a, b, c ou d) est choisie par l'utilisateur ; le tableau 6.2 qui l'attribue au profilé n'est pas implémenté (à vérifier sur la norme) ; γM1 est saisi (1,0 par défaut, comme la page Poutres) ; facteurs α non recoupés avec la norme ; critère NEd/Ncr ≤ 0,04 (6.3.1.2(4)) non appliqué ; pas de flambement par torsion ni par flexion-torsion ; partie Eurocode 3 absente de l'Excel de validation |
 | Tenseurs | Recalcul à la main d'un état plan (σ1,2 = (σx+σy)/2 ± √(((σx−σy)/2)²+τ²), cisaillement maximal, Von Mises et Tresca pour σ3 = 0) | Pas de recalcul indépendant d'un tenseur 3D général, des directions principales ni des déformations planes |
 | Hooke et jauges | Recalcul à la main : Hooke isotrope (traction uniaxiale, cisaillement pur), jauge ΔR/R = Kε, pont de Wheatstone en quart de pont (linéarisé et exact), rosette à 45° (déformations et contrainte principales) | Pas de recalcul indépendant de l'orthotropie, des demi-ponts et ponts complets, de la rosette à 60°, ni de la dilatation thermique |
 | Treillis (vérification des barres, depuis 1.4.0) | Formules refaites à la main dans les tests, dossier de validation et Excel de validation | Flambage d'Euler seul : barre articulée aux deux bouts, section unique, pas de Rankine ni d'Eurocode 3 ; flambage d'ensemble non vérifié |
-| Ajustements ISO 286 | Valeurs connues de l'ISO 286-2 (K7, N7, P7, M7, JS7, J7, js6, k6, h8, j6, f7, r6, p6, s6) | Colonnes a, b, cd, d, ef, fg, t, u, v, x, y, z, za, zb, zc non recoupées avec la norme |
-| Frettage | Valeurs du classeur Excel de l'auteur (à 1e-12 près) | Arbre plein : contrainte prise à 2p (prudent) |
-| Paliers lisses | Valeurs du classeur Excel de l'auteur | Limites P-V par famille de matériau à confirmer chez le fabricant |
+| Ajustements ISO 286 | Six écarts à 30 mm (K7, N7, P7, f7, k6, r6) sur la page de vérification et valeurs connues de l'ISO 286-2 dans les tests (K7, N7, P7, M7, JS7, J7, js6, k6, h8, j6, f7, r6, p6, s6), saisies à la main | Valeurs non recoupées avec le texte officiel ; colonnes a, b, cd, d, ef, fg, t, u, v, x, y, z, za, zb, zc non recoupées avec la norme |
+| Frettage | Valeurs du classeur Excel de l'auteur (à 1e-12 près) ; recalcul à la main : effort à transmettre, pression minimale, coefficient de souplesse (tubes épais de Lamé) | Rien de ce qui dépend des tables ISO (ajustement retenu, pression maxi, contraintes, couple transmissible, ΔT) n'est recalculé à part ; arbre plein : contrainte prise à 2p (prudent) |
+| Paliers lisses | Valeurs du classeur Excel de l'auteur ; recalcul à la main : pression diamétrale, vitesse en rotation et en oscillation, pression sur la collerette | Courbe P-V, limites des matériaux, verdicts et puissance perdue non recalculés ; limites P-V par famille de matériau à confirmer chez le fabricant |
 | Clavette normalisée | Formules classiques | Tableau ISO 773 ressaisi à la main : à vérifier sur la norme |
-| Roulements, Engrenages, Trains épicycloïdaux, Freins et embrayages, Dimensionnement moteur | Formules et exemples du cours de l'IUT de Bordeaux | Pas de catalogue de fabricant ; écarts relevés dans le cours (voir plus bas) |
+| Roulements | Formules et exemples du cours de l'IUT de Bordeaux ; recalcul à la main : durée de vie (billes, rouleaux, fiabilité), ensemble en série ; trois valeurs imprimées dans le cours | Table et interpolation de e et Y, charge de base requise, règles de montage non recalculées ; pas de catalogue de fabricant. Défaut connu : voir ci-dessous (charge radiale nulle) |
+| Engrenages, Trains épicycloïdaux | Formules et exemples du cours ; recalcul à la main : effort tangentiel, couple de sortie d'un train simple, vitesses épicycloïdales (Willis) ; trois valeurs imprimées dans le cours | La contrainte en pied de dent suit un modèle de poutre simplifié du cours, sans facteur de Lewis ni ISO 6336 ; Fr, Fn, entraxe, module minimal non recalculés. Défaut connu : voir ci-dessous (montage d'un satellite double) |
+| Freins et embrayages | Formules et exemples du cours ; recalcul à la main : couple d'un frein à disque (pression constante, usure constante), pression maximale, couple et puissance d'un embrayage ; une valeur imprimée dans le cours | Pression à pression constante, puissance spécifique, durée de synchronisation non recalculées ; un couple résistant saisi positif est traité comme résistant |
+| Dimensionnement moteur | Formules et exemples du cours ; recalcul à la main : couple équivalent thermique, inertie ramenée | Verdicts face au moteur choisi non recalculés |
 
-Les recalculs à la main cités ci-dessus sont refaits à chaque ouverture de la page « Limites et vérifications » (section
-« Vérifications indépendantes », sur le site et dans l'application de bureau) : formule de manuel, valeur attendue, valeur de
-MecaStruct, écart et verdict de chaque cas. Le code est dans `application/mecastruct/services/verifications.py`.
+Les recalculs à la main et les valeurs tirées de documents cités ci-dessus sont refaits à chaque ouverture de la page
+« Limites et vérifications » (section « Vérifications indépendantes », sur le site et dans l'application de bureau) :
+référence, valeur attendue, valeur de MecaStruct, écart, tolérance et verdict de chaque cas. La
+[page de vérification](https://theo33-oss.github.io/MecaStruct/verification.html) montre les mêmes cas sans attendre le
+calcul. Le code est dans `application/mecastruct/services/verifications*.py`.
+
+## Défauts connus
+
+- **Roulements, charge radiale nulle** : avec Fr = 0, l'application prend P = Fa, ce qui ne vaut que pour une butée.
+  Pour un roulement radial il faut P = Y·Fa : la durée de vie affichée est alors **surestimée** (environ le double sur
+  les valeurs par défaut avec Fa = 4 000 N). En attendant la correction, ne pas se fier à un calcul avec Fr = 0.
+- **Train épicycloïdal à satellite double (Z21 ≠ Z22)** : la condition « satellites équirépartis » affichée est celle du
+  satellite simple et peut déclarer possible un montage qui ne l'est pas. Les vitesses ne sont pas concernées. La
+  condition d'entraxe suppose le même module sur les deux étages.
 
 ## Choix qui changent les résultats
 

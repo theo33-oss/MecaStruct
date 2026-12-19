@@ -140,7 +140,7 @@ def test_fatigue_de_la_poutre_avertit_pour_un_alliage_sans_limite_d_endurance_sa
 
 
 def test_kt_arbre_epaule_en_traction_du_cours_de_fatigue():
-    """4TGA901U (p. 80) : arbre D = 180, d = 100, r = 10 mm en traction, Kt = 1,95 lu sur l'abaque. L'ajustement de
+    """4TGA901U (p. 80) : arbre D = 180, d = 100, r = 10 mm en traction, Kt = 1,95 donné par l'énoncé. L'ajustement de
     Peterson de l'application donne 1,98 (+1,6 %)."""
     kt = float(kt_mohr.evalKt("arbre_epaulement_traction", [10 / 100, 180 / 100]))
     assert kt == pytest.approx(1.981, abs=0.002)
