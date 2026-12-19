@@ -5,6 +5,15 @@ unité d'enseignement, année) est dans data/references.json, page « Référenc
 """
 
 _ROULEMENTS = "cours « Calcul sur les roulements » (IUT de Bordeaux, GMP)"
+_FILETS = ("filets ISO 68-1 et ISO 724 (table H7g6.fr, conforme aux formules d2 = d − 0,6495·P, D1 = d − 1,0825·P, "
+           "d3 = d − 1,2269·P de l'ISO 724), section résistante As de l'ISO 898-1 (M10 : 58,0 mm², comme Shigley, tableau 8-1) "
+           "et classes de qualité ISO 898-1 (2013), tableau 3, Rm et Re minimaux recoupés avec TR Fastenings (ISO 898-1)")
+_ARRACHEMENT = ("arrachement des filets : aires cisaillées de FED-STD-H28/2B, reprises par le Machinery's "
+                "Handbook (« Strength of screw threads », « Length of engagement ») et par E. M. Alexander, SAE 770420 (1977), "
+                "base de la VDI 2230-1, § 5.5.5 ; facteurs C1 (dilatation de l'écrou), C2 et C3 (flexion des filets) de "
+                "la VDI 2230-1, plafonnés à 1 (ISO/TR 16224:2012 définit les mêmes facteurs ; coefficients non recoupés "
+                "par une seconde source consultable) ; kτ = τB/Rm : VDI 2230-1 (0,60 à 0,65 pour les vis, 0,8 acier "
+                "de construction), 0,6 par défaut")
 
 SOURCES: dict[str, str] = {
     "rlt": (
@@ -35,6 +44,31 @@ SOURCES: dict[str, str] = {
         "rugosité, le cours retire 4(Ra arbre + Ra alésage), soit 6,4 µm pour Ra 0,8 et 12,8 µm pour Ra 1,6, la norme 5 "
         "et 10 µm (valeurs conseillées). Arbre plein : l'abaque donne σ équivalente = p ; l'application garde 2p pour "
         "le coefficient de sécurité (classeur, prudent)."
+    ),
+    "fil": (
+        f"Sources : {_FILETS} ; {_ARRACHEMENT} ; précharge FM,zul et couple MA = F·(0,16·P + 0,58·μG·d2 + μK·DKm/2) : "
+        "VDI 2230-1 (2015) et ISO 16047 (relation couple-tension), recoupés avec le tableau de Pfeiffer Vacuum (M10 8.8, "
+        "μ = 0,12 : 29,6 kN, 48 N·m) et la documentation Beckhoff (μ = 0,10 : 42,5 N·m) ; flambement : page Flambage "
+        "(Euler, Rankine). Limite : aires aux diamètres de base, sans les tolérances 6g/6H."
+    ),
+    "eff": (
+        f"Sources : {_FILETS} ; {_ARRACHEMENT} ; couple T = K·F·d : Shigley, Mechanical Engineering "
+        "Design, chapitre 8 (Bolt torque and bolt tension, tableau 8-15 pour K : 0,30 noire, 0,20 zinguée, 0,18 "
+        "lubrifiée, 0,16 cadmiée), mêmes valeurs dans le Machinery's Handbook, et ISO 16047 (coefficient de couple K). "
+        "K dépend fortement de la lubrification : à mesurer ou à prendre chez le fabricant."
+    ),
+    "arr": (
+        "Sources : EN 1993-1-8 (2005), tableau 3.4 (Ft,Rd = k2·fub·As/γM2, Bp,Rd = 0,6·π·dm·tp·fu/γM2) et tableau 3.1 "
+        f"(fub, fyb nominales, classes 4.6 à 10.9 : 9.8 et 12.9 signalées hors Eurocode), γM2 du tableau 2.1 (1,25 "
+        f"recommandé) ; {_ARRACHEMENT}. Arrachement des filets et vis comprimée : hors Eurocode, γM2 appliqué par "
+        "analogie. Ancrages dans le béton (EN 1992-4) et inserts filetés non traités."
+    ),
+    "ser": (
+        "Sources : DIN 7190-1 (2017, Pressverbände) et Shigley, Mechanical Engineering Design, chapitre 3 (Press and shrink fits : pression de "
+        "contact p = δ/(K·d) des tubes épais de Lamé, effort axial F = μ·p·π·d·L) ; Roloff/Matek, Maschinenelemente, "
+        "chapitre des assemblages serrés ; lissage et tolérances : page Frettage (NF E22-620, ISO 286). Coefficients μ : "
+        "ordres de grandeur à confirmer par essai. Sertissage par déformation (bague roulée, embout serti) : aucune "
+        "formule générale trouvée, saisir la pression de contact mesurée."
     ),
     "ten": (
         "Source : cours Continuum Mechanics (Université de Bordeaux, 2025), lectures 4 et 9. L'invariant I2 de "

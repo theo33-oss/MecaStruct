@@ -11,7 +11,7 @@
   const { el } = App;
 
   // Symboles du glossaire (services/glossaire.py) : chacun mène à la page Glossaire. tests/test_glossaire.py vérifie que la liste suit le glossaire.
-  const SYMBOLES_GLOSSAIRE = "A|Am|a|B|b|b(y)|C|C0|C1|CM|Ca|Cc|CmLT|Cmy|D|d|E|e|F|Fa|Fi|Fr|f|fi|G|H|h|IGyz|It|Ix|Iy|Iyz|Iz|JR|Jm|Js|K|Kf|Kt|k|ky|kz|L|L'|L0|LG|Lcr|Lcr,y|Lh|Lij|ΔLmax|M|M0|MA|Mt|m|N|Nij|n|ni|P|Pc|Q(y)|q|q(x)|R|RB|Re|Ri|r|S|S0|Si|s|T|Ty|ΔT|t|U|Vin|v|Wz|Xi|xR|Z1|Z2|Z21|Z3|Z4|Z5|Z6|α|αP|β|δij|η|γ|γM0|γM1|ν|ρ|ρe|σ|σD|σe|σi|τ|τe|θ|ε|εi|φ";
+  const SYMBOLES_GLOSSAIRE = "A|Am|a|B|b|b(y)|C|C0|C1|CM|Ca|Cc|CmLT|Cmy|D|d|dh|dm|dw|E|e|F|FEd|Fa|Fi|Fr|f|fi|G|H|h|IGyz|It|Ix|Iy|Iyz|Iz|JR|Jm|Js|K|Kf|Kt|k|ky|kz|kτ|L|L'|L0|LG|Lcr|Lcr,y|Le|Lh|Lij|ΔLmax|M|M0|MA|Mt|m|N|Nij|n|ni|P|Pc|Q(y)|q|q(x)|R|RB|Re|Ri|r|S|S0|Si|s|T|Ty|ΔT|t|tp|U|Vin|v|Wz|Xi|xR|Z1|Z2|Z21|Z3|Z4|Z5|Z6|α|αP|β|δij|η|γ|γM0|γM1|γM2|μG|μK|ν|ρ|ρe|σ|σD|σe|σi|τ|τe|θ|ε|εi|φ";
 
   // [page, onglet (identifiant du calcul, "" si la page n'en a qu'un), étiquette, raison, mots]
   const TABLE = [
@@ -54,6 +54,14 @@
       "ajustement|ajustements|iso 286|iso 286-1|iso 286-2|tolérance|écart|cote limite|cotes limites|jeu|serrage|alésage|arbre|it|qualité|classe de tolérance|ajustement glissant|ajustement serré|zone de tolérance|h7/g6|h7/p6|h7/r6|h7/s6"],
     ["frettage", "", "", "Frettage : serrage nécessaire, contraintes, température de chauffe",
       "frettage|fretté|frette|emmanchement|ajustement serré|serrage|pression de contact|lamé|température de chauffe|chauffage|dilatation|couple transmissible|ajustement|iso 286"],
+    ["filetage", "fil", "Filetage", "Vis et taraudage : contrainte, arrachement des filets, précharge et couple de serrage",
+      "filetage|vis|boulon|écrou|taraudage|taraudé|filet|filets|longueur en prise|section résistante|as|iso 898-1|classe de qualité|8.8|10.9|précharge|couple de serrage|vdi 2230|vis comprimée|vis de poussée"],
+    ["filetage", "eff", "Effort voulu", "Choisir la vis, la longueur en prise et le couple pour tenir un effort",
+      "effort voulu|dimensionner une vis|choisir une vis|diamètre de vis|longueur en prise mini|couple pour un effort|coefficient de couple"],
+    ["filetage", "arr", "Arrachage", "Arrachement des filets, poinçonnement sous la tête (Eurocode 3)",
+      "arrachage|arrachement|arrachement des filets|poinçonnement|ft,rd|bp,rd|en 1993-1-8|eurocode 3|vis tirée|filets arrachés"],
+    ["filetage", "ser", "Sertissage", "Emmanchement serré : effort d'emmanchement, retenue axiale, pression de contact",
+      "sertissage|serti|sertir|emmanchement|emmanché|emmanchement à la presse|effort d'emmanchement|retenue axiale|ajustement serré|pression de contact|din 7190"],
     ["paliers", "", "", "Palier lisse : pression, vitesse et produit PV",
       "palier lisse|palier|paliers|coussinet|bague|pression|vitesse|produit pv|pv|frottement|glissement"],
     ["roulements", "rlt", "Durée de vie", "Durée de vie L10 d'un roulement (ISO 281)",

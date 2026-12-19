@@ -117,6 +117,55 @@ def _fre(s, r, dm):
     ]  # fmt: skip
 
 
+def _fil(s, r, _dm):
+    g = r["geometrie"]
+    extras = [("xd", "Diamètre nominal d (table ISO)", g["d"], "mm"), ("xP", "Pas P", g["P"], "mm"),
+              ("xd2", "Diamètre sur flancs d2 (table ISO)", g["d2"], "mm"), ("xD1", "Diamètre intérieur du taraudage D1", g["D1"], "mm"),
+              ("xds", "Diamètre résistant ds = (d2 + d3)/2", g["ds"], "mm"), ("xAs", "Section résistante As", g["As"], "mm²"),
+              ("xRm", f"Rm mini de la classe {r['classe']['classe']} (ISO 898-1)", r["Rm"], "MPa"),
+              ("xRe", f"Re mini de la classe {r['classe']['classe']} (ISO 898-1)", r["Re"], "MPa"),
+              ("xRt", f"Rm du taraudage ({s['matTar']})", r["Ftar"] / (s["ktau"] * r["Atar"] * r["facteurs"]["ktar"]), "MPa"),
+              ("xC1", "Facteur C1 de dilatation de l'écrou (VDI 2230)", r["facteurs"]["C1"], ""),
+              ("xC2", "Facteur C2 de flexion des filets de la vis (VDI 2230)", r["facteurs"]["C2"], ""),
+              ("xC3", "Facteur C3 de flexion des filets du taraudage (VDI 2230)", r["facteurs"]["C3"], "")]  # fmt: skip
+    return extras, [
+        ("sg", "Contrainte dans la vis σ", "F / As", "MPa", "{F}/{xAs}", r["sigma"]),
+        ("av", "Aire cisaillée des filets de la vis", "π·D1·Le·(1/2 + tan30°·(d2 − D1)/P)", "mm²",
+         "PI()*{xD1}*{Le}*(0.5+TAN(RADIANS(30))*({xd2}-{xD1})/{xP})", r["Avis"]),
+        ("fv", "Arrachement des filets de la vis", "kτ · Rm · Avis · C1 · C2", "N", "{ktau}*{xRm}*[av]*{xC1}*{xC2}", r["Fvis"]),
+        ("at", "Aire cisaillée des filets du taraudage", "π·d·Le·(1/2 + tan30°·(d − d2)/P)", "mm²",
+         "PI()*{xd}*{Le}*(0.5+TAN(RADIANS(30))*({xd}-{xd2})/{xP})", r["Atar"]),
+        ("ft", "Arrachement des filets du taraudage", "kτ · Rm taraudage · Atar · C1 · C3", "N", "{ktau}*{xRt}*[at]*{xC1}*{xC3}", r["Ftar"]),
+        ("fm", "Précharge admissible FM,zul (VDI 2230)", "As·ν·Re / √(1 + 3·[3/2·(d2/ds)·(P/(π·d2) + 1,155·μG)]²)", "N",
+         "{xAs}*{nu}*{xRe}/SQRT(1+3*(1.5*{xd2}/{xds}*({xP}/(PI()*{xd2})+1.155*{muG}))^2)", r["FMzul"]),
+        ("ma", "Couple de serrage pour FM,zul", "FM,zul·(0,16·P + 0,58·μG·d2 + μK·(dw + dh)/4)", "N·m",
+         "[fm]*(0.16*{xP}+0.58*{muG}*{xd2}+{muK}*({dw}+{dh})/4)/1000", r["MAzul"]),
+    ]  # fmt: skip
+
+
+def _ser(s, r, _dm):
+    ft = r["fit"]
+    if ft is None:  # pression imposée : rien à refaire
+        return None
+    extras = [("xEa", f"E de l'arbre ({s['matArbre']})", _dm.getMaterial(s["matArbre"])["E"] / 1e6, "MPa"),
+              ("xna", "ν de l'arbre", _dm.getMaterial(s["matArbre"])["nu"], ""),
+              ("xEm", f"E du moyeu ({s['matMoyeu']})", _dm.getMaterial(s["matMoyeu"])["E"] / 1e6, "MPa"),
+              ("xnm", "ν du moyeu", _dm.getMaterial(s["matMoyeu"])["nu"], ""),
+              ("xsn", "Serrage mini de l'ajustement (ISO 286)", ft["serrageMin"], "µm"),
+              ("xsx", "Serrage maxi de l'ajustement (ISO 286)", ft["serrageMax"], "µm")]  # fmt: skip
+    return extras, [
+        ("K", "Coefficient de Lamé K", "(1/Ea)((1+qa²)/(1−qa²) − νa) + (1/Em)((1+qm²)/(1−qm²) + νm)", "1/MPa",
+         "(1/{xEa})*((1+({di}/{d})^2)/(1-({di}/{d})^2)-{xna})+(1/{xEm})*((1+({d}/{D})^2)/(1-({d}/{D})^2)+{xnm})", r["K"]),
+        ("pn", "Pression mini", "(serrage mini − lissage) / (K·d)", "MPa", "MAX({xsn}-{lissage},0)/([K]*{d}*1000)", r["pMin"]),
+        ("px", "Pression maxi", "serrage maxi / (K·d)", "MPa", "{xsx}/([K]*{d}*1000)", r["pMax"]),
+        ("fr", "Effort de retenue axiale", "μa · p mini · π · d · L", "N", "{mua}*[pn]*PI()*{d}*{L}", r["Fret"]),
+        ("fe", "Effort d'emmanchement", "μe · p maxi · π · d · L", "N", "{mue}*[px]*PI()*{d}*{L}", r["Femm"]),
+        ("sa", "Contrainte équivalente de l'arbre", "2 p maxi / (1 − (di/d)²)", "MPa", "2*[px]/(1-({di}/{d})^2)", r["sigmaArbre"]),
+        ("sm", "Contrainte équivalente du moyeu", "p maxi · √(3 + (d/D)⁴) / (1 − (d/D)²)", "MPa",
+         "[px]*SQRT(3+({d}/{D})^4)/(1-({d}/{D})^2)", r["sigmaMoyeu"]),
+    ]  # fmt: skip
+
+
 def _rlt(s, r, _dm):
     if s["Fr"] <= 0 or s["N"] <= 0:
         return None
@@ -202,7 +251,7 @@ def _truss(s, r, _dm):
 
 
 FORMULES = {"truss": _truss, "tra": _tra, "cis": _cis, "tor": _tor, "fle": _fle, "fla": _fla, "fre": _fre, "rlt": _rlt, "eng": _eng,
-            "frn": _frn, "emb": _emb, "mot": _mot}  # fmt: skip
+            "frn": _frn, "emb": _emb, "mot": _mot, "fil": _fil, "ser": _ser}  # fmt: skip
 
 
 def formules(ident: str, saisie: dict, resultat: dict, dm) -> tuple[list, list] | None:

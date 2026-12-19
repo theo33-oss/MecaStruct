@@ -10,6 +10,8 @@ APP_JS = (Path(__file__).resolve().parents[2] / "docs" / "app.js").read_text(enc
 # écarts voulus : le train épicycloïdal est un onglet d'Engrenages sur le site mais une page sur le bureau ;
 # « À propos » est en pied de page sur le site
 SEULEMENT_BUREAU = {"Trains épicycloïdaux", "À propos"}
+# page du site pas encore portée sur le bureau (gelé : corrections seulement) ; mêmes services de calcul
+SEULEMENT_SITE = {"Filetage et sertissage"}
 
 
 def menu_du_bureau() -> dict[str, list[str]]:
@@ -37,7 +39,8 @@ def test_memes_familles_dans_le_meme_ordre():
 
 def test_memes_pages_dans_le_meme_ordre():
     bureau = {f: [p for p in pages if p not in SEULEMENT_BUREAU] for f, pages in menu_du_bureau().items()}
-    assert bureau == menu_du_site()
+    site = {f: [p for p in pages if p not in SEULEMENT_SITE] for f, pages in menu_du_site().items()}
+    assert bureau == site
 
 
 def test_les_phrases_sous_les_titres_sont_celles_du_site():

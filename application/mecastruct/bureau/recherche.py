@@ -20,7 +20,7 @@ from mecastruct.bureau import state, theme
 from mecastruct.bureau.etudes import vers_bureau
 
 # Symboles du glossaire (services/glossaire.py) : chacun mène à la page Glossaire. tests/test_glossaire.py vérifie que la liste suit le glossaire.
-SYMBOLES_GLOSSAIRE = "A|Am|a|B|b|b(y)|C|C0|C1|CM|Ca|Cc|CmLT|Cmy|D|d|E|e|F|Fa|Fi|Fr|f|fi|G|H|h|IGyz|It|Ix|Iy|Iyz|Iz|JR|Jm|Js|K|Kf|Kt|k|ky|kz|L|L'|L0|LG|Lcr|Lcr,y|Lh|Lij|ΔLmax|M|M0|MA|Mt|m|N|Nij|n|ni|P|Pc|Q(y)|q|q(x)|R|RB|Re|Ri|r|S|S0|Si|s|T|Ty|ΔT|t|U|Vin|v|Wz|Xi|xR|Z1|Z2|Z21|Z3|Z4|Z5|Z6|α|αP|β|δij|η|γ|γM0|γM1|ν|ρ|ρe|σ|σD|σe|σi|τ|τe|θ|ε|εi|φ"
+SYMBOLES_GLOSSAIRE = "A|Am|a|B|b|b(y)|C|C0|C1|CM|Ca|Cc|CmLT|Cmy|D|d|dh|dm|dw|E|e|F|FEd|Fa|Fi|Fr|f|fi|G|H|h|IGyz|It|Ix|Iy|Iyz|Iz|JR|Jm|Js|K|Kf|Kt|k|ky|kz|kτ|L|L'|L0|LG|Lcr|Lcr,y|Le|Lh|Lij|ΔLmax|M|M0|MA|Mt|m|N|Nij|n|ni|P|Pc|Q(y)|q|q(x)|R|RB|Re|Ri|r|S|S0|Si|s|T|Ty|ΔT|t|tp|U|Vin|v|Wz|Xi|xR|Z1|Z2|Z21|Z3|Z4|Z5|Z6|α|αP|β|δij|η|γ|γM0|γM1|γM2|μG|μK|ν|ρ|ρe|σ|σD|σe|σi|τ|τe|θ|ε|εi|φ"
 
 # [page, onglet (identifiant du calcul, "" si la page n'en a qu'un), étiquette, raison, mots]
 TABLE = [

@@ -15,8 +15,8 @@ from mecastruct.services import criteres, export_validation
 noyau.charger("structures")
 FORMULAIRES = noyau.tous_formulaires()
 CALCULS = ["beam", "truss", "ossature", "sec", "tra", "cis", "tor", "fle", "fla", "ten", "hoo", "jau",
-           "aju", "fre", "pal", "rlt", "rlt_ens", "eng", "trn", "epi", "frn", "emb", "mot"]  # fmt: skip
-AVEC_CRITERES = ["beam", "truss", "tra", "cis", "tor", "fle", "fla", "ten", "fre", "pal", "rlt", "eng", "emb", "mot"]
+           "aju", "fre", "pal", "rlt", "rlt_ens", "eng", "trn", "epi", "frn", "emb", "mot", "fil", "eff", "arr", "ser"]  # fmt: skip
+AVEC_CRITERES = ["beam", "truss", "tra", "cis", "tor", "fle", "fla", "ten", "fre", "pal", "rlt", "eng", "emb", "mot", "fil", "eff", "arr", "ser"]
 
 
 def appel(ident, saisie=None):

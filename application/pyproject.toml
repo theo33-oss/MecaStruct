@@ -27,6 +27,10 @@ ignore = ["E741"]
 "mecastruct/pont/machines.py" = ["E501"]
 "mecastruct/pont/structures.py" = ["E501"]
 "mecastruct/pont/base.py" = ["E501"]
+"mecastruct/pont/assemblages.py" = ["E501"]
+# Filetage et sertissage : une ligne de rapport ou de LaTeX par formule, comme les critères
+"mecastruct/core/axial_joints.py" = ["E501"]
+"mecastruct/services/assemblages.py" = ["E501"]
 "tests/test_pont.py" = ["E501", "B"]
 # page HTML et sa feuille de style écrites telles quelles : les couper les rendrait moins lisibles
 "mecastruct/services/page_verification.py" = ["E501"]

@@ -14,7 +14,7 @@ from typing import Any
 
 import numpy as np
 
-FAMILLES = ("machines", "outils", "base")  # modules du pont chargés au premier appel (numpy, pandas, plotly suffisent)
+FAMILLES = ("machines", "assemblages", "outils", "base")  # modules du pont chargés au premier appel (numpy, pandas, plotly suffisent)
 FAMILLES_LOURDES = ("structures",)  # chargées par charger() : la page a d'abord chargé scipy et shapely
 _REGISTRE: dict[str, Callable[[dict], Any]] = {}
 _SOURCES: list[Callable[[], dict]] = []  # fonctions qui décrivent les formulaires d'une famille

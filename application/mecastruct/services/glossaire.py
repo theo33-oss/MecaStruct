@@ -18,14 +18,15 @@ from mecastruct.services.fiches import PAR_CALCUL
 
 # calcul du pont → page du site (docs/app.js, PAGES)
 PAGE_DU_CALCUL = {
-    "aju": "ajustements", "fre": "frettage", "pal": "paliers", "rlt": "roulements", "rlt_ens": "roulements",
+    "aju": "ajustements", "fre": "frettage", "fil": "filetage", "eff": "filetage", "arr": "filetage", "ser": "filetage",
+    "pal": "paliers", "rlt": "roulements", "rlt_ens": "roulements",
     "rlt_regle": "roulements", "eng": "engrenages", "trn": "engrenages", "epi": "engrenages", "frn": "freins",
     "emb": "freins", "mot": "moteur", "beam": "poutres", "ossature": "poutres", "truss": "treillis",
     "sec": "sections-page", "tra": "sollicitations", "cis": "sollicitations", "tor": "sollicitations",
     "fle": "sollicitations", "fla": "flambage", "ten": "tenseurs", "hoo": "hooke", "jau": "hooke",
 }  # fmt: skip
 ORDRE_PAGES = ("poutres", "treillis", "flambage", "sections-page", "sollicitations", "tenseurs", "hooke", "ajustements",
-               "frettage", "paliers", "roulements", "engrenages", "freins", "moteur")  # ordre du menu du site
+               "frettage", "filetage", "paliers", "roulements", "engrenages", "freins", "moteur")  # ordre du menu du site
 
 # lettre grecque → nom de la commande LaTeX
 GREC = {

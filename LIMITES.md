@@ -19,6 +19,7 @@ calculée, écart) sont sur la [page de vérification](https://theo33-oss.github
 | Treillis (vérification des barres, depuis 1.4.0) | Formules refaites à la main dans les tests, dossier de validation et Excel de validation | Flambage d'Euler seul : barre articulée aux deux bouts, section unique, pas de Rankine ni d'Eurocode 3 ; flambage d'ensemble non vérifié |
 | Ajustements ISO 286 | Six écarts à 30 mm (K7, N7, P7, f7, k6, r6) sur la page de vérification et valeurs connues de l'ISO 286-2 dans les tests (K7, N7, P7, M7, JS7, J7, js6, k6, h8, j6, f7, r6, p6, s6), saisies à la main | Valeurs non recoupées avec le texte officiel ; colonnes a, b, cd, d, ef, fg, t, u, v, x, y, z, za, zb, zc non recoupées avec la norme |
 | Frettage | Valeurs du classeur Excel de l'auteur (à 1e-12 près) ; recalcul à la main : effort à transmettre, pression minimale, coefficient de souplesse (tubes épais de Lamé) | Rien de ce qui dépend des tables ISO (ajustement retenu, pression maxi, contraintes, couple transmissible, ΔT) n'est recalculé à part ; arbre plein : contrainte prise à 2p (prudent) |
+| Filetage et sertissage (site seulement) | Recalcul à la main dans les tests (`tests/test_assemblages.py`) : aires cisaillées, facteurs C1, C2, C3, Euler de la vis comprimée, Ft,Rd et Bp,Rd de l'EN 1993-1-8, Lamé, pressions et efforts d'un H7/s6 Ø30. Recoupé avec des valeurs publiées : table des filets conforme aux formules de l'ISO 724, As de M6 à M36 (ISO 898-1, Shigley tableau 8-1), classes ISO 898-1 et EN 1993-1-8 tableau 3.1, précharge et couple du M10 8.8 (Pfeiffer Vacuum : 29,6 kN et 48 N·m à μ = 0,12 ; Beckhoff : 42,5 N·m à μ = 0,10) ; Excel de validation pour Filetage et Sertissage | Coefficients C1, C2, C3 de la VDI 2230 non recoupés par une seconde source consultable ; aucun essai ; détail ci-dessous |
 | Paliers lisses | Valeurs du classeur Excel de l'auteur ; recalcul à la main : pression diamétrale, vitesse en rotation et en oscillation, pression sur la collerette | Courbe P-V, limites des matériaux, verdicts et puissance perdue non recalculés ; limites P-V par famille de matériau à confirmer chez le fabricant |
 | Clavette normalisée | Formules classiques | Tableau ISO 773 ressaisi à la main : à vérifier sur la norme |
 | Roulements | Formules et exemples du cours de l'IUT de Bordeaux ; recalcul à la main : durée de vie (billes, rouleaux, fiabilité), ensemble en série ; trois valeurs imprimées dans le cours | Table et interpolation de e et Y, charge de base requise, règles de montage non recalculées ; pas de catalogue de fabricant. Défaut connu : voir ci-dessous (charge radiale nulle) |
@@ -67,6 +68,67 @@ calcul. Le code est dans `application/mecastruct/services/verifications*.py`.
 - **Dossier de validation** : il prouve que le calcul est cohérent avec ses propres formules, pas que ces formules
   conviennent à votre cas. Pour Eurocode 3, la fatigue et Navier, les valeurs sont reprises du solveur.
 
+## Filetage et sertissage : formules, sources et domaine de validité
+
+Page du site (famille Liaisons et guidages), quatre onglets, effort en traction ou en compression. Unités : N, mm, MPa.
+
+- **Géométrie des filets** : d2, D1, d3 de la table ISO 68-1 / ISO 724 (H7g6.fr, déjà utilisée par Poutres) ;
+  As = π/4·((d2 + d3)/2)² (ISO 898-1 ; Shigley, chapitre 8). Diamètres de base : les tolérances (6g/6H) ne sont pas
+  retirées, ce qui surestime un peu les aires cisaillées.
+- **Table des filets** : chaque ligne est conforme, au µm près, aux formules de l'ISO 724 (d2 = d − 0,649519·P,
+  D1 = d − 1,082532·P, d3 = d − 1,226869·P) ; As de M6 à M36 égales, à 0,4 % près, aux valeurs de l'ISO 898-1
+  reprises par Shigley (tableau 8-1). Vérifié par les tests.
+- **Classes de qualité** : Rm et Re (ReL, Rp0,2 ou Rpf) minimaux de l'ISO 898-1 (2013), tableau 3, recoupés avec
+  TR Fastenings (« Screws and bolts mechanical properties ») et, pour 8.8, 10.9, 12.9, avec l'ASTM F568M ; 8.8 change
+  à 16 mm, 9.8 n'existe que jusqu'à M16. L'onglet Arrachage prend les valeurs nominales fub et fyb de l'EN 1993-1-8,
+  tableau 3.1 (4.6 à 10.9) ; 9.8 et 12.9 n'y figurent pas : le rapport le signale (« hors Eurocode »).
+- **Vis** : σ = F/As ≤ Re/s, en traction comme en compression (RdM classique ; Shigley, chapitre 8 ; Roloff/Matek).
+- **Arrachement des filets** : vis A = π·D1·Le·(1/2 + tan30°·(d2 − D1)/P), taraudage A = π·d·Le·(1/2 + tan30°·(d − d2)/P)
+  (FED-STD-H28/2B ; Machinery's Handbook, « Length of engagement » ; E. M. Alexander, SAE 770420, 1977, base de la
+  VDI 2230-1). Effort = kτ·Rm·A·C1·C2 (vis) ou kτ·Rm,tar·A·C1·C3 (taraudage). kτ = τB/Rm saisi, 0,6 par défaut :
+  prudent pour les aciers (VDI 2230 : 0,65 en 8.8, 0,62 en 10.9, 0,60 en 12.9, 0,8 pour un acier de construction,
+  valeurs lues dans une reproduction de la VDI 2230), à confirmer pour l'aluminium et les fontes.
+  Facteurs de la VDI 2230-1, § 5.5.5 (d'après Alexander) : C1 = 3,8·(s/d) − (s/d)² − 2,61 pour un écrou de
+  1,4 ≤ s/d < 1,9, 1 au-delà et pour un taraudage dans une pièce massive (s/d = 0) ; avec Rs = Rm,tar·Atar/(Rm·Avis),
+  C3 = 0,728 + 1,769·Rs − 2,896·Rs² + 1,296·Rs³ (taraudage, Rs < 1) et
+  C2 = 5,594 − 13,682·Rs + 14,107·Rs² − 6,057·Rs³ + 0,9353·Rs⁴ (vis, Rs ≥ 1), 0,897 pour l'autre filet. Prudence
+  ajoutée : Rs ramené dans 0,4 à 2,2 et chaque facteur plafonné à 1. **Non vérifié** : ces coefficients viennent de
+  la VDI 2230 ; l'ISO/TR 16224 (2012) définit les mêmes facteurs mais aucune seconde source consultable en ligne n'a
+  permis de recouper leurs valeurs. Aires aux diamètres de base, sans les tolérances 6g/6H (un peu optimiste) ;
+  Le = longueur de filets complets en prise, chanfreins retirés (la VDI 2230 de 2003 ajoute 0,8·P, information de
+  seconde main non appliquée). Longueur en prise conseillée : celle qui fait casser la vis (Rm·As) avant ses filets.
+- **Précharge et couple** : FM,zul = As·ν·Re/√(1 + 3·[3/2·(d2/ds)·(P/(π·d2) + 1,155·μG)]²) et
+  MA = F·(0,16·P + 0,58·μG·d2 + μK·DKm/2), DKm = (dw + dh)/2 (VDI 2230-1, 2015 ; ISO 16047). Recoupé : M10 8.8,
+  ν = 0,9, dw = 14,6, dh = 11 mm donne 29,6 kN et 48 N·m à μ = 0,12 (tableau de Pfeiffer Vacuum) et 42,5 N·m à
+  μ = 0,10 (documentation Beckhoff, d'après la VDI 2230 de 2003). Pas de calcul de
+  l'assemblage serré (rigidités, facteur de charge Φ, tassement, fatigue) : la précharge n'est pas comparée à l'effort
+  de service.
+- **Effort voulu** : plus petite vis à pas gros du tableau telle que s·F ≤ Re·As (et F ≤ Pcrit/s en compression) ;
+  couple T = K·F·d (Shigley, chapitre 8, tableau 8-15 ; Machinery's Handbook : 0,30 vis noire, 0,20 zinguée ou état
+  inconnu, 0,18 lubrifiée, 0,16 cadmiée ; ISO 16047). K dépend fortement de la lubrification. Les facteurs C1, C2, C3
+  sont appliqués comme dans l'onglet Filetage.
+- **Arrachage (Eurocode 3)** : Ft,Rd = k2·fub·As/γM2 (k2 = 0,9, ou 0,63 en tête fraisée) et poinçonnement
+  Bp,Rd = 0,6·π·dm·tp·fu/γM2 (EN 1993-1-8, tableau 3.4 ; γM2 = 1,25 recommandé, tableau 2.1 et annexe nationale).
+  dm = moyenne des cotes sur angles et sur plats (la plus petite de la tête ou de l'écrou), comme le demande le
+  tableau 3.4. L'arrachement des filets et la vis comprimée As·fyb/γM2 sont **hors Eurocode** (γM2 appliqué par
+  analogie, pas de règle trouvée dans l'EN 1993-1-8 pour un taraudage). Ancrages
+  dans le béton (EN 1992-4), inserts filetés et chevilles : non traités.
+- **Sertissage** : traité comme un assemblage serré cylindrique (emmanchement à la presse). Pression de Lamé
+  p = δ/(K·d), K des tubes épais (même formule que Frettage), retenue axiale F = μa·p_min·π·d·L et effort
+  d'emmanchement Fe = μe·p_max·π·d·L (DIN 7190-1, 2017 ; Shigley, chapitre 3, « Press and shrink fits » ;
+  Roloff/Matek). Hypothèses : élasticité linéaire, moyeu et arbre de même longueur, pas de plastification, μ constant
+  et à confirmer par essai. Un sertissage par déformation (bague roulée, embout serti) n'a pas de formule générale :
+  saisir la pression de contact mesurée (aucune formule générale trouvée dans les sources consultées). Contrainte de
+  l'arbre plein : 2p gardé comme la page Frettage (Von Mises donne p : prudent). Flambement : arbre poussé par
+  l'effort d'emmanchement (page Flambage).
+- **Schémas** : chaque onglet dessine la coupe d'après la saisie (bloc « Représentation ») : vis et taraudage avec les
+  cylindres cisaillés Ø D1 et Ø d, Le, d, P et le sens de F ; poinçonnement Ø dm à travers tp ; vis comprimée sur Lf ;
+  emmanchement avec p, d, D, L, F et Fe. Profil de base ISO 68-1 ; plus de 120 pas : pas dessiné agrandi.
+- **Flambement en compression** : core/buckling (Euler, Rankine ou compression simple, conditions aux limites de la
+  page Flambage), noyau d3 pour la vis, E = 210 GPa pour les vis en acier.
+- **Bureau** : la page n'existe que sur le site ; le bureau n'a pas d'onglet équivalent (même calcul disponible
+  dans `services/assemblages.py`).
+
 ## Écarts relevés dans le cours de roulements
 
 Cours « Calcul sur les roulements » (IUT de Bordeaux), p. 18 et 19, relu page par page :
@@ -108,7 +170,8 @@ principal (seulement de la recherche du profilé le plus léger).
 
 Dans l'Excel de validation, le calcul est refait par des formules Excel pour : traction (section constante),
 cisaillement, torsion, flexion (axes principaux), flambage, frettage (effort, pression mini, couple, arbre),
-roulements, engrènement, frein à disque, embrayage et moteur. Certaines valeurs sont reprises de MecaStruct et
+roulements, engrènement, frein à disque, embrayage et moteur, filetage (vis, filets, précharge, couple) et sertissage
+(Lamé, pressions, efforts, contraintes). Certaines valeurs sont reprises de MecaStruct et
 signalées comme telles : e, X, Y et a1 des roulements, pressions du serrage normalisé, section et point le plus
 sollicité en flexion, Re du matériau. Pour les poutres, treillis, ossatures, sections, tenseurs, Hooke, jauges,
 ajustements, paliers lisses et trains, le solveur n'est pas refait dans Excel : le classeur donne les valeurs de

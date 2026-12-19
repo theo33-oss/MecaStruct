@@ -189,6 +189,39 @@ def _emb(s, res):
     return [ligne("Couple d'embrayage CT face au couple moteur", res["result"]["CT"], s["CM"], "N·m", genre="limite")]
 
 
+def _fil(s, res):
+    """Filetage et effort voulu : vis (σ = F/As), arrachement des filets de la vis et du taraudage, flambement."""
+    r = res["result"]
+    S, F, fl = s["s"], r["F"] / 1e3, r.get("flambement")
+    return [ligne("Vis : contrainte σ = F/As", r["sigma"], r["sigmaAdm"], "MPa", S),
+            ligne("Filets de la vis : arrachement", F, r["Fvis"] / S / 1e3, "kN", S),
+            ligne("Filets du taraudage : arrachement", F, r["Ftar"] / S / 1e3, "kN", S),
+            ligne("Vis comprimée : flambement", F, fl["Padm"] / 1e3, "kN", S) if fl else None]  # fmt: skip
+
+
+def _arr(_s, res):
+    """Arrachage : efforts de calcul face aux résistances de calcul (γM2 déjà compris, pas de coefficient s)."""
+    r = res["result"]
+    F, fl = r["FEd"] / 1e3, r.get("flambement")
+    paires = [("Vis : traction FEd / Ft,Rd", r.get("FtRd")), ("Poinçonnement sous la tête : FEd / Bp,Rd", r.get("BpRd")),
+              ("Vis comprimée : FEd / As·fyb/γM2", r.get("NcRd")), ("Filets de la vis : arrachement", r.get("FvRd")),
+              ("Filets du taraudage : arrachement", r.get("FtarRd")),
+              ("Vis comprimée : flambement", fl["Padm"] if fl else None)]  # fmt: skip
+    return [ligne(nom, F, Rd / 1e3, "kN", genre="limite") for nom, Rd in paires if Rd]
+
+
+def _ser(s, res):
+    """Sertissage (emmanchement serré) : retenue axiale, contraintes de Lamé, arbre chargé en bout, flambement."""
+    r = res["result"]
+    S, fl = s["s"], r.get("flambement")
+    return [ligne("Retenue axiale : effort au serrage mini", r["Fret"] / 1e3, S * r["F"] / 1e3, "kN", sens="min", genre="limite"),
+            ligne("Arbre : σ équivalente au serrage maxi", r["sigmaArbre"], r["Rea"], "MPa"),
+            ligne("Moyeu : σ équivalente au serrage maxi", r["sigmaMoyeu"], r["Rem"], "MPa"),
+            ligne("Arbre : contrainte axiale sous F", r["sigmaAxial"], r["Rea"] / S, "MPa", S),
+            ligne("Arbre : compression à l'emmanchement", r["sigmaEmm"], r["Rea"], "MPa"),
+            ligne("Arbre poussé : flambement", r["Pc"] / 1e3, fl["Padm"] / 1e3, "kN", S) if fl else None]  # fmt: skip
+
+
 def _table(_s, res):
     return depuis_table(res.get("tables", {}).get("Synthèse"))
 
@@ -213,7 +246,8 @@ def _truss(s, calc):
 
 _PAR_CALCUL = {"truss": _truss, "Tr": _truss, "beam": _beam, "Beam": _beam, "tra": _tra, "Tra": _tra, "cis": _cis, "Cis": _cis, "tor": _tor, "Tor": _tor,
                "fle": _fle, "Fle": _fle, "fla": _fla, "Fla": _fla, "ten": _ten, "Ten": _ten,
-               "fre": _fre, "pal": _table, "mot": _table, "rlt": _rlt, "eng": _eng, "emb": _emb}  # fmt: skip
+               "fre": _fre, "pal": _table, "mot": _table, "rlt": _rlt, "eng": _eng, "emb": _emb,
+               "fil": _fil, "eff": _fil, "arr": _arr, "ser": _ser}  # fmt: skip
 
 
 def criteres(ident: str, saisie: dict, res: dict) -> list[dict]:

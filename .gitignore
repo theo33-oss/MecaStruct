@@ -12,3 +12,4 @@ application/tools/out/
 essai_web/mesures.json
 # consignes et notes privées
 .claude/
+/graphify-out/
