@@ -12,6 +12,7 @@ l'installateur Windows de chaque version est dans les [Releases](https://github.
 
 ## Non publié (site)
 
+- Site : plotly.js « basic » (1 Mo au lieu de 4,7 Mo) pour les courbes et les barres ; plotly.js « gl3d » (1,6 Mo) n'est téléchargé qu'à l'ouverture d'une figure en 3D (ossature, treillis 3D), avec son empreinte `integrity`.
 - Site : plotly (Python) allégé à 2,7 Mo, rangé dans `docs/paquets/` et déballé directement avec le calcul ; Pyodide charge numpy, pandas, narwhals et packaging d'un coup ; plus de micropip ni de pypi.org au démarrage (micropip seulement pour openpyxl).
 - Site : retrait du genre de page « bureau » (code mort : aucune page ne l'utilisait).
 - Filetage et sertissage : facteurs C1 (écrou), C2 et C3 (flexion des filets) de la VDI 2230 appliqués à l'arrachement des filets (nouveau champ « rapport s/d de l'écrou », facteurs plafonnés à 1) ; coefficient de couple K corrigé (Shigley, tableau 8-15 : 0,30 noire, 0,20 zinguée, 0,18 lubrifiée) ; classes 9.8 et 12.9 signalées hors EN 1993-1-8 ; schéma en coupe dans chaque onglet (cylindres cisaillés, poinçonnement, pression de contact, cotes et sens de l'effort) ; valeurs recoupées avec l'ISO 724, l'ISO 898-1 et des tableaux de précharge publiés (tests).

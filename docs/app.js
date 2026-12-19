@@ -251,7 +251,7 @@ const App = (() => {
     const encre = racine.getPropertyValue("--encre").trim(), fond = racine.getPropertyValue("--carte").trim() || "#FFFFFF";
     if (cible.classList.contains("js-plotly-plot") && cible._figure) {
       const { data, layout } = miseEnForme(cible._figure, sombre(), encre, racine.getPropertyValue("--figure-fond").trim() || fond, cible._modeLegende);
-      const url = await Plotly.toImage({ data, layout: { ...layout, width: cible.clientWidth, height: cible.clientHeight } },
+      const url = await (cible._moteur || moteurPlotly(cible._figure)).toImage({ data, layout: { ...layout, width: cible.clientWidth, height: cible.clientHeight } },
         { format: "png", scale: 2 });
       return (await fetch(url)).blob();
     }
@@ -293,10 +293,10 @@ const App = (() => {
   // d'au moins 760 px pour que les textes gardent leur taille de 12 px et plus ; fait par Plotly.toImage, sans autre bibliothèque.
   // Rend le texte SVG, ou null si `cible` n'est pas une figure tracée.
   async function svgDeLaFigure(cible) {
-    if (!window.Plotly || !cible || !cible._figure) return null;
+    if (!cible || !cible._figure || !moteurPlotly(cible._figure)) return null;
     const { data, layout } = miseEnForme(cible._figure, false, "#000000", "#FFFFFF", null);
     const hauteur = cible.dataset.hauteurAuto === "1" ? layout.height || cible._hauteurAuto || HAUTEUR_FIGURE : cible.clientHeight;
-    const url = await Plotly.toImage({ data, layout: { ...layout, width: Math.max(cible.clientWidth, 760), height: hauteur } }, { format: "svg" });
+    const url = await moteurPlotly(cible._figure).toImage({ data, layout: { ...layout, width: Math.max(cible.clientWidth, 760), height: hauteur } }, { format: "svg" });
     const corps = url.slice(url.indexOf(",") + 1);
     if (/^data:image\/svg\+xml;base64,/.test(url)) return new TextDecoder().decode(Uint8Array.from(atob(corps), (c) => c.charCodeAt(0)));
     return decodeURIComponent(corps);
@@ -483,24 +483,50 @@ const App = (() => {
   // Barre d'outils des graphiques : on garde zoom, déplacement, zoom avant / arrière, réinitialisation et téléchargement.
   const BOUTONS_INUTILES = ["select2d", "lasso2d", "autoScale2d", "toggleSpikelines", "hoverClosestCartesian", "hoverCompareCartesian", "hoverClosest3d", "resetCameraLastSave3d"];
   // Titres français des boutons restants (dictionnaire écrit ici : aucun fichier de langue à charger).
-  let langueFaite = false;
-  function langueGraphiques() {
-    if (langueFaite || !window.Plotly || !Plotly.register) return;
-    langueFaite = true;
-    Plotly.register({ moduleType: "locale", name: "fr", dictionary: {
+  const languesFaites = new Set();
+  function langueGraphiques(moteur) {
+    if (!moteur || languesFaites.has(moteur) || !moteur.register) return;
+    languesFaites.add(moteur);
+    moteur.register({ moduleType: "locale", name: "fr", dictionary: {
       "Zoom": "Zoom (rectangle)", "Pan": "Déplacer", "Zoom in": "Zoom avant", "Zoom out": "Zoom arrière", "Reset axes": "Réinitialiser les axes",
       "Download plot as a png": "Télécharger le graphique (PNG)", "Autoscale": "Échelle automatique", "Reset camera to default": "Vue de départ",
       "Turntable rotation": "Rotation sur plateau", "Orbital rotation": "Rotation libre" } });
   }
+
+  // Deux moteurs de tracé : plotly.js « basic » (index.html, 1 Mo : courbes et barres) et, seulement pour une figure en 3D
+  // (scatter3d, cone), plotly.js « gl3d » chargé à la demande. Le second est rangé dans window.Plotly3D : il ne prend pas
+  // la place du premier (le bundle s'écrit dans window.Plotly : on le remet aussitôt en place).
+  const PLOTLY_3D = { src: "https://cdn.jsdelivr.net/npm/plotly.js-gl3d-dist-min@3.0.1/plotly-gl3d.min.js", integrity: "sha384-A0EijT3kCTyfFJW/IaRTp9a7KrbnGdkMQ8sI48OOWTSd8rFkQ7D5V6SMdssJN7W4" };
+  const est3D = (f) => !!f && Array.isArray(f.data) && f.data.some((t) => t && /3d$|^cone$/.test(t.type || ""));
+  let promesse3D = null;
+  function charger3D() {
+    if (window.Plotly3D) return Promise.resolve(window.Plotly3D);
+    if (!promesse3D) {
+      promesse3D = (async () => {
+        const rep = await fetch(PLOTLY_3D.src, { integrity: PLOTLY_3D.integrity, mode: "cors" });
+        if (!rep.ok) throw new Error("plotly 3D : réponse " + rep.status);
+        const texte = await rep.text();
+        // exécuté d'un seul trait : window.Plotly (basic) est remis en place avant que rien d'autre ne s'exécute
+        const basic = window.Plotly;
+        try { (0, eval)(texte + "\n//# sourceURL=plotly-gl3d.min.js"); window.Plotly3D = window.Plotly; } finally { window.Plotly = basic; }
+        if (!window.Plotly3D) throw new Error("plotly 3D : bibliothèque absente");
+        return window.Plotly3D;
+      })().catch((e) => { promesse3D = null; throw e; });
+    }
+    return promesse3D;
+  }
+  // Moteur déjà chargé qui trace cette figure, ou undefined.
+  const moteurPlotly = (f) => (est3D(f) ? window.Plotly3D : window.Plotly);
   // Texte d'un titre Plotly sans ses balises (<b>, <br>…), pour l'étiquette d'un graphique lu au lecteur d'écran.
   const texteSimple = (t) => String(t || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const HAUTEUR_FIGURE = 420; // hauteur de départ d'une figure dont la mise en page n'en fixe pas
   // Figure Plotly du pont : fond et textes suivent le thème, largeur suit la page.
   function tracer(div, f) {
     div._figure = f;
-    if (!window.Plotly) { // plotly.min.js (async) n'est pas encore là : le graphique se trace dès son arrivée
+    const Plotly = moteurPlotly(f);
+    if (!Plotly) { // plotly.js (async, ou gl3d à la demande) n'est pas encore là : le graphique se trace dès son arrivée
       div.replaceChildren(el("p", { class: "legende", texte: "Graphique en préparation…" }));
-      bibliotheque("plotly", () => !!window.Plotly).then(
+      (est3D(f) ? charger3D() : bibliotheque("plotly", () => !!window.Plotly)).then(
         () => { if (div._figure === f) { div.replaceChildren(); tracer(div, f); } },
         () => div.replaceChildren(el("p", { class: "legende", texte: "Graphique indisponible : la bibliothèque de tracé n'a pas pu se charger. Vérifiez la connexion Internet, puis rechargez la page." })));
       return;
@@ -525,7 +551,8 @@ const App = (() => {
     }
     const tactile = !!window.matchMedia && matchMedia("(pointer: coarse)").matches;
     if (tactile) layout.dragmode = false; // au doigt, le graphique ne capte pas le glissement : la page continue de défiler
-    langueGraphiques();
+    div._moteur = Plotly;
+    langueGraphiques(Plotly);
     const fait = Plotly.react(div, data, layout, { responsive: true, displaylogo: false, locale: "fr",
       modeBarButtonsToRemove: tactile ? BOUTONS_INUTILES.concat(["zoom2d", "pan2d"]) : BOUTONS_INUTILES });
     // légende à droite qui touche un texte du tracé ou un repère de la marge : elle passe sous le graphique
@@ -543,7 +570,7 @@ const App = (() => {
         if (!div.style.height || Math.abs(h - vue) < 4) return;
         vue = h;
         if (div.dataset.hauteurAuto === "1") { if (Math.abs(h - div._hauteurAuto) < 4) return; delete div.dataset.hauteurAuto; } // hauteur prise à la souris
-        Plotly.relayout(div, { height: h });
+        div._moteur.relayout(div, { height: h });
       });
       div._suivi.observe(div);
     }
@@ -551,9 +578,9 @@ const App = (() => {
   // Remet à la taille de leur cadre les figures affichées d'un bloc (panneau déplié, onglet ouvert) : Plotly refait sa mesure,
   // puis la hauteur propre de la figure est rétablie (une mesure ne doit jamais la réduire au min-height du cadre).
   function redimensionnerFigures(racine = document) {
-    if (!window.Plotly) return;
     for (const d of racine.querySelectorAll(".js-plotly-plot")) {
-      if (!d.offsetParent || !d._fullLayout) continue;
+      const Plotly = d._moteur;
+      if (!Plotly || !d.offsetParent || !d._fullLayout) continue;
       try {
         const retablir = () => { if (d.dataset.hauteurAuto === "1" && d._hauteurAuto && d._fullLayout && Math.abs(d._fullLayout.height - d._hauteurAuto) > 1) Plotly.relayout(d, { height: d._hauteurAuto }); };
         const r = Plotly.Plots.resize(d);
@@ -1125,5 +1152,5 @@ const App = (() => {
     genres[nom] = rendu;
   }
 
-  return { $, el, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, tracer, figure, onglets, calculer, genre, demarrer, attente, exemple, bibliotheque, messageEchec, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
+  return { $, el, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, tracer, moteurPlotly, figure, onglets, calculer, genre, demarrer, attente, exemple, bibliotheque, messageEchec, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
 })();

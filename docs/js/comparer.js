@@ -765,10 +765,10 @@
       b.disabled = true;
       let image = null;
       const gd = zoneGraphe && zoneGraphe.querySelector(".js-plotly-plot");
-      if (gd && gd._figure && window.Plotly) { // version claire du graphique, quelle que soit le thème affiché
+      if (gd && gd._figure && App.moteurPlotly(gd._figure)) { // version claire du graphique, quelle que soit le thème affiché
         try {
           const fig = copie(gd._figure);
-          const url = await Plotly.toImage({ data: fig.data, layout: { ...fig.layout, paper_bgcolor: "#fff", plot_bgcolor: "#fff", font: { color: "#000" }, width: 900, height: 360 } }, { format: "png", scale: 2 });
+          const url = await App.moteurPlotly(gd._figure).toImage({ data: fig.data, layout: { ...fig.layout, paper_bgcolor: "#fff", plot_bgcolor: "#fff", font: { color: "#000" }, width: 900, height: 360 } }, { format: "png", scale: 2 });
           image = el("img", { src: url, alt: zoneDescription.textContent, class: "cmp-image-impression" });
         } catch (err) { image = null; }
       }
