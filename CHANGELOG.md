@@ -12,6 +12,7 @@ l'installateur Windows de chaque version est dans les [Releases](https://github.
 
 ## Non publié (site)
 
+- Site : plotly (Python) allégé à 2,7 Mo, rangé dans `docs/paquets/` et déballé directement avec le calcul ; Pyodide charge numpy, pandas, narwhals et packaging d'un coup ; plus de micropip ni de pypi.org au démarrage (micropip seulement pour openpyxl).
 - Site : retrait du genre de page « bureau » (code mort : aucune page ne l'utilisait).
 - Filetage et sertissage : facteurs C1 (écrou), C2 et C3 (flexion des filets) de la VDI 2230 appliqués à l'arrachement des filets (nouveau champ « rapport s/d de l'écrou », facteurs plafonnés à 1) ; coefficient de couple K corrigé (Shigley, tableau 8-15 : 0,30 noire, 0,20 zinguée, 0,18 lubrifiée) ; classes 9.8 et 12.9 signalées hors EN 1993-1-8 ; schéma en coupe dans chaque onglet (cylindres cisaillés, poinçonnement, pression de contact, cotes et sens de l'effort) ; valeurs recoupées avec l'ISO 724, l'ISO 898-1 et des tableaux de précharge publiés (tests).
 - Page publique de vérification (`verification.html`) : 109 cas avec référence, valeur attendue, valeur calculée, écart, tolérance et verdict (94 formules de manuel, 9 valeurs de documents de cours et de TD, 6 écarts ISO 286), lisible sans attendre le chargement du calcul et refaite par `construire_web.py`. Les liaisons, les transmissions, l'ossature 3D et les treillis hyperstatique et 3D ont maintenant des cas. `LIMITES.md` liste deux défauts connus (roulements à Fr = 0, montage d'un satellite double).

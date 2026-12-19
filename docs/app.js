@@ -705,6 +705,7 @@ const App = (() => {
         if (nom === "openpyxl") App.pyodide.pyimport("openpyxl"); // absent de la distribution : erreur ici
       } catch (e) {
         try { // paquet en pur Python absent de Pyodide : pris sur PyPI
+          await App.pyodide.loadPackage("micropip");
           await App.pyodide.pyimport("micropip").install(nom);
         } catch (e2) {
           console.error(e2);
@@ -1037,15 +1038,8 @@ const App = (() => {
     } catch (e) { /* hors ligne : rien à comparer */ }
   }
 
-  // Télécharge d'avance, en parallèle de Pyodide, la roue de plotly (9,7 Mo, l'étape la plus longue à froid) : micropip la
-  // retrouve ensuite dans le cache du navigateur. Sans effet (et sans erreur) si le réseau refuse.
-  async function prechargerPlotly() {
-    try {
-      const d = await (await fetch("https://pypi.org/pypi/plotly/7.1.0/json")).json();
-      const roue = d.urls.find((u) => u.packagetype === "bdist_wheel");
-      if (roue) await (await fetch(roue.url)).arrayBuffer();
-    } catch (e) { /* micropip la téléchargera lui-même */ }
-  }
+  // Une page d'erreur (404, 503) n'est pas une archive : la réponse doit être « ok » avant d'être lue.
+  const lire = (r, quoi) => { if (!r.ok) throw new Error(quoi + " : réponse " + r.status); return r; };
 
   async function demarrer() {
     const build = document.querySelector('meta[name="build"]')?.content || "";
@@ -1069,16 +1063,22 @@ const App = (() => {
     $("etat-duree").hidden = false;
     majDuree(debut);
     minuteur = setInterval(() => majDuree(debut), 1000);
-    prechargerPlotly();
     const empreinteZip = document.querySelector('meta[name="zip"]')?.content || Date.now();
-    const archiveZip = fetch("mecastruct.zip?v=" + empreinteZip).then((r) => r.arrayBuffer()); // lue plus tard : déjà là
-    archiveZip.catch(() => {}); // l'erreur est traitée à l'attente, plus bas
+    // les deux archives (calcul, plotly allégé) partent tout de suite, en parallèle de Pyodide ; lues plus tard, déjà arrivées
+    const archiveZip = fetch("mecastruct.zip?v=" + empreinteZip).then((r) => lire(r, "mecastruct.zip").arrayBuffer());
+    const adressePlotly = document.querySelector('meta[name="plotly"]')?.content;
+    const archivePlotly = fetch(adressePlotly).then((r) => lire(r, "plotly").arrayBuffer());
+    for (const p of [archiveZip, archivePlotly]) p.catch(() => {}); // l'erreur est traitée à l'attente, plus bas
     try {
-      const pyodide = await chronometre("python", async () => { await bibliotheque("pyodide", () => typeof window.loadPyodide === "function"); return window.loadPyodide(); });
+      // numpy, pandas (et narwhals, packaging que plotly demande) chargés avec Pyodide : un seul passage, sans micropip
+      const pyodide = await chronometre("python", async () => { await bibliotheque("pyodide", () => typeof window.loadPyodide === "function"); return window.loadPyodide({ packages: ["numpy", "pandas", "narwhals", "packaging"] }); });
       etat("Préparation 2/4 : bibliothèques de calcul (numpy, pandas)…", 2);
-      await chronometre("numpy_pandas", () => pyodide.loadPackage(["numpy", "pandas", "micropip"]));
       etat("Préparation 3/4 : graphiques (plotly)…", 3);
-      await chronometre("plotly", () => pyodide.pyimport("micropip").install("plotly==7.1.0")); // même version que l'application de bureau (requirements.lock)
+      await chronometre("plotly", async () => {
+        const dossier = pyodide.runPython("import site; site.getsitepackages()[0]");
+        pyodide.unpackArchive(await archivePlotly, "zip", { extractDir: dossier });
+        pyodide.runPython("import importlib; importlib.invalidate_caches()");
+      });
       etat("Préparation 4/4 : calculs MecaStruct, tables ISO 286, matériaux…", 4);
       await chronometre("mecastruct", async () => {
         const archive = await archiveZip;

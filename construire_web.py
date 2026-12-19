@@ -1,4 +1,5 @@
-"""Fabrique docs/mecastruct.zip : le calcul de l'application (sans Qt) que le site charge dans le navigateur.
+"""Fabrique docs/mecastruct.zip : le calcul de l'application (sans Qt) que le site charge dans le navigateur,
+et docs/paquets/plotly-*.zip (plotly allégé).
 
 À relancer après toute modification de application/mecastruct (core, services, plots, pont), de application/data,
 ou des fichiers du site (docs/*.js, docs/js/*.js, style.css). Il met aussi une empreinte dans l'adresse de chaque
@@ -7,10 +8,13 @@ recevrait de nouveaux scripts avec d'anciens. Il refait aussi docs/verification.
 de application/requirements.lock). Usage : python construire_web.py
 """
 
+import base64
 import hashlib
+import io
 import re
 import shutil
 import sys
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -21,6 +25,60 @@ sortie = docs / "mecastruct.zip"
 EXCLUS = {"bureau", "__pycache__"}  # l'interface Qt et les caches
 EXTENSIONS = {".py", ".json", ".j2"}
 DATE_FIXE = (2026, 1, 1, 0, 0, 0)  # même contenu → même zip, octet pour octet (pas de faux changement dans git)
+
+
+# plotly allégé : la roue officielle (9,7 Mo) sans le JavaScript destiné à Jupyter, sa copie de plotly.js, express,
+# figure_factory, matplotlylib, les jeux de données ni le détail des graphiques jamais tracés ; le site la déballe
+# directement (plus de micropip ni de pypi.org au démarrage). Version = celle du bureau (requirements.lock).
+# Pour changer de version : les trois constantes, puis relancer ce script (il télécharge la roue).
+PLOTLY = "7.1.0"
+ROUE_PLOTLY = "https://files.pythonhosted.org/packages/e5/7d/905a3a3d51087515719058c94cfbda2ff0fc14417c20d557ae3e82d8b250/plotly-7.1.0-py3-none-any.whl"
+SHA256_PLOTLY = "dbb7fa18afce40d0a8e80d1bf162eceb3faa0ce5a77fe741ad09a74cf78f53f3"
+# types de graphiques absents du modèle « plotly » (chargé par toute figure) et que plots/ ne trace pas (cone est gardé : ossature 3D)
+SANS_USAGE = (
+    "box candlestick choroplethmap choroplethmapbox densitymap densitymapbox funnel funnelarea icicle image indicator "
+    "isosurface ohlc parcats sankey scattersmith splom streamtube sunburst treemap violin volume waterfall"
+).split()
+RETIRES = (
+    f"plotly-{PLOTLY}.data/", "plotly/labextension/", "plotly/package_data/widgetbundle.js", "plotly/package_data/plotly.min.js",
+    "plotly/express/", "plotly/figure_factory/", "plotly/matplotlylib/", "plotly/package_data/datasets/",
+    *(f"plotly/graph_objs/{t}/" for t in SANS_USAGE),
+)
+# export HTML « cdn » : plotly relit plotly.min.js pour l'empreinte « integrity » du script du CDN ; calculée ici, une fois
+HTML_AVANT = "        plotlyjs_content = get_plotlyjs()\n        sri_hash = _generate_sri_hash(plotlyjs_content)\n"
+HTML_APRES = '        sri_hash = "{}"  # posée par construire_web.py : plotly.min.js est retiré du paquet\n'
+
+
+def paquet_plotly() -> str:
+    """Chemin (depuis docs/) du plotly allégé. Fabriqué seulement s'il manque : sinon rien n'est téléchargé."""
+    recette = hashlib.sha1("|".join((SHA256_PLOTLY, *RETIRES, HTML_AVANT, HTML_APRES)).encode()).hexdigest()[:8]
+    cible = docs / "paquets" / f"plotly-{PLOTLY}-{recette}.zip"  # un contenu différent a toujours un autre nom
+    if not cible.exists():
+        print(f"téléchargement de plotly {PLOTLY}…")
+        with urllib.request.urlopen(ROUE_PLOTLY, timeout=120) as reponse:  # noqa: S310 : adresse fixe, https
+            roue = reponse.read()
+        if hashlib.sha256(roue).hexdigest() != SHA256_PLOTLY:
+            raise SystemExit("plotly : le fichier téléchargé n'a pas l'empreinte attendue, rien n'est écrit")
+        tampon = io.BytesIO()
+        with zipfile.ZipFile(io.BytesIO(roue)) as source, zipfile.ZipFile(tampon, "w") as z:
+            sri = "sha256-" + base64.b64encode(hashlib.sha256(source.read("plotly/package_data/plotly.min.js")).digest()).decode()
+            for nom in sorted(source.namelist()):
+                if nom.startswith(RETIRES):
+                    continue
+                contenu = source.read(nom)
+                if nom == "plotly/io/_html.py":
+                    texte = contenu.decode("utf-8")
+                    if texte.count(HTML_AVANT) != 1:
+                        raise SystemExit("plotly : plotly/io/_html.py a changé, adapter HTML_AVANT")
+                    contenu = texte.replace(HTML_AVANT, HTML_APRES.format(sri)).encode("utf-8")
+                z.writestr(zipfile.ZipInfo(nom, DATE_FIXE), contenu, compress_type=zipfile.ZIP_DEFLATED, compresslevel=9)
+        cible.parent.mkdir(exist_ok=True)
+        cible.write_bytes(tampon.getvalue())
+    for ancien in cible.parent.glob("plotly-*.zip"):
+        if ancien != cible:
+            ancien.unlink()
+    print(f"{cible.relative_to(racine)} : {cible.stat().st_size / 1024:.0f} Ko")
+    return cible.relative_to(docs).as_posix()
 
 
 def fichiers():
@@ -52,6 +110,7 @@ print(f"{sortie.relative_to(racine)} : {sortie.stat().st_size / 1024:.0f} Ko")
 
 # une seule source : l'icône vient de application/data, les limites de LIMITES.md, les captures de application/captures
 shutil.copyfile(appli / "data" / "icone.svg", docs / "icone.svg")
+plotly = paquet_plotly()
 shutil.copyfile(racine / "LIMITES.md", docs / "LIMITES.md")
 CAPTURES = {"poutres": "poutres_calcul", "treillis": "treillis_calcul", "flambage": "flambage_calcul",
             "sections": "sections_calcul", "sollicitations_0": "sollicitations_0_calcul", "tenseurs": "tenseurs_calcul",
@@ -115,14 +174,14 @@ def empreinte(chemin: str) -> str:
 # service worker : un nom de cache par version du site, les anciennes copies sont effacées
 sw = docs / "sw.js"
 texte_sw = sw.read_text(encoding="utf-8")
-cle = hashlib.sha1(b"".join(octets(f) for f in ("mecastruct.zip", "app.js", "style.css"))).hexdigest()[:8]
+cle = hashlib.sha1(b"".join(octets(f) for f in ("mecastruct.zip", plotly, "app.js", "style.css"))).hexdigest()[:8]
 nouveau_sw = re.sub(r'const VERSION = "[^"]*";', f'const VERSION = "mecastruct-{version}-{cle}";', texte_sw)
 if nouveau_sw != texte_sw:
     sw.write_text(nouveau_sw, encoding="utf-8", newline="\n")
 
 # numéro de build : change dès qu'un fichier du site change (le site affiche le sien et le compare à celui en ligne)
 build = hashlib.sha1(b"".join(octets(f) for f in sorted(
-    ["mecastruct.zip", "app.js", "style.css", *[str(p.relative_to(docs)).replace("\\", "/") for p in (docs / "js").glob("*.js")]]))).hexdigest()[:8]
+    ["mecastruct.zip", plotly, "app.js", "style.css", *[str(p.relative_to(docs)).replace("\\", "/") for p in (docs / "js").glob("*.js")]]))).hexdigest()[:8]
 
 index = docs / "index.html"
 page = index.read_text(encoding="utf-8")
@@ -136,6 +195,7 @@ motif = r'(src|href)="((?:app\.js|style\.css|mecastruct\.zip|js/[a-z0-9_]+\.js))
 nouvelle = re.sub(motif, versionner, page)
 # le zip est lu par app.js : son empreinte est posée dans une balise <meta> que le script relit
 nouvelle = re.sub(r'(<meta name="zip" content=")[^"]*(")', rf'\g<1>{empreinte("mecastruct.zip")}\g<2>', nouvelle)
+nouvelle = re.sub(r'(<meta name="plotly" content=")[^"]*(")', rf'\g<1>{plotly}\g<2>', nouvelle)
 nouvelle = re.sub(r'(<meta name="build" content=")[^"]*(")', rf'\g<1>{build}\g<2>', nouvelle)
 # texte de départ du pied de page (app.js le complète avec le build) : pas de « · · » vide si le script ne charge pas
 nouvelle = re.sub(r'(<span id="version">)[^<]*(</span>)', rf'\g<1>version {version}\g<2>', nouvelle)

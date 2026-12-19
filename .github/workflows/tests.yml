@@ -62,7 +62,7 @@ jobs:
       - name: docs/ est à jour
         run: |
           python construire_web.py
-          git diff --exit-code -- docs/mecastruct.zip docs/index.html docs/sw.js docs/app.js docs/verification.html
+          git diff --exit-code -- docs/mecastruct.zip docs/paquets docs/index.html docs/sw.js docs/app.js docs/verification.html
       - name: Mêmes résultats dans le navigateur et sur le bureau
         working-directory: application
         run: python tools/parite_site.py
