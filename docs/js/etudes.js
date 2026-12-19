@@ -22,7 +22,7 @@
 
   const lireListe = (cle) => { const l = App.memoire.lire(cle, []); return Array.isArray(l) ? l : []; };
   const pageCalcul = (id) => { const p = typeof id === "string" ? App.page(id) : null; return p && p.genre === "machine" ? p : null; };
-  const pageFavorite = (id) => { const p = typeof id === "string" ? App.page(id) : null; return p && p.famille && p.genre !== "bureau" ? p : null; };
+  const pageFavorite = (id) => { const p = typeof id === "string" ? App.page(id) : null; return p && p.famille ? p : null; };
   const avecDate = (r) => objet(r) && Number.isFinite(r.t);
   const recents = () => lireListe("recents").filter((r) => avecDate(r) && pageCalcul(r.id)).slice(0, MAX_RECENTS);
   const favoris = () => lireListe("favoris").filter((r) => avecDate(r) && pageFavorite(r.id));

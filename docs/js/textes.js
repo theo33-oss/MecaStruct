@@ -1,5 +1,5 @@
 "use strict";
-// Pages sans calcul : texte (LIMITES.md, copié par construire_web.py) et pages encore réservées au bureau.
+// Pages sans calcul : texte (LIMITES.md, copié par construire_web.py).
 
 (() => {
   const { el } = App;
@@ -107,18 +107,5 @@
         el("p", { class: "legende", texte: "Dans l'application : " + n.role }),
         n.lien ? el("p", {}, el("a", { href: n.lien, target: "_blank", rel: "noopener noreferrer", texte: "Ouvrir la source" })) : null))));
     }
-  });
-
-  App.genre("bureau", (contenu, page) => {
-    contenu.append(
-      el("h1", { texte: page.titre }),
-      el("p", { class: "intro", texte: page.texte }),
-      App.message("info", "Cette page est déjà dans l'application de bureau pour Windows. Elle arrive dans le navigateur dans une prochaine version."),
-      el("p", { class: "ligne" },
-        el("a", { class: "bouton primaire", href: App.DEPOT + "/releases/latest", texte: "Télécharger pour Windows" }),
-        el("a", { class: "bouton secondaire", href: "#/accueil", texte: "Voir les pages disponibles ici" })),
-      el("figure", { class: "capture" },
-        el("img", { src: `captures/${page.capture}.jpg`, alt: `Page ${page.titre} dans l'application de bureau`, loading: "lazy", width: "1400" }),
-        el("figcaption", { class: "legende", texte: `La page ${page.titre} dans l'application de bureau.` })));
   });
 })();

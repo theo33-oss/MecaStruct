@@ -12,7 +12,7 @@ const App = (() => {
   const mesures = {}; // durées du démarrage (ms), lisibles dans la console : App.mesures
 
   // ---------- pages : une seule liste, qui donne le menu, les adresses et l'accueil ----------
-  // genre « machine » : page de calculs (calculs = identifiants du pont) ; « bureau » : pas encore dans le navigateur.
+  // genre « machine » : page de calculs (calculs = identifiants du pont)
   const FAMILLES = [
     { id: "structures", titre: "Structures", texte: "Une structure chargée : efforts, flèches, stabilité." },
     { id: "sections", titre: "Sections et contraintes", texte: "Une section ou un état de contrainte en un point." },
@@ -868,7 +868,7 @@ const App = (() => {
   // Page ouverte par un clic sur une famille du menu : la dernière visitée dans cette famille (« derniere.<famille> »), sinon la première.
   function pageDeFamille(famille) {
     const id = memoire.lire("derniere." + famille, "");
-    return PAGES.find((p) => p.id === id && p.famille === famille && p.genre !== "bureau") || PAGES.find((p) => p.famille === famille);
+    return PAGES.find((p) => p.id === id && p.famille === famille) || PAGES.find((p) => p.famille === famille);
   }
 
   function menu() {
@@ -929,7 +929,6 @@ const App = (() => {
     sous.dataset.famille = p.famille || "";
     sous.replaceChildren(...soeurs.map((x) => {
       const a = el("a", { href: "#/" + x.id, texte: x.titre });
-      if (x.genre === "bureau") a.append(el("span", { class: "pastille", texte: "bureau", aide: "Disponible dans l'application de bureau ; arrive bientôt dans le navigateur." }));
       if (x.id === p.id) a.setAttribute("aria-current", "page");
       return a;
     }));
@@ -955,7 +954,7 @@ const App = (() => {
     const changement = !!courante && courante.id !== p.id; // vrai changement de page (pas le premier affichage, ni le rappel de fin de chargement)
     courante = p;
     const numero = ++numeroRendu;
-    if (p.famille && p.genre !== "bureau") memoire.ecrire("derniere." + p.famille, p.id); // le menu rouvre la dernière page de la famille
+    if (p.famille) memoire.ecrire("derniere." + p.famille, p.id); // le menu rouvre la dernière page de la famille
     majMenu(p);
     indiceDefilement($("menu"));
     indiceDefilement($("sous"));
@@ -986,7 +985,7 @@ const App = (() => {
     minuteur = 0;
   }
   function detailChargement() {
-    const lisibles = PAGES.filter((p) => ["accueil", "texte", "bureau"].includes(p.genre)).map((p) => p.titre);
+    const lisibles = PAGES.filter((p) => ["accueil", "texte"].includes(p.genre)).map((p) => p.titre);
     const nbCalcul = PAGES.filter((p) => p.genre === "machine").length;
     return "Déjà lisibles : " + lisibles.join(", ") + ". En préparation : les " + nbCalcul + " pages de calcul, le convertisseur, les matériaux et les références : elles s'activent toutes à la fin de l'étape 4/4.";
   }

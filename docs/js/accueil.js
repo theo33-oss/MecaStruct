@@ -67,7 +67,6 @@
         el("h2", { texte: f.titre }),
         el("ul", { class: "liste-pages" }, pages.map((p) => el("li", {},
           el("a", { href: "#/" + p.id, texte: p.titre }),
-          p.genre === "bureau" ? el("span", { class: "pastille", texte: "bureau", aide: "Disponible dans l'application de bureau ; arrive bientôt dans le navigateur." }) : null,
           el("span", { class: "legende", texte: " " + p.texte })))));
     });
 
