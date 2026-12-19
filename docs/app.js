@@ -1090,6 +1090,36 @@ const App = (() => {
   // Une page d'erreur (404, 503) n'est pas une archive : la réponse doit être « ok » avant d'être lue.
   const lire = (r, quoi) => { if (!r.ok) throw new Error(quoi + " : réponse " + r.status); return r; };
 
+  // Python compilé (.pyc) gardé par ce navigateur : Pyodide n'en écrit pas, et recompiler plotly, pandas et le calcul coûte
+  // plusieurs secondes à chaque visite. La clé change avec Pyodide, le calcul ou plotly. Facultatif : sans cache (navigation
+  // privée, stockage plein), Python compile comme avant. Compilé après le premier aperçu, par petits morceaux.
+  const CACHE_PYC = "mecastruct-pyc"; // jamais effacé par le service worker
+  const COMPILER = `
+import asyncio, io, py_compile, sys, zipfile
+BIBLIOS = ("plotly", "numpy", "pandas", "narwhals", "packaging", "dateutil", "pytz", "six")
+async def compiler():
+    tampon = io.BytesIO()
+    fichiers = sorted({f for m in list(sys.modules.values()) if (f := getattr(m, "__file__", None)) and f.endswith(".py") and (f.startswith("/app/") or any(f"/site-packages/{b}/" in f or f.endswith(f"/site-packages/{b}.py") for b in BIBLIOS))})
+    with zipfile.ZipFile(tampon, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
+        for i, f in enumerate(fichiers):
+            c = py_compile.compile(f, doraise=True, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+            z.write(c, c.lstrip("/"))
+            if i % 5 == 4:
+                await asyncio.sleep(0)  # le navigateur et un calcul demandé entre-temps passent sans attendre la fin
+    return tampon.getvalue()
+await compiler()
+`;
+  async function garderPyc(pyodide, cle) {
+    const cache = await caches.open(CACHE_PYC);
+    const globales = pyodide.toPy({});
+    const resultat = await pyodide.runPythonAsync(COMPILER, { globals: globales });
+    const octets = resultat.toJs();
+    resultat.destroy();
+    globales.destroy();
+    for (const ancien of await cache.keys()) await cache.delete(ancien);
+    await cache.put(cle, new Response(octets));
+  }
+
   async function demarrer() {
     const build = document.querySelector('meta[name="build"]')?.content || "";
     $("version").textContent = "version " + VERSION + (build ? " · build " + build : "");
@@ -1118,6 +1148,9 @@ const App = (() => {
     const adressePlotly = document.querySelector('meta[name="plotly"]')?.content;
     const archivePlotly = fetch(adressePlotly).then((r) => lire(r, "plotly").arrayBuffer());
     for (const p of [archiveZip, archivePlotly]) p.catch(() => {}); // l'erreur est traitée à l'attente, plus bas
+    const clePyc = new URL("pyc?" + encodeURIComponent([versionPyodide(), empreinteZip, adressePlotly].join(" ")), location.href).href;
+    const pyc = (async () => (await (await caches.open(CACHE_PYC)).match(clePyc))?.arrayBuffer())().catch(() => undefined); // undefined : on compile
+    let compile = false;
     try {
       // numpy, pandas (et narwhals, packaging que plotly demande) chargés avec Pyodide : un seul passage, sans micropip
       const pyodide = await chronometre("python", async () => { await bibliotheque("pyodide", () => typeof window.loadPyodide === "function"); return window.loadPyodide({ packages: ["numpy", "pandas", "narwhals", "packaging"] }); });
@@ -1133,6 +1166,9 @@ const App = (() => {
         const archive = await archiveZip;
         pyodide.unpackArchive(archive, "zip", { extractDir: "/app" });
         pyodide.runPython("import sys; sys.path.insert(0, '/app')");
+        const gardes = await pyc;
+        if (gardes) pyodide.unpackArchive(gardes, "zip", { extractDir: "/" });
+        compile = !gardes && !!window.caches;
         pont = pyodide.pyimport("mecastruct.pont");
         // ajouts de l'utilisateur (matériaux, profilés) gardés dans ce navigateur : rejoués avant tout calcul
         const u = memoire.lire("utilisateur", null);
@@ -1141,6 +1177,7 @@ const App = (() => {
       });
       App.pyodide = pyodide;
     } catch (e) {
+      try { await caches.delete(CACHE_PYC); } catch (x) { /* pas de cache */ } // « Réessayer » repart sans .pyc gardés
       pont = null;
       echec = String(e);
       console.error(e);
@@ -1159,6 +1196,8 @@ const App = (() => {
     mesures.total = Math.round(performance.now() - debut);
     mesures.pret = Math.round(performance.now()); // depuis l'ouverture de la page
     await bibliotheque("katex", () => !!window.katex).catch(() => {}); // formules : sans KaTeX elles s'affichent en texte brut
+    // première visite : Python compilé après le premier aperçu, sans retarder l'affichage
+    if (compile) setTimeout(() => garderPyc(App.pyodide, clePyc).catch((e) => console.warn("Python compilé non gardé :", e)), 4000);
     preparerHorsLigne(build).catch((e) => console.warn("Hors ligne indisponible :", e));
     console.info("MecaStruct prêt", mesures);
     etat("");
