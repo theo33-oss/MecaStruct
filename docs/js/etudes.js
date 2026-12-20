@@ -75,6 +75,8 @@
     return new Date(t).toLocaleDateString("fr-FR");
   }
   const dateComplete = (t) => new Date(t).toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" });
+  // écriture refusée par le navigateur (stockage plein, navigation privée stricte…) : jamais annoncée comme un succès
+  const NON_GARDE = "Le stockage de ce navigateur est plein ou désactivé : rien n'a été enregistré. Exportez vos études en JSON pour les garder.";
   const identifiant = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
   // ---------- étoile « Ajouter aux favoris » près du titre de chaque page ----------
@@ -87,10 +89,11 @@
     const maj = () => { const oui = estFavori(p.id); b.setAttribute("aria-pressed", String(oui)); etoileTexte.textContent = oui ? "★" : "☆"; b.title = oui ? "Retirer des favoris" : "Ajouter aux favoris"; };
     b.addEventListener("click", () => {
       if (estFavori(p.id)) {
-        App.memoire.ecrire("favoris", favoris().filter((f) => f.id !== p.id));
-        App.toast("Retiré des favoris : " + p.titre);
+        if (!App.memoire.ecrire("favoris", favoris().filter((f) => f.id !== p.id))) App.toast(NON_GARDE, "erreur");
+        else App.toast("Retiré des favoris : " + p.titre);
+      } else if (!App.memoire.ecrire("favoris", [{ id: p.id, t: Date.now() }, ...favoris()].slice(0, MAX_FAVORIS))) {
+        App.toast(NON_GARDE, "erreur");
       } else {
-        App.memoire.ecrire("favoris", [{ id: p.id, t: Date.now() }, ...favoris()].slice(0, MAX_FAVORIS));
         App.toast("Ajouté aux favoris : " + p.titre + " (visible sur l'accueil, dans « Mes études »)");
       }
       maj();
@@ -166,7 +169,8 @@
         if (!nom) return dire("avertissement", "Donnez un nom à la copie.");
         if (copies().length >= MAX_COPIES) return dire("avertissement", `Au plus ${MAX_COPIES} copies : supprimez-en une d'abord.`);
         const saisie = copie(App.lireSaisie(ident));
-        App.memoire.ecrire("etudes", [{ id: identifiant(), nom, page: p.id, calcul: ident, cree: new Date().toISOString(), saisie }, ...copies()]);
+        if (!App.memoire.ecrire("etudes", [{ id: identifiant(), nom, page: p.id, calcul: ident, cree: new Date().toISOString(), saisie }, ...copies()]))
+          return dire("erreur", NON_GARDE);
         App.toast("Copie enregistrée : " + nom);
         rafraichir("copies");
       });
@@ -189,7 +193,7 @@
           return ligne(p, { quand: "ajouté " + relatif(f.t), actions: [
             pageCalcul(p.id) ? boutonDupliquer(p) : null,
             el("button", { type: "button", class: "secondaire petit", texte: "Retirer", "aria-label": "Retirer " + p.titre + " des favoris", onclick: () => {
-              App.memoire.ecrire("favoris", favoris().filter((x) => x.id !== p.id));
+              if (!App.memoire.ecrire("favoris", favoris().filter((x) => x.id !== p.id))) return dire("erreur", NON_GARDE);
               rafraichir("favoris");
               App.toast("Retiré des favoris : " + p.titre);
             } })] });
@@ -204,7 +208,7 @@
           return ligne(p, { quand, actions: [boutonDupliquer(p)] });
         })),
         el("p", { class: "ligne" }, el("button", { type: "button", class: "secondaire petit", texte: "Vider l'historique", onclick: () => {
-          App.memoire.ecrire("recents", []);
+          if (!App.memoire.ecrire("recents", [])) return dire("erreur", NON_GARDE);
           rafraichir("debut");
           App.toast("Historique vidé (les favoris et les copies sont conservés)");
         } })));
@@ -215,7 +219,7 @@
         el("ul", { class: "etudes-liste" }, cop.map((c) => {
           const p = pageCalcul(c.page);
           const ouvrir = () => {
-            App.memoire.ecrire("saisie." + c.calcul, copie(c.saisie));
+            if (!App.memoire.ecrire("saisie." + c.calcul, copie(c.saisie))) return dire("erreur", NON_GARDE);
             if (p.calculs.includes(c.calcul)) App.memoire.ecrire("onglet.page." + p.id, c.calcul);
             location.hash = "#/" + p.id;
           };
@@ -228,7 +232,7 @@
                 demander(`Remplacer la saisie actuelle de « ${p.titre} » par la copie « ${c.nom} » ? La saisie actuelle sera perdue ; dupliquez-la d'abord pour la garder.`, "Remplacer et ouvrir", ouvrir);
               } }),
               el("button", { type: "button", class: "secondaire petit", texte: "Supprimer", "aria-label": "Supprimer la copie " + c.nom, onclick: () => demander(`Supprimer la copie « ${c.nom} » ?`, "Supprimer", () => {
-                App.memoire.ecrire("etudes", copies().filter((x) => x.id !== c.id));
+                if (!App.memoire.ecrire("etudes", copies().filter((x) => x.id !== c.id))) return dire("erreur", NON_GARDE);
                 rafraichir("copies");
                 App.toast("Copie supprimée : " + c.nom);
               }) })));
@@ -248,7 +252,10 @@
       if (!v.ok) return dire("erreur", v.erreur + " Rien n'a été importé.");
       const d = v.donnees;
       demander(`Importer « ${fic.name} » : ${d.favoris.length} favori(s), ${d.copies.length} copie(s) et ${d.saisies.length} saisie(s) de calcul. Les favoris et les copies s'ajoutent aux vôtres ; les saisies du fichier remplacent celles de ce navigateur pour les mêmes calculs.`,
-        "Importer", () => { appliquerImport(d); rafraichir("debut", "succes", `Études importées depuis « ${fic.name} ».`); App.toast("Études importées"); });
+        "Importer", () => {
+          if (!appliquerImport(d)) { rafraichir("debut"); return App.toast(NON_GARDE, "erreur"); }
+          rafraichir("debut", "succes", `Études importées depuis « ${fic.name} ».`); App.toast("Études importées");
+        });
     });
     sorties.push(el("div", { class: "etudes-fichiers" },
       el("h3", { class: "titre-mineur", texte: "Sauvegarder ou changer d'appareil" }),
@@ -309,11 +316,12 @@
 
   function appliquerImport(d) {
     const parId = (a, b) => { const m = new Map(); for (const x of [...a, ...b]) if (!m.has(x.id) || m.get(x.id).t < x.t) m.set(x.id, x); return [...m.values()].sort((x, y) => y.t - x.t); };
-    App.memoire.ecrire("favoris", parId(favoris(), d.favoris).slice(0, MAX_FAVORIS));
-    App.memoire.ecrire("recents", parId(recents(), d.recents).slice(0, MAX_RECENTS));
+    let ok = App.memoire.ecrire("favoris", parId(favoris(), d.favoris).slice(0, MAX_FAVORIS));
+    ok = App.memoire.ecrire("recents", parId(recents(), d.recents).slice(0, MAX_RECENTS)) && ok;
     const dejaLa = new Set(copies().map((c) => c.id));
-    App.memoire.ecrire("etudes", [...copies(), ...d.copies.filter((c) => !dejaLa.has(c.id))].slice(0, MAX_COPIES));
-    for (const [ident, saisie] of d.saisies) App.memoire.ecrire("saisie." + ident, saisie);
+    ok = App.memoire.ecrire("etudes", [...copies(), ...d.copies.filter((c) => !dejaLa.has(c.id))].slice(0, MAX_COPIES)) && ok;
+    for (const [ident, saisie] of d.saisies) ok = App.memoire.ecrire("saisie." + ident, saisie) && ok;
+    return ok; // faux : stockage plein ou bloqué, une partie au moins n'est pas gardée
   }
 
   // ---------- pied de page : « Utilisable hors ligne » quand le service worker est actif ----------

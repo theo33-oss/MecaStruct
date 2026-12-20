@@ -143,8 +143,9 @@ const App = (() => {
         return defaut !== undefined && defaut !== null && genre(x) !== genre(defaut) ? defaut : x;
       } catch (e) { return defaut; }
     },
+    // vrai si la valeur est gardée ; faux si le stockage est plein ou bloqué (l'appelant ne doit pas annoncer un succès)
     ecrire(cle, valeur) {
-      try { localStorage.setItem("mecastruct." + cle, JSON.stringify(valeur)); } catch (e) { /* stockage bloqué : sans mémoire */ }
+      try { localStorage.setItem("mecastruct." + cle, JSON.stringify(valeur)); return true; } catch (e) { return false; /* stockage bloqué : sans mémoire */ }
     },
     oublier(cle) {
       try { localStorage.removeItem("mecastruct." + cle); } catch (e) { /* rien */ }

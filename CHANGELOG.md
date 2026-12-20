@@ -12,6 +12,7 @@ l'installateur Windows de chaque version est dans les [Releases](https://github.
 
 ## Non publié (site)
 
+- Site, « Mes études » : une écriture refusée par le navigateur (stockage plein ou désactivé) n'est plus annoncée comme un succès (favori, copie, suppression, historique, import) ; un message dit que rien n'a été enregistré et propose l'export JSON.
 - Site, mode guidé : la ligne d'aide absente d'un champ ne s'écrit plus « null » dans la carte du guide.
 - Site, Ajustements : la note de la page dit, comme LIMITES.md, que les tables ISO 286 sont ressaisies à la main et non recoupées avec le texte officiel (écarts usuels contrôlés, colonnes rares non recoupées), et définit la notation H7/g6 et la correction Δ ; ISO 286-1, ISO 286-2 et ISO 281 ajoutées aux références.
 - Site, pages de structures (Poutres, Treillis, Sollicitations, Flambage, Tenseurs) : un coefficient de sécurité s < 1 est refusé, dans le champ (« Minimum 1 : s < 1 accepterait une contrainte au-delà de la limite admissible ») et par le calcul (saisie gardée, étude ouverte), comme sur les pages de machines et d'assemblages ; formules inchangées.
