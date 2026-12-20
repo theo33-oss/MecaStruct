@@ -51,6 +51,14 @@ def references(_s):
     return load_json("references.json")
 
 
+@calcul("sources_web")
+def sources_en_ligne(s):
+    """Sources en ligne d'une page sans formulaire (« conv », « base_materiaux », « base_profiles ») ; None sinon."""
+    from mecastruct.services import sources
+
+    return sources.sources_web(str(s.get("ident", "")))
+
+
 @calcul("glossaire")
 def glossaire(_s):
     """Glossaire des symboles (symbole, LaTeX, nom, unité, pages du site, aide) : lu dans les formulaires et les fiches, comme sur le bureau.

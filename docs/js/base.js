@@ -229,8 +229,9 @@
         cadre.append(p);
         const r = await App.calculer("base.catalogue");
         if (p.isConnected) { if (r.ok) materiaux(p, r.sortie); else p.append(App.message("erreur", r.erreur)); }
+        App.sourcesWeb.poser(cadre, "base_materiaux"); // sources en ligne (js/sources_web.js), sous l'onglet
       } },
-      { id: "pro", titre: "Profilés", rendu: (p) => profils(p, c.sortie) },
+      { id: "pro", titre: "Profilés", rendu: (p) => { profils(p, c.sortie); App.sourcesWeb.poser(p, "base_profiles"); } },
       { id: "mata", titre: "Pressions de matage", rendu: (p) => matage(p, c.sortie) },
       { id: "kt", titre: "Abaques Kt", rendu: abaques },
       { id: "fic", titre: "Mes ajouts", rendu: fichiers },

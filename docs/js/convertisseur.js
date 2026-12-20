@@ -63,5 +63,6 @@
         el("section", { class: "carte" }, el("h2", { texte: "Unités attendues dans les champs" }), App.tableau(cat.attendues)),
         el("section", { class: "carte" }, el("h2", { texte: "Équivalences utiles en RdM" }), App.tableau(cat.equivalences))));
     convertir();
+    App.sourcesWeb.poser(contenu, "conv"); // sources en ligne (js/sources_web.js), en bas de page
   });
 })();

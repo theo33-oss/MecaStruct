@@ -3591,13 +3591,31 @@ def _conclusionStructure(key: str, saisie: dict, res: dict) -> str:
     return _conclusionHTML(export_texte.fr(status), export_texte.conclusion(ident, saisie, {"ok": ok}, crit))
 
 
+def _sourcesWebHTML(web: dict) -> str:
+    """Sources en ligne d'un calcul (services/sources.sources_web) : niveau, date de vérification, puis un lien par source."""
+    tete = sources.NIVEAUX.get(web["niveau"], web["niveau"]) + (f", vérifié le {web['verifie_le']}" if web["verifie_le"] else "")
+    items = ""
+    for s in web["sources"]:
+        detail = " · ".join(x for x in (s.get("editeur"), s.get("passage"), sources.ACCES.get(s.get("acces", ""), "")) if x)
+        items += (f'<li><a href="{html.escape(s["url"], quote=True)}" rel="noopener noreferrer">{_esc(s.get("titre") or s["url"])}</a>'
+                  + (f" ({_esc(detail)})" if detail else "") + (f". Confirme : {_esc(s['confirme'])}" if s.get("confirme") else "")
+                  + (f". Écart avec l'application : {_esc(s['ecart'])}" if s.get("ecart") else "") + "</li>")  # fmt: skip
+    remarque = f"<p>{_esc(web['remarque'])}</p>" if web.get("remarque") else ""
+    return f"<p><strong>Sources en ligne pour valider</strong> ({_esc(tete)}) :</p><ul>{items}</ul>{remarque}"
+
+
 def _annexesHTML(calculs: list[tuple[str, str]]) -> str:
     """Partie 10 : sources des cours de chaque calcul (services/sources.py) ; `calculs` = [(titre, clé du dossier)]."""
     h = ""
     for nom, cle in calculs:
-        src = sources.source(sources.IDENT_DE_CLE.get(cle, ""))
+        ident = sources.IDENT_DE_CLE.get(cle, "")
+        src, web = sources.source(ident), sources.sources_web(ident)
+        if src or web:
+            h += f"<h3>{_esc(nom)}</h3>" if len(calculs) > 1 else ""
         if src:
-            h += (f"<h3>{_esc(nom)}</h3>" if len(calculs) > 1 else "") + f"<p>{_esc(src)}</p>"
+            h += f"<p>{_esc(src)}</p>"
+        if web:  # sources en ligne pour recouper le calcul (data/sources_web.json)
+            h += _sourcesWebHTML(web)
     if not h:
         h = '<p class="muted">Aucune source de cours propre à ce calcul.</p>'
     return h + "<p>Normes, cours et documents cités par l'application : page « Références ».</p>"

@@ -194,7 +194,7 @@ def texte(titre: str, formulaire: dict, saisie: dict, sortie: dict, crit: list[d
     """Note de calcul en texte brut. `sortie` : {status, ok, tables (DataFrame), rapport} ; `ident` : calcul de la page.
 
     Parties : objet et conclusion en tête, hypothèses et limites, données, verdict et modes de ruine, résultats, démarche,
-    conclusion (bloc « Décision »), annexes (source du cours du calcul). Tout vient de la page : rien n'est ajouté.
+    conclusion (bloc « Décision »), annexes (source du cours du calcul, puis ses sources en ligne). Tout vient de la page : rien n'est ajouté.
     """
     from mecastruct.services import sources
 
@@ -242,6 +242,9 @@ def texte(titre: str, formulaire: dict, saisie: dict, sortie: dict, crit: list[d
     L += conclusion(ident, saisie, sortie, crit, en_marge)
     L += _titre("Annexes : références")
     L += textwrap.wrap(sources.source(ident), LARGEUR) or ["Aucune source de cours propre à ce calcul."]
+    web = sources.lignes_sources_web(ident)  # liens à ouvrir pour recouper le calcul (« titre — URL »)
+    if web:
+        L += ["", *web]
     L.append("Normes, cours et documents cités par l'application : page « Références ».")
     L += ["", "-" * LARGEUR, "Outil pédagogique et d'aide au pré-dimensionnement, fourni sans garantie :",
           "vérifiez les résultats avant tout usage réel. Limites : fichier LIMITES.md du projet."]  # fmt: skip

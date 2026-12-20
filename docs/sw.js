@@ -13,7 +13,7 @@
 // style.css) : les anciennes copies sont effacées. Le cache du Python compilé (mecastruct-pyc, tenu par le moteur) n'est
 // jamais effacé ici.
 
-const VERSION = "mecastruct-1.7.0-596114f6";
+const VERSION = "mecastruct-1.7.0-0127c4f9";
 const CDN_CACHE = "mecastruct-cdn-314.0.8"; // posé par construire_web.py : version de Pyodide ; adresses à version figée
 const CDN = ["https://cdn.jsdelivr.net/", "https://cdnjs.cloudflare.com/", "https://unpkg.com/", "https://files.pythonhosted.org/", "https://pypi.org/"];
 

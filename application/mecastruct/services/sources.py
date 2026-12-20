@@ -101,8 +101,53 @@ def source(ident: str) -> str:
 
 
 def avec_sources(formulaires: dict) -> dict:
-    """Ajoute la source de chaque calcul à la note de son formulaire (pont web) ; renvoie le même dictionnaire."""
+    """Ajoute la source de chaque calcul à la note de son formulaire, et ses sources en ligne (clé `sources_web`) s'il
+    en a (pont web) ; renvoie le même dictionnaire."""
     for ident, f in formulaires.items():
         if source(ident):
             f["note"] = (f.get("note", "") + " " + source(ident)).strip()
+        web = sources_web(ident)
+        if web:
+            f["sources_web"] = web
     return formulaires
+
+
+# Sources en ligne (data/sources_web.json, fusionné par tools/fusionner_sources_web.py) : liens que chacun peut ouvrir
+# pour recouper le calcul. Pages sans formulaire : « conv » (Convertisseur), « base_materiaux » et « base_profiles ».
+IDENTS_SANS_FORMULAIRE = ("conv", "base_materiaux", "base_profiles")
+NIVEAUX = {"recoupe_2_sources": "Recoupé par 2 sources", "une_seule": "Une seule source", "non_recoupe": "Non recoupé"}
+ACCES = {"libre": "accès libre", "payant": "accès payant", "partiel": "accès partiel"}
+
+
+def _sources_web_json() -> dict:
+    from mecastruct.core.utils import _read_json_cached  # lu une fois (cache), jamais modifié ici
+
+    try:
+        return _read_json_cached("sources_web.json")
+    except FileNotFoundError:
+        return {}
+
+
+def sources_web(ident: str) -> dict | None:
+    """Sources en ligne du calcul `ident` : {sources, niveau, remarque, verifie_le}, ou None s'il n'en a pas.
+
+    Copie neuve à chaque appel : le formulaire peut la garder sans toucher au cache."""
+    d = _sources_web_json()
+    e = (d.get("calculs") or {}).get(ident)
+    if not e or not (e.get("sources") or e.get("remarque")):
+        return None
+    return {"sources": [dict(s) for s in e.get("sources", [])], "niveau": e.get("niveau", "non_recoupe"),
+            "remarque": e.get("remarque", ""), "verifie_le": d.get("verifie_le", "")}  # fmt: skip
+
+
+def lignes_sources_web(ident: str) -> list[str]:
+    """Sources en ligne en lignes de texte « titre — URL » (bloc-notes), précédées du niveau ; liste vide sinon."""
+    w = sources_web(ident)
+    if not w:
+        return []
+    tete = f"Sources en ligne pour valider ({NIVEAUX.get(w['niveau'], w['niveau']).lower()}"
+    tete += f", vérifié le {w['verifie_le']}) :" if w["verifie_le"] else ") :"
+    lignes = [tete] + [f"- {s['titre']} — {s['url']}" for s in w["sources"]]
+    if w["remarque"]:
+        lignes.append(f"Remarque : {w['remarque']}")
+    return lignes

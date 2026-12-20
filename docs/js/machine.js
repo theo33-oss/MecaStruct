@@ -754,6 +754,8 @@
 
     // Entrée dans un champ d'une page automatique ne fait pas défiler vers le résultat (déjà à jour) ; « Calculer » le fait.
     const formulaire = el("form", { class: "saisie", onsubmit: (e) => { e.preventDefault(); relancer(!auto); } });
+    // sources en ligne du calcul (js/sources_web.js) : un seul bloc, remis à chaque dessin (il reste ouvert s'il l'était)
+    const sourcesWeb = App.sourcesWeb ? App.sourcesWeb.bloc(f.sources_web) : null;
     function dessinerChamps() {
       // le champ qui avait le focus (et la position du curseur) le retrouve une fois les champs recréés
       const actif = document.activeElement;
@@ -828,6 +830,7 @@
         if (coupe >= 0) formulaire.append(el("details", { class: "source" }, el("summary", { texte: /Exemples ?:/.test(f.note) ? "Détail des exemples" : "Source et écarts avec le cours" }),
           el("p", { class: "legende note", texte: f.note.slice(coupe).trim() })));
       }
+      if (sourcesWeb) formulaire.append(sourcesWeb);
       formulaire.append(barreFichiers());
       if (focus) {
         const cible = [...formulaire.querySelectorAll("[data-id]")].find((x) => x.dataset.id === focus.id);

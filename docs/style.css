@@ -147,6 +147,22 @@ label.case input { width: auto; min-height: 0; }
 .jauge[data-aide] { text-decoration: none; }
 details.source { margin: 6px 0; font-size: .9rem; }
 details.source > summary { cursor: pointer; color: var(--lien); }
+/* sources en ligne pour valider (js/sources_web.js) : replié sous la source du cours, une carte par lien */
+details.sources-web { margin: 6px 0 10px; font-size: .9rem; }
+details.sources-web > summary { cursor: pointer; color: var(--lien); }
+.sw-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: 6px 0; }
+.sw-niveau { border-radius: 999px; padding: 1px 9px; font-size: .8rem; font-weight: 600; background: var(--info-fond); color: var(--info-texte); }
+.sw-niveau.recoupe_2_sources { background: var(--ok-fond); color: var(--ok-texte); }
+.sw-niveau.non_recoupe { background: var(--warn-fond); color: var(--warn-texte); }
+details.sources-web .sw-liste { list-style: none; margin: 0; padding: 0; } /* pas le retrait de .panneau ul */
+.sw-source { margin: 0 0 6px; padding: 6px 10px; background: var(--carte); border: 1px solid var(--bord); border-radius: 8px; overflow-wrap: anywhere; }
+.sw-ligne { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.sw-titre { font-weight: 600; }
+.sw-acces { font-size: .75rem; padding: 0 7px; border-radius: 999px; border: 1px solid var(--bord); color: var(--discret); white-space: nowrap; }
+.sw-acces.payant { border-color: var(--bord-fort); color: var(--encre); }
+.sw-passage { margin: 2px 0 0; }
+.sw-confirme, .sw-ecart, .sw-remarque { margin: 4px 0 0; }
+.sw-ecart { padding: 3px 8px; border-left: 4px solid #D9822B; background: var(--warn-fond); color: var(--warn-texte); border-radius: 0 6px 6px 0; }
 .exports { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 6px 0 12px; padding: 8px 12px; background: var(--alt); border: 1px solid var(--bord); border-radius: 8px; }
 .exports-titre { font-weight: 600; font-size: .9rem; }
 @media (prefers-reduced-motion: reduce) { .resultat.eclair { animation: none; } }
