@@ -66,6 +66,11 @@ calcul. Le code est dans `application/mecastruct/services/verifications*.py`.
   l'ULiège (D. Trif, « Solutions TP4 – Frettage », 2012) : Tresca donne 0 à 15 % de plus selon k. Le coefficient s
   saisi porte sur l'effort transmis (adhérence) ; l'arbre et le moyeu sont jugés sur Re/σ ≥ 1, et le bloc Décision
   prévient quand Re/σ est sous s.
+- **Poutres : verdict principal sur des charges non pondérées** : le calcul principal additionne tous les cas (G, Q, W,
+  S) avec le coefficient 1. Exemple isostatique de la page : M = 67,22 kN·m, « la poutre résiste » (taux 77 %), alors
+  que l'enveloppe des combinaisons ELU (1,35 G + 1,5 Q) donne 94,45 kN·m et « NON vérifié » (169,6 MPa pour
+  156,7 MPa). Le bloc Décision écrit « charges non pondérées, indicatif » dès qu'une combinaison a un coefficient
+  supérieur à 1 ; la vérification ELU se fait avec « Calculer les combinaisons ».
 - **Flambage** : encastré-articulé avec L' = L/√2 = 0,707·L, alors que la solution exacte de tan(kL) = kL donne
   K ≈ 0,699 : L' un peu plus longue, Pcrit d'Euler environ 2 % plus faible (côté sécurité). Rankine sous la forme
   Pcrit = Re·S/(1 + (λ/λlim)²) entre λC et λlim, Euler au-delà : à λ = λlim, Rankine donne Re·S/2 et Euler Re·S, Pcrit

@@ -102,7 +102,11 @@ def _avert_roulement(s: dict, _crit=None) -> str | None:
     return None
 
 
-def _avert_poutre(s: dict, _crit=None) -> str | None:
+CHARGES_NON_PONDEREES = ("Charges non pondérées, indicatif : le calcul principal prend tous les cas avec le coefficient 1. "
+                         "La vérification ELU se fait avec « Calculer les combinaisons » (enveloppe).")
+
+
+def _appui_poutre(s: dict) -> str | None:
     """Dernier appui (colonne « pos » du tableau « sup ») loin de l'extrémité L : porte-à-faux ou appui hors de la poutre."""
     L = _nombre_ou_none(s.get("L"))
     sup = s.get("sup")
@@ -115,6 +119,16 @@ def _avert_poutre(s: dict, _crit=None) -> str | None:
     if dernier - L > 0.01 * L:
         return f"Un appui ({nombre(dernier, 4)} m) est au-delà de la longueur L ({nombre(L, 4)} m) : vérifiez les positions."
     return None
+
+
+def _avert_poutre(s: dict, _crit=None) -> str | None:
+    """Appui mal placé, puis charges non pondérées quand une combinaison a un coefficient γ > 1 (ELU à faire à part)."""
+    combo = s.get("combo")
+    pondere = isinstance(combo, list) and any(
+        isinstance(c, dict) and any((g := _nombre_ou_none(c.get(k))) is not None and g > 1 for k in ("gG", "gQ", "gW", "gS"))
+        for c in combo)  # fmt: skip
+    textes = [t for t in (_appui_poutre(s), CHARGES_NON_PONDEREES if pondere else None) if t]
+    return " ".join(textes) or None
 
 
 # Coefficient L'/L des conditions aux limites de la page Flambage (core/buckling.py, _COEFFICIENTS)

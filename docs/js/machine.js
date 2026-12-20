@@ -106,7 +106,15 @@
     rlt: (s) => (s.Fr === 0 && nombreOuNull(s.Fa) !== null && s.Fa > 0
       ? "Charge purement axiale (Fr = 0) : P = Y·Fa, comme pour un roulement radial (ISO 281). "
         + "Pour une butée à billes, décochez la table et saisissez Y = 1 (P = Fa)." : null),
-    beam: (s) => { // dernier appui (colonne « pos » du tableau « sup ») loin de l'extrémité L : porte-à-faux
+    beam: (s) => { // appui mal placé, puis charges non pondérées quand une combinaison a un γ > 1 (services/decision.py)
+      const pondere = Array.isArray(s.combo) && s.combo.some((c) => c && ["gG", "gQ", "gW", "gS"].some((k) => { const g = nombreOuNull(c[k]); return g !== null && g > 1; }));
+      const textes = [appuiPoutre(s), pondere ? CHARGES_NON_PONDEREES : null].filter(Boolean);
+      return textes.length ? textes.join(" ") : null;
+    },
+  };
+  const CHARGES_NON_PONDEREES = "Charges non pondérées, indicatif : le calcul principal prend tous les cas avec le coefficient 1. "
+    + "La vérification ELU se fait avec « Calculer les combinaisons » (enveloppe).";
+  function appuiPoutre(s) { // dernier appui (colonne « pos » du tableau « sup ») loin de l'extrémité L : porte-à-faux
       const L = nombreOuNull(s.L);
       const appuis = Array.isArray(s.sup) ? s.sup.map((a) => nombreOuNull(a && a.pos)).filter((x) => x !== null) : [];
       if (L === null || L <= 0 || appuis.length < 2) return null; // un seul appui : console, pas un oubli
@@ -114,8 +122,7 @@
       if (L - dernier > 0.01 * L) return `La longueur L (${affiche(L)} m) dépasse le dernier appui (${affiche(dernier)} m) : la poutre a un porte-à-faux.`;
       if (dernier - L > 0.01 * L) return `Un appui (${affiche(dernier)} m) est au-delà de la longueur L (${affiche(L)} m) : vérifiez les positions.`;
       return null;
-    },
-  };
+  }
   const tauxDe = (c) => (Number.isFinite(c.taux) ? c.taux : Infinity);
   // Même nom de mode dans plusieurs études (Pression de matage P : matage, clavette, goupille) : l'étude lève le doute
   const libelleMode = (c, crit) => (c.groupe && crit.filter((x) => x.mode === c.mode).length > 1 ? `${c.mode} (${c.groupe})` : c.mode);

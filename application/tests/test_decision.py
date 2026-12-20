@@ -244,6 +244,19 @@ def test_engrenage_sous_zmin_a_verifier_et_charges_nulles_en_information():
     assert d.avertissement.startswith("Aucune charge saisie")
 
 
+def test_poutre_charges_non_ponderees_indicatif():
+    """Exemple isostatique : M = 67,22 kN·m « vérifié », enveloppe ELU 94,45 kN·m « NON vérifié » : le bloc le dit."""
+    from mecastruct.services import examples
+
+    s = examples.loadExample("Beam", "isostatique")
+    a = avertissement("beam", s)
+    assert a and "Charges non pondérées, indicatif" in a
+    assert avertissement("beam", {**s, "combo": [{"name": "ELS", "gG": 1.0, "gQ": 1.0, "gW": 0.0, "gS": 0.0}]}) is None
+    sup = [{"pos": 0.0}, {"pos": 4.0}]
+    a = avertissement("beam", {"L": 6.0, "sup": sup, "combo": s["combo"]})
+    assert a.startswith("La longueur L") and a.endswith("(enveloppe).")
+
+
 def test_avertissement_roulement_charge_purement_axiale():
     assert "P = Y·Fa" in avertissement("rlt", {"Fr": 0.0, "Fa": 4000.0})
     assert avertissement("rlt", {"Fr": 10000.0, "Fa": 4000.0}) is None
