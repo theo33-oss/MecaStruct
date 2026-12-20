@@ -73,6 +73,9 @@ def computeShrinkFit(s: dict, dm: DataManager) -> dict:
          "alpham": mm["alpha"]}  # fmt: skip
     r = shrink_fit.shrinkFit(p)
     ok = all(x is None or x >= 1 for x in (r["sArbre"], r["sMoyeu"]))
+    verdict = f"résistance {_verdict(ok)}e"
+    if not s.get("C") and not s.get("Fa"):  # aucune charge : rien à juger (ni « vérifié », ni critère)
+        ok, verdict = None, "aucune charge : pas de verdict"
     ft = r["fit"]
     rows = [
         ("Pression mini nécessaire (MPa)", r["pMin"]),
@@ -89,7 +92,7 @@ def computeShrinkFit(s: dict, dm: DataManager) -> dict:
     t = pd.DataFrame([{"Grandeur": n, "Valeur": v if isinstance(v, str) else f"{v:.5g}"} for n, v in rows])
     head = (
         f"Frettage H{s['qm']}/{r['arbre']}{s['qa']} : p = {r['pMinNorm']:.3g} à {r['pMax']:.3g} MPa, "
-        f"chauffe ΔT = {r['deltaT']:.0f} °C — résistance {_verdict(ok)}e"
+        f"chauffe ΔT = {r['deltaT']:.0f} °C — {verdict}"
     )
     return {"result": {**r, "rapport": [head, *r["report"]]}, "tables": {"Synthèse": t}, "status": head, "ok": ok}
 

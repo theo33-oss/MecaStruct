@@ -65,10 +65,12 @@
   // Portée du verdict d'engrènement : toujours affichée, car « Conforme » ne porte que sur ce critère (services/decision.py).
   const PORTEE_ENGRENAGE = "Verdict limité à la flexion statique en pied de dent (modèle simplifié du cours) : la pression de "
     + "contact (Hertz) et la fatigue (ISO 6336) ne sont pas vérifiées.";
+  const AUCUNE_CHARGE = "Aucune charge saisie : pas de verdict (les valeurs restent calculées)."; // engrenage, frettage
   const nf3 = (x) => App.exposants(String(Number(x.toPrecision(3))).replace(".", ",")); // comme decision.nf (3 chiffres)
   const COEF_FLAMBAGE = { "encastre-libre": 2, "articule-articule": 1, "encastre-articule": 1 / Math.SQRT2, "encastre-encastre": 0.5 };
   const AVERTISSEMENTS = {
     fre: (s, crit) => { // s porte sur l'effort (adhérence) : arbre et moyeu jugés sur Re/σ ≥ 1 ; dit quand Re/σ < s saisi
+      if (nombreOuNull(s.C) === 0 && !s.Fa) return AUCUNE_CHARGE;
       const S = nombreOuNull(s.s);
       if (S === null || !crit || !crit.length) return null;
       const piece = { Arbre: "de l'arbre", Moyeu: "du moyeu" };
@@ -96,6 +98,7 @@
       const zmin = Math.round(2 / Math.sin(a * Math.PI / 180) ** 2); // gears.minTeeth : 17 dents à 20°
       const z1 = nombreOuNull(s.Z1);
       const textes = [PORTEE_ENGRENAGE];
+      if (nombreOuNull(s.P) === 0) textes.unshift(AUCUNE_CHARGE);
       if (z1 !== null && z1 < zmin) textes.push(`Z1 = ${affiche(z1)} < ${zmin} : interférence de taillage sans déport (dent affaiblie, non prise en compte).`);
       if (alpha !== null && alpha !== 20) textes.push("α ≠ 20° : la contrainte en pied de dent reste calculée pour un profil à 20°.");
       return textes.join(" ");

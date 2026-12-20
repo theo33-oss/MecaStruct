@@ -74,6 +74,9 @@ PORTEE_ENGRENAGE = ("Verdict limité à la flexion statique en pied de dent (mod
                     "contact (Hertz) et la fatigue (ISO 6336) ne sont pas vérifiées.")
 
 
+AUCUNE_CHARGE = "Aucune charge saisie : pas de verdict (les valeurs restent calculées)."
+
+
 def _avert_engrenage(s: dict, _crit=None) -> str | None:
     """Portée du verdict, puis réserves que la saisie déclenche (taillage sous Zmin, angle de pression ≠ 20°)."""
     alpha = _nombre_ou_none(s.get("alpha"))
@@ -81,6 +84,8 @@ def _avert_engrenage(s: dict, _crit=None) -> str | None:
     zmin = round(2 / math.sin(math.radians(a)) ** 2)  # gears.minTeeth : 17 dents à 20°
     z1 = _nombre_ou_none(s.get("Z1"))
     textes = [PORTEE_ENGRENAGE]
+    if _nombre_ou_none(s.get("P")) == 0:
+        textes.insert(0, AUCUNE_CHARGE)
     if z1 is not None and z1 < zmin:
         textes.append(f"Z1 = {nf(z1)} < {zmin} : interférence de taillage sans déport (dent affaiblie, non prise en compte).")
     if alpha is not None and alpha != 20:
@@ -134,6 +139,8 @@ def _avert_flambage(s: dict, _crit=None) -> str | None:
 
 def _avert_frettage(s: dict, crit=None) -> str | None:
     """s porte sur l'effort (adhérence) : l'arbre et le moyeu sont jugés sur Re/σ ≥ 1. Dit quand Re/σ < s saisi."""
+    if _nombre_ou_none(s.get("C")) == 0 and not s.get("Fa"):
+        return AUCUNE_CHARGE
     S = _nombre_ou_none(s.get("s"))
     if S is None or not crit:
         return None

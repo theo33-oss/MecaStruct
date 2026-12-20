@@ -167,6 +167,8 @@ def _ten(s, calc):
 
 def _fre(s, res):
     r = res["result"]
+    if not s.get("C") and not s.get("Fa"):  # aucune charge : « Information », pas de verdict (services/machine.py)
+        return []
     lignes = []
     for nom, sig, coef in (("Arbre", r.get("sigmaArbre"), r.get("sArbre")), ("Moyeu", r.get("sigmaMoyeu"), r.get("sMoyeu"))):
         if sig and coef:
@@ -182,6 +184,8 @@ def _rlt(s, res):
 
 def _eng(s, res):
     r = res["result"]
+    if not s.get("P"):  # aucune charge : « Information », pas de verdict (services/machine_courses.py)
+        return []
     return [ligne("Flexion en pied de dent : σ", r["sigma"], r["Rpe"], "MPa", s["s"])]
 
 

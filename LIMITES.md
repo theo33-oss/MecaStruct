@@ -71,6 +71,10 @@ calcul. Le code est dans `application/mecastruct/services/verifications*.py`.
   Pcrit = Re·S/(1 + (λ/λlim)²) entre λC et λlim, Euler au-delà : à λ = λlim, Rankine donne Re·S/2 et Euler Re·S, Pcrit
   double d'un coup. Le bloc Décision le signale quand λ est à moins de 10 % de λlim ; l'Eurocode 3 (à cocher) donne une
   courbe continue (exemple : HEA 200 S235, L = 5 m, s = 1,5 : Padm d'Euler/Rankine au-dessus de Nb,Rd, courbe b).
+- **Engrenages** : sous Zmin (17 dents à 20°), le pignon taillé sans déport a une dent affaiblie que le modèle ne prend
+  pas en compte : le verdict passe de « Conforme » à « À vérifier » (il reste « Non conforme » si la flexion dépasse).
+  **Charge nulle** (engrenage P = 0, frettage C = Fa = 0) : verdict « Information », pas de verdict ; les valeurs
+  restent calculées.
 - **Conventions des pages Tenseurs et Hooke** : l'invariant I2 est de signe opposé à celui du cours de Master (mêmes
   contraintes principales) ; l'ordre des cisaillements de la matrice de Hooke est xx, yy, zz, yz, xz, xy contre 11, 22,
   33, 12, 13, 23 au cours.

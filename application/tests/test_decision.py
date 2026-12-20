@@ -215,6 +215,35 @@ def test_avertissement_frettage_coefficient_sous_s():
     assert avertissement("fre", {"s": 1.5}) is None  # sans critère : rien à dire
 
 
+def test_engrenage_sous_zmin_a_verifier_et_charges_nulles_en_information():
+    from mecastruct.core.data_manager import DataManager
+    from mecastruct.services import criteres, machine
+    from mecastruct.services import machine_courses as mc
+
+    dm = DataManager()
+
+    def bloc(cle, s, res):
+        return construire(cle, criteres.criteres(cle, s, res), res["ok"], s)
+
+    s = mc.defaultGearInput()
+    assert bloc("eng", s, mc.computeGearMesh(s, dm)).niveau == "ok"
+    s12 = {**s, "Z1": 12}  # 12 < 17 dents : flexion admissible mais hors du modèle → « À vérifier »
+    r12 = mc.computeGearMesh(s12, dm)
+    assert r12["ok"] is None and "à confirmer : Z1 < Zmin = 17" in r12["status"] and criteres.verdict(r12["status"]) is None
+    assert bloc("eng", s12, r12).mot == "À vérifier"
+    s12ko = {**s12, "P": 50000.0}  # contrainte au-delà de Rpe : reste « Non conforme »
+    assert bloc("eng", s12ko, mc.computeGearMesh(s12ko, dm)).niveau == "ko"
+    s0 = {**s, "P": 0.0}
+    r0 = mc.computeGearMesh(s0, dm)
+    d = bloc("eng", s0, r0)
+    assert r0["ok"] is None and d.mot == "Information" and d.avertissement.startswith("Aucune charge saisie")
+    f0 = {**machine.defaultShrinkInput(), "C": 0.0, "Fa": 0.0}
+    rf = machine.computeShrinkFit(f0, dm)
+    d = bloc("fre", f0, rf)
+    assert rf["ok"] is None and "pas de verdict" in rf["status"] and d.mot == "Information"
+    assert d.avertissement.startswith("Aucune charge saisie")
+
+
 def test_avertissement_roulement_charge_purement_axiale():
     assert "P = Y·Fa" in avertissement("rlt", {"Fr": 0.0, "Fa": 4000.0})
     assert avertissement("rlt", {"Fr": 10000.0, "Fa": 4000.0}) is None

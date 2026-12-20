@@ -176,9 +176,15 @@ def computeGearMesh(s: dict, dm: DataManager) -> dict:
     mMini = gears.moduleMini(f["Ft"], s["k"], Rpe)
     mNorm = gears.normalizedModule(mMini)
     ok = sigma <= Rpe
+    zmin = gears.minTeeth(alpha)
+    verdict = _verdict(ok)
+    if s["P"] == 0:  # aucune charge : rien à juger (ni « vérifié », ni critère)
+        ok, verdict = None, "aucune charge : pas de verdict"
+    elif ok and Z1 < zmin:  # taillage sans déport sous Zmin : dent affaiblie, hors du modèle → « À vérifier »
+        ok, verdict = None, f"à confirmer : Z1 < Zmin = {zmin}"
     head = (
         f"Engrènement m = {s['m']:g} mm, Z = {Z1}/{Z2} : r = {r:.4g}, σ pied = {sigma:.4g} MPa "
-        f"≤ Rpe = {Rpe:.4g} MPa ({_verdict(ok)})"
+        f"≤ Rpe = {Rpe:.4g} MPa ({verdict})"
     )
     latex = [
         rf"C_1 = \frac{{P}}{{\omega}} = {C1:.4g}\ \mathrm{{N{{\cdot}}m}}",
