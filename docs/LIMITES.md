@@ -23,7 +23,7 @@ calculée, écart) sont sur la [page de vérification](https://theo33-oss.github
 | Paliers lisses | Valeurs du classeur Excel de l'auteur ; recalcul à la main : pression diamétrale, vitesse en rotation et en oscillation, pression sur la collerette | Courbe P-V, limites des matériaux, verdicts et puissance perdue non recalculés ; limites P-V par famille de matériau à confirmer chez le fabricant |
 | Clavette normalisée | Formules classiques | Tableau ISO 773 ressaisi à la main : à vérifier sur la norme |
 | Roulements | Formules et exemples du cours de l'IUT de Bordeaux ; recalcul à la main : durée de vie (billes, rouleaux, fiabilité), ensemble en série, charge purement axiale (Fr = 0 : P = Y·Fa) ; trois valeurs imprimées dans le cours. Table e, X, Y des billes à contact radial recoupée avec deux sources consultables : NHBB, « Load ratings and bearing life » (ANSI/ABMA 9, mêmes e, X = 0,56 et Y) et eFunda, « Rotary bearings, load and life » (Y = 1,26 à Fa/C0 = 0,2 et 1,49 à 0,1, comme l'interpolation) | Charge de base requise, règles de montage non recalculées ; pas de catalogue de fabricant ; pas de contrôle statique P0 ≤ C0/s0. Une butée se calcule en décochant la table, avec Y = 1 (P = Fa) |
-| Engrenages, Trains épicycloïdaux | Formules et exemples du cours ; recalcul à la main : effort tangentiel, couple de sortie d'un train simple, vitesses épicycloïdales (Willis) ; trois valeurs imprimées dans le cours | La contrainte en pied de dent suit un modèle de poutre simplifié du cours, sans facteur de Lewis ni ISO 6336 ; Fr, Fn, entraxe, module minimal non recalculés. Défaut connu : voir ci-dessous (montage d'un satellite double) |
+| Engrenages, Trains épicycloïdaux | Formules et exemples du cours ; recalcul à la main : effort tangentiel, couple de sortie d'un train simple, vitesses épicycloïdales (Willis) ; trois valeurs imprimées dans le cours | La contrainte en pied de dent suit un modèle de poutre simplifié du cours, sans facteur de Lewis ni ISO 6336 ; Fr, Fn, entraxe, module minimal non recalculés. Montage d'un satellite double : voir ci-dessous |
 | Freins et embrayages | Formules et exemples du cours ; recalcul à la main : couple d'un frein à disque (pression constante, usure constante), pression maximale, couple et puissance d'un embrayage ; une valeur imprimée dans le cours | Pression à pression constante, puissance spécifique, durée de synchronisation non recalculées ; un couple résistant saisi positif est traité comme résistant |
 | Dimensionnement moteur | Formules et exemples du cours ; recalcul à la main : couple équivalent thermique, inertie ramenée | Verdicts face au moteur choisi non recalculés |
 
@@ -35,9 +35,12 @@ calcul. Le code est dans `application/mecastruct/services/verifications*.py`.
 
 ## Défauts connus
 
-- **Train épicycloïdal à satellite double (Z21 ≠ Z22)** : la condition « satellites équirépartis » affichée est celle du
-  satellite simple et peut déclarer possible un montage qui ne l'est pas. Les vitesses ne sont pas concernées. La
-  condition d'entraxe suppose le même module sur les deux étages.
+- **Train épicycloïdal à satellite double (Z21 ≠ Z22), corrigé en décembre 2026** : la condition « satellites
+  équirépartis » était celle du satellite simple et pouvait déclarer possible un montage qui ne l'est pas. Elle est
+  maintenant (Z4·Z21 + Z1·Z22)/(n_sat·pgcd(Z21, Z22)) entier (numérateur d'UTS, « Program 60-1162 Compound Epicyclic
+  Gear Design » ; le pgcd redonne (Z1 + Z4)/n_sat pour un satellite simple). Exemple : Z1 = 20, Z21 = 30, Z22 = 20,
+  Z4 = 70, 3 satellites : 833,33 n'est pas entier, montage refusé. Hypothèse : satellites identiques, dentures des deux
+  étages calées de la même façon sur chaque satellite. La condition d'entraxe suppose le même module sur les deux étages.
 
 ## Choix qui changent les résultats
 
@@ -58,7 +61,33 @@ calcul. Le code est dans `application/mecastruct/services/verifications*.py`.
   écart de 4 % côté non sûr sur l'annale de 2018). Gerber, Soderberg, Miner et la fatigue multiaxiale ne sont pas traités.
 - **Frettage** : pour la contrainte équivalente d'un arbre plein, l'abaque du cours donne p et le classeur 2p ; le
   coefficient de sécurité garde 2p (prudent), la valeur du cours est affichée à côté. Pour la rugosité, le cours retire
-  4(Ra arbre + Ra alésage) (6,4 et 12,8 µm), la norme 5 et 10 µm.
+  4(Ra arbre + Ra alésage) (6,4 et 12,8 µm), la norme 5 et 10 µm. Le moyeu est jugé par Von Mises à l'alésage,
+  p·√(3 + k⁴)/(1 − k²) avec k = d/D, jusqu'à 13 % moins sévère que Tresca 2p/(1 − k²), que retient le corrigé de
+  l'ULiège (D. Trif, « Solutions TP4 – Frettage », 2012) : Tresca donne 0 à 15 % de plus selon k. Le coefficient s
+  saisi porte sur l'effort transmis (adhérence) ; l'arbre et le moyeu sont jugés sur Re/σ ≥ 1, et le bloc Décision
+  prévient quand Re/σ est sous s.
+- **Freins** : la pression maximale et la puissance spécifique supposent une garniture en couronne complète (2π).
+  Un étrier à plaquettes en secteur d'angle θ a une pression 2π/θ fois plus grande (exemple de frein à disque du
+  cours ME 360 de Penn State, d'après Norton, chapitre 17). Les couples ne changent pas.
+- **Paliers lisses, collerette** : la pression Pa = Fa/(π/4·(Dfl² − d²)) prend l'aire jusqu'à l'alésage d ; Schaeffler
+  (« Load carrying capacity and life ») retire la paroi et l'arrondi du coussinet, π/4·(Dfl² − (Do + 2R)²). L'aire de
+  l'application est donc trop grande et Pa sous-estimée (côté non sûr). Non corrigé : Do et R ne sont pas saisis, et la
+  formule est celle du classeur de l'auteur ; le bloc Décision le signale dès que la collerette est chargée. En radial,
+  P = Fr/(d·L) : saisir pour L la longueur cylindrique utile (sans collerette ni chanfreins).
+- **Poutres : verdict principal sur des charges non pondérées** : le calcul principal additionne tous les cas (G, Q, W,
+  S) avec le coefficient 1. Exemple isostatique de la page : M = 67,22 kN·m, « la poutre résiste » (taux 77 %), alors
+  que l'enveloppe des combinaisons ELU (1,35 G + 1,5 Q) donne 94,45 kN·m et « NON vérifié » (169,6 MPa pour
+  156,7 MPa). Le bloc Décision écrit « charges non pondérées, indicatif » dès qu'une combinaison a un coefficient
+  supérieur à 1 ; la vérification ELU se fait avec « Calculer les combinaisons ».
+- **Flambage** : encastré-articulé avec L' = L/√2 = 0,707·L, alors que la solution exacte de tan(kL) = kL donne
+  K ≈ 0,699 : L' un peu plus longue, Pcrit d'Euler environ 2 % plus faible (côté sécurité). Rankine sous la forme
+  Pcrit = Re·S/(1 + (λ/λlim)²) entre λC et λlim, Euler au-delà : à λ = λlim, Rankine donne Re·S/2 et Euler Re·S, Pcrit
+  double d'un coup. Le bloc Décision le signale quand λ est à moins de 10 % de λlim ; l'Eurocode 3 (à cocher) donne une
+  courbe continue (exemple : HEA 200 S235, L = 5 m, s = 1,5 : Padm d'Euler/Rankine au-dessus de Nb,Rd, courbe b).
+- **Engrenages** : sous Zmin (17 dents à 20°), le pignon taillé sans déport a une dent affaiblie que le modèle ne prend
+  pas en compte : le verdict passe de « Conforme » à « À vérifier » (il reste « Non conforme » si la flexion dépasse).
+  **Charge nulle** (engrenage P = 0, frettage C = Fa = 0) : verdict « Information », pas de verdict ; les valeurs
+  restent calculées.
 - **Conventions des pages Tenseurs et Hooke** : l'invariant I2 est de signe opposé à celui du cours de Master (mêmes
   contraintes principales) ; l'ordre des cisaillements de la matrice de Hooke est xx, yy, zz, yz, xz, xy contre 11, 22,
   33, 12, 13, 23 au cours.
@@ -135,6 +164,19 @@ Cours « Calcul sur les roulements » (IUT de Bordeaux), p. 18 et 19, relu page 
   avec C = 35,8 kN et P = 10,84 kN, (C/P)³ donne 36 M tours. 185,3 vaut exactement (61,8/10,84)³ : c'est le résultat d'un
   roulement de C = 61,8 kN. L'application interpole e et Y (P = 10 623 N, L10 = 38,3 M tours).
 - Formule de l'ensemble iso-fiable (p. 12) : « 25000 » imprimé pour 15000 ; le résultat 23 811 h est juste.
+
+Écarts avec les sources en ligne (relevés en décembre 2026, tous du côté prudent) :
+
+- **Table e, X, Y indexée par Fa/C0** : le catalogue NTN (2203E, roulements rigides à billes, p. B-2 à B-8) l'indexe par
+  f0·Fa/C0. La table de l'application est celle de NTN divisée par f0 ≈ 12,3 : elle n'est exacte que pour ce f0. Pour un
+  roulement de f0 plus grand (6205 : f0 = 13,9), l'application prend e un peu plus petit et Y un peu plus grand : P
+  légèrement surestimée.
+- **Facteur de fiabilité a1** : l'application suit la loi de Weibull de pente 1,5 (ancien tableau : 0,62 / 0,53 /
+  0,44 / 0,33 / 0,21 à 95 / 96 / 97 / 98 / 99 %) ; l'ISO 281:2007 donne 0,64 / 0,55 / 0,47 / 0,37 / 0,25 (Schaeffler,
+  « Load carrying capacity and life »). Durée Lnh plus courte de 3 à 19 %. Le facteur n'est défini que de 90 à 99 % :
+  le bloc Décision prévient hors de cette plage (saisie acceptée de 1 à 99,9 %).
+- **Aucun catalogue de roulements** n'est intégré : les charges de base C d'un même roulement varient de 10 à 20 %
+  d'un fabricant à l'autre ; saisir celles du fabricant retenu.
 
 ## Ce qui n'a pas pu être comparé aux cours
 
