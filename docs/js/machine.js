@@ -12,13 +12,8 @@
   const copie = (x) => JSON.parse(JSON.stringify(x));
 
   // Saisie gardée dans le navigateur, sinon valeurs de l'exemple ; les clés inconnues sont ignorées.
-  function saisieDepart(ident, f) {
-    const lue = App.memoire.lire("saisie." + ident, {});
-    const gardee = lue && typeof lue === "object" && !Array.isArray(lue) ? lue : {}; // jamais « null » ni un tableau
-    const s = copie(f.defaut);
-    for (const k of Object.keys(s)) if (k in gardee) s[k] = gardee[k];
-    return s;
-  }
+  // valeurs de départ, remplacées par la saisie gardée dans le navigateur quand elle est du bon genre (App.saisieGardee)
+  const saisieDepart = (ident, f) => App.saisieGardee(ident, copie(f.defaut));
 
   function verifierNombre(c, texte) {
     const v = App.nombre(texte);
@@ -1451,7 +1446,10 @@
     }
 
     const titreResultat = App.titreImage("Résultat", () => zoneResultat.querySelector(".bilan, .verdict"), "resultat.png", "titre-resultat");
-    dessinerChamps();
+    // Saisie gardée dans le navigateur : chaque champ repasse par la validation, comme à l'ouverture d'une étude (bornes
+    // d'une version précédente, valeur modifiée à la main) ; un champ refusé est marqué en rouge et le calcul attend sa correction.
+    outils.controle = App.memoire.lire("saisie." + ident, null) !== null;
+    try { dessinerChamps(); } finally { outils.controle = false; }
     // Pages à schéma : AVANT le premier calcul, le schéma est affiché à droite des champs (au-dessus d'eux sous 1100 px).
     // APRÈS un calcul réussi, la colonne de droite ne montre que les résultats : le schéma devient un bloc compact repliable
     // au-dessus d'eux (replié, sauf choix mémorisé pour la page). Rien n'est retiré du DOM : replié, le schéma reste en place

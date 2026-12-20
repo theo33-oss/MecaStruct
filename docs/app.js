@@ -841,15 +841,22 @@ const App = (() => {
 
   // ---------- saisies des pages, partagées pour les échanges entre pages (section → Poutres…) ----------
 
+  // Saisie gardée dans le navigateur, posée sur les valeurs de départ `defaut`. Une valeur gardée d'un autre genre que celle
+  // de départ (texte ou null à la place d'un nombre, nombre à la place d'une case) est écartée : elle ferait échouer le calcul
+  // avec une erreur Python brute. Les bornes des champs sont contrôlées ensuite, au dessin des champs (js/machine.js).
+  const valeurAdmise = (depart, v) => (typeof depart === "number" ? typeof v === "number" && Number.isFinite(v)
+    : typeof depart === "boolean" ? typeof v === "boolean" : true);
+  function saisieGardee(ident, defaut) {
+    const lue = memoire.lire("saisie." + ident, {});
+    const gardee = lue && typeof lue === "object" && !Array.isArray(lue) ? lue : {}; // jamais « null » ni un tableau
+    const s = JSON.parse(JSON.stringify(defaut || {}));
+    for (const k of Object.keys(s)) if (k in gardee && valeurAdmise(s[k], gardee[k])) s[k] = gardee[k];
+    return s;
+  }
   // Saisie courante d'un calcul : celle gardée dans le navigateur, sinon les valeurs de l'exemple.
   function lireSaisie(ident) {
     const tous = formulaires();
-    const defaut = tous && tous[ident] ? tous[ident].defaut : {};
-    const lue = memoire.lire("saisie." + ident, {});
-    const gardee = lue && typeof lue === "object" && !Array.isArray(lue) ? lue : {}; // jamais « null » ni un tableau
-    const s = JSON.parse(JSON.stringify(defaut));
-    for (const k of Object.keys(s)) if (k in gardee) s[k] = gardee[k];
-    return s;
+    return saisieGardee(ident, tous && tous[ident] ? tous[ident].defaut : {});
   }
   function ecrireSaisie(ident, saisie) {
     memoire.ecrire("saisie." + ident, saisie);
@@ -1347,5 +1354,5 @@ const App = (() => {
     genres[nom] = rendu;
   }
 
-  return { $, el, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, tracer, moteurPlotly, figure, onglets, calculer, formulaires, lireFormulaires, options, optionsPromesse, python, genre, demarrer, attente, exemple, bibliotheque, messageEchec, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
+  return { $, el, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, tracer, moteurPlotly, figure, onglets, calculer, formulaires, lireFormulaires, options, optionsPromesse, python, genre, demarrer, attente, exemple, bibliotheque, messageEchec, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, saisieGardee, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
 })();
