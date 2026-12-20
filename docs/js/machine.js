@@ -1484,10 +1484,13 @@
         libelle.textContent = replie ? "Afficher le schéma" : "Masquer le schéma";
         fleche.textContent = replie ? "▸" : "▾";
       };
-      // avant le calcul : au-dessus des champs sous 1100 px ; sinon en tête de la colonne de résultat (juste après « Calculer »)
+      // avant le calcul : au-dessus des champs sous 1100 px ; sinon dans la colonne de résultat, JUSTE APRÈS la tête « Décision » (verdict
+      // et valeurs clés d'abord, visibles sans défiler : le schéma, plus haut que l'écran, ne les repousse plus de 600 px vers le bas).
+      // Après un calcul sur clic : bloc repliable en tête de colonne.
       const placer = () => {
         if (petitEcran.matches && !apres) { if (cadre.nextElementSibling !== colSaisie) bloc.insertBefore(cadre, colSaisie); }
-        else if (cadre.parentNode !== colResultat) colResultat.insertBefore(cadre, titreResultat);
+        else if (apres) { if (cadre.parentNode !== colResultat || cadre.nextElementSibling !== titreResultat) colResultat.insertBefore(cadre, titreResultat); }
+        else if (cadre.parentNode !== colResultat || cadre.previousElementSibling !== zoneDecision) zoneDecision.after(cadre);
       };
       const retenir = () => { if (coche.checked) App.memoire.ecrire(cleMemo, { visible }); else App.memoire.oublier(cleMemo); };
       bascule.addEventListener("click", () => { visible = !visible; appliquer(); retenir(); if (visible) redimensionner(); });

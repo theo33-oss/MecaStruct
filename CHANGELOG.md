@@ -12,6 +12,7 @@ l'installateur Windows de chaque version est dans les [Releases](https://github.
 
 ## Non publié (site)
 
+- Site, pages à schéma (Poutres, Treillis, Sections, Filetage, Roulements, Engrenages, Freins, Moteur), grand écran : le verdict et les valeurs clés viennent avant le schéma dans la colonne de résultat et se lisent sans défiler (verdict à y = 890 à 1 070 px avant, 370 à 500 px après, à 1440 × 900) ; le schéma reste juste dessous, rien n'est retiré ; sous 1100 px, rien ne change.
 - Site, pages de machines : une étude d'un autre calcul est refusée avec le titre de ce calcul (« Engrènement ») au lieu de son identifiant interne (« eng »).
 - Site : la saisie gardée dans le navigateur repasse par la validation des champs, comme une étude ouverte : une valeur d'un autre genre (texte à la place d'un nombre) est écartée, une valeur hors bornes (s < 1 d'une version précédente) est marquée en rouge et le calcul attend sa correction ; plus d'erreur Python brute (« could not convert string to float »).
 - Site, « Mes études » : une écriture refusée par le navigateur (stockage plein ou désactivé) n'est plus annoncée comme un succès (favori, copie, suppression, historique, import) ; un message dit que rien n'a été enregistré et propose l'export JSON.
