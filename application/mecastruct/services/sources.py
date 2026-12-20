@@ -31,7 +31,8 @@ SOURCES: dict[str, str] = {
     "trn": "Source : cours « Engrenages droits, relations » (IUT de Bordeaux), p. 12 et 17 ; exemple du train à trois étages p. 24.",
     "epi": (
         "Source : cours R4.05 ICM S4 « Train épicycloïdal » (IUT de Bordeaux), p. 12 à 19. La règle du haricot "
-        "(Z1 + Z4)/n_sat entier ne vaut que pour le type I du cours (p. 14)."
+        "(Z1 + Z4)/n_sat entier ne vaut que pour le type I du cours (p. 14). Satellite double (Z21 ≠ Z22) : "
+        "(Z4·Z21 + Z1·Z22)/(n_sat·pgcd(Z21, Z22)) entier (UTS, Program 60-1162, satellites identiques)."
     ),
     "frn": "Source : cours R5.05 ICM S5 « Frein – Embrayage » (IUT de Bordeaux), p. 8 à 10.",
     "emb": "Source : cours R5.05 ICM S5 « Frein – Embrayage » (IUT de Bordeaux), p. 15 à 20.",

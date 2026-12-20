@@ -23,7 +23,7 @@ calculée, écart) sont sur la [page de vérification](https://theo33-oss.github
 | Paliers lisses | Valeurs du classeur Excel de l'auteur ; recalcul à la main : pression diamétrale, vitesse en rotation et en oscillation, pression sur la collerette | Courbe P-V, limites des matériaux, verdicts et puissance perdue non recalculés ; limites P-V par famille de matériau à confirmer chez le fabricant |
 | Clavette normalisée | Formules classiques | Tableau ISO 773 ressaisi à la main : à vérifier sur la norme |
 | Roulements | Formules et exemples du cours de l'IUT de Bordeaux ; recalcul à la main : durée de vie (billes, rouleaux, fiabilité), ensemble en série, charge purement axiale (Fr = 0 : P = Y·Fa) ; trois valeurs imprimées dans le cours. Table e, X, Y des billes à contact radial recoupée avec deux sources consultables : NHBB, « Load ratings and bearing life » (ANSI/ABMA 9, mêmes e, X = 0,56 et Y) et eFunda, « Rotary bearings, load and life » (Y = 1,26 à Fa/C0 = 0,2 et 1,49 à 0,1, comme l'interpolation) | Charge de base requise, règles de montage non recalculées ; pas de catalogue de fabricant ; pas de contrôle statique P0 ≤ C0/s0. Une butée se calcule en décochant la table, avec Y = 1 (P = Fa) |
-| Engrenages, Trains épicycloïdaux | Formules et exemples du cours ; recalcul à la main : effort tangentiel, couple de sortie d'un train simple, vitesses épicycloïdales (Willis) ; trois valeurs imprimées dans le cours | La contrainte en pied de dent suit un modèle de poutre simplifié du cours, sans facteur de Lewis ni ISO 6336 ; Fr, Fn, entraxe, module minimal non recalculés. Défaut connu : voir ci-dessous (montage d'un satellite double) |
+| Engrenages, Trains épicycloïdaux | Formules et exemples du cours ; recalcul à la main : effort tangentiel, couple de sortie d'un train simple, vitesses épicycloïdales (Willis) ; trois valeurs imprimées dans le cours | La contrainte en pied de dent suit un modèle de poutre simplifié du cours, sans facteur de Lewis ni ISO 6336 ; Fr, Fn, entraxe, module minimal non recalculés. Montage d'un satellite double : voir ci-dessous |
 | Freins et embrayages | Formules et exemples du cours ; recalcul à la main : couple d'un frein à disque (pression constante, usure constante), pression maximale, couple et puissance d'un embrayage ; une valeur imprimée dans le cours | Pression à pression constante, puissance spécifique, durée de synchronisation non recalculées ; un couple résistant saisi positif est traité comme résistant |
 | Dimensionnement moteur | Formules et exemples du cours ; recalcul à la main : couple équivalent thermique, inertie ramenée | Verdicts face au moteur choisi non recalculés |
 
@@ -35,9 +35,12 @@ calcul. Le code est dans `application/mecastruct/services/verifications*.py`.
 
 ## Défauts connus
 
-- **Train épicycloïdal à satellite double (Z21 ≠ Z22)** : la condition « satellites équirépartis » affichée est celle du
-  satellite simple et peut déclarer possible un montage qui ne l'est pas. Les vitesses ne sont pas concernées. La
-  condition d'entraxe suppose le même module sur les deux étages.
+- **Train épicycloïdal à satellite double (Z21 ≠ Z22), corrigé en décembre 2026** : la condition « satellites
+  équirépartis » était celle du satellite simple et pouvait déclarer possible un montage qui ne l'est pas. Elle est
+  maintenant (Z4·Z21 + Z1·Z22)/(n_sat·pgcd(Z21, Z22)) entier (numérateur d'UTS, « Program 60-1162 Compound Epicyclic
+  Gear Design » ; le pgcd redonne (Z1 + Z4)/n_sat pour un satellite simple). Exemple : Z1 = 20, Z21 = 30, Z22 = 20,
+  Z4 = 70, 3 satellites : 833,33 n'est pas entier, montage refusé. Hypothèse : satellites identiques, dentures des deux
+  étages calées de la même façon sur chaque satellite. La condition d'entraxe suppose le même module sur les deux étages.
 
 ## Choix qui changent les résultats
 

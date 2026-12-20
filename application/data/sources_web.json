@@ -546,12 +546,12 @@
      "url": "https://www.uts.com/resources/IGS/IGS60-1162.pdf",
      "acces": "libre",
      "passage": "Satellites étagés identiques équirépartis : [(Z couronne·Z satellite côté planétaire) + (Z planétaire·Z satellite côté couronne)]/n_p entier ; sinon espacer les satellites de multiples de l'angle 360°/[…].",
-     "confirme": "Pour Z21 = Z22 la condition contient celle de l'application.",
-     "ecart": "Satellite double (Z21 ≠ Z22) : la condition est (Z4·Z21 + Z1·Z22)/n_sat entier, pas (Z1 + Z4)/n_sat. Recoupement : Z1 = 20, Z21 = 30, Z22 = 20, Z4 = 70, 3 satellites : l'application dit « montable » ((20 + 70)/3 = 30) alors que (70·30 + 20·20)/3 = 833,33 n'est pas entier. L'application peut valider un montage impossible (déjà signalé dans sources.py : règle valable pour le type I seulement)."
+     "confirme": "Satellite double (Z21 ≠ Z22) : MecaStruct applique (Z4·Z21 + Z1·Z22)/(n_sat·pgcd(Z21, Z22)) entier, même numérateur que UTS. Exemple Z1 = 20, Z21 = 30, Z22 = 20, Z4 = 70, 3 satellites : (70·30 + 20·20)/3 = 833,33 n'est pas entier, MecaStruct dit « non montable ».",
+     "ecart": "Le pgcd(Z21, Z22) au dénominateur n'est pas dans UTS : il vient des positions où le satellite double se retrouve identique à lui-même ; il rend la condition un peu plus stricte quand Z21 et Z22 ont un diviseur commun, et redonne (Z1 + Z4)/n_sat pour un satellite simple. Pour pgcd = 1, les deux conditions sont identiques."
     }
    ],
    "niveau": "recoupe_2_sources",
-   "remarque": "Willis et montage du satellite simple recoupés par 2 sources. Désaccord avéré pour le satellite double : à corriger ou à refuser dans l'application (remonté au coordinateur). La condition UTS suppose les dentures des deux étages en phase ; à vérifier sur un ouvrage (Henriot) avant de coder."
+   "remarque": "Willis et montage du satellite simple recoupés par 2 sources. Satellite double : condition corrigée d'après UTS (satellites identiques, dentures des deux étages calées de la même façon sur chaque satellite)."
   },
   "fil": {
    "sources": [

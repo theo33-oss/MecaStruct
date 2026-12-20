@@ -165,6 +165,22 @@ def test_montage_du_train_du_cours():
     assert not planetary.assemblyChecks(15, 9, 9, 34, 3)[0][2]
 
 
+def test_montage_satellite_double():
+    """UTS 60-1162 : (Z4·Z21 + Z1·Z22)/n_sat entier ; ici 2500/3 = 833,33 : non montable, alors que (Z1 + Z4)/3 = 30."""
+    (_, ecart, entraxes), (nom, q, equireparti) = planetary.assemblyChecks(20, 30, 20, 70, 3)
+    assert ecart == 0 and entraxes
+    assert not equireparti
+    assert "Z4·Z21 + Z1·Z22" in nom
+    assert q == pytest.approx(2500 / 30)  # 2500 / (3 · pgcd(30, 20))
+    assert (70 * 30 + 20 * 20) / 3 == pytest.approx(833.333, abs=1e-3)
+    # pgcd = 1 : condition d'UTS telle quelle ; 4 satellites : (70·31 + 19·20)/4 = 637,5 → non ; 2 satellites → 1275
+    assert not planetary.assemblyChecks(19, 31, 20, 70, 4)[1][2]
+    assert planetary.assemblyChecks(19, 31, 20, 70, 2)[1][2]
+    # satellite simple : on retrouve la règle du haricot, même libellé et même valeur
+    nom, q, ok = planetary.assemblyChecks(15, 9, 9, 33, 3)[1]
+    assert nom.startswith("Règle du haricot") and q == 16 and ok
+
+
 # ------------------------------------------------------------------------------------ freins et embrayages
 
 

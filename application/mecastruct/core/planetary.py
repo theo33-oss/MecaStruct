@@ -4,8 +4,11 @@ Cours « Trains épicycloïdaux » (IUT de Bordeaux, ICM S4). Raison basique rb,
 rb = (ω_couronne − ω_PS) / (ω_planétaire − ω_PS) = (−1)^p · Z1·Z22 / (Z21·Z4), avec Z1 le planétaire, Z21 le satellite
 engrenant le planétaire, Z22 le satellite engrenant la couronne Z4, p le nombre d'engrènements extérieurs (1 ici).
 Quelle que soit la configuration : ω_couronne − ω_PS = rb·(ω_planétaire − ω_PS).
-Conditions de montage : Z4 = Z1 + Z21 + Z22 (entraxes) et (Z1 + Z4)/n_sat entier (« règle du haricot »).
+Conditions de montage : Z4 = Z1 + Z21 + Z22 (entraxes) et (Z1 + Z4)/n_sat entier (« règle du haricot ») pour un
+satellite simple ; pour un satellite double (Z21 ≠ Z22), (Z4·Z21 + Z1·Z22)/(n_sat·pgcd(Z21, Z22)) entier.
 """
+
+import math
 
 from mecastruct.core.errors import MecaStructError
 
@@ -43,13 +46,29 @@ def speeds(rb: float, bloque: str, entree: str, valeur: float) -> dict[str, floa
     return vitesses
 
 
+def equalSpacing(Z1: int, Z21: int, Z22: int, Z4: int, nSat: int) -> float:
+    """Quotient qui doit être entier pour monter n_sat satellites identiques équirépartis.
+
+    (Z4·Z21 + Z1·Z22) / (n_sat·pgcd(Z21, Z22)) : pour un satellite double, le numérateur est celui de UTS (Program
+    60-1162, « Compound Epicyclic Gear Design ») ; le pgcd vient des positions où le satellite double se retrouve
+    identique à lui-même (tous les 360°/pgcd(Z21, Z22)). Satellite simple (Z21 = Z22) : on retrouve exactement
+    (Z1 + Z4)/n_sat, la règle du haricot du cours.
+    """
+    if Z21 == Z22:
+        return (Z1 + Z4) / nSat
+    return (Z4 * Z21 + Z1 * Z22) / (nSat * math.gcd(Z21, Z22))
+
+
 def assemblyChecks(Z1: int, Z21: int, Z22: int, Z4: int, nSat: int) -> list[tuple[str, float, bool]]:
-    """Conditions de montage : (nom, valeur, ok). Entraxes Z4 − (Z1 + Z21 + Z22) = 0 ; (Z1 + Z4)/nSat entier."""
+    """Conditions de montage : (nom, valeur, ok). Entraxes Z4 − (Z1 + Z21 + Z22) = 0 ; satellites équirépartis
+    (`equalSpacing` entier : (Z1 + Z4)/nSat pour un satellite simple, (Z4·Z21 + Z1·Z22)/(nSat·pgcd) pour un double)."""
     if nSat < 1:
         raise MecaStructError(_ID, "Il faut au moins un satellite.")
     ecart = Z4 - (Z1 + Z21 + Z22)
-    haricot = (Z1 + Z4) / nSat
+    q = equalSpacing(Z1, Z21, Z22, Z4, nSat)
+    nom = ("Règle du haricot : (Z1 + Z4) / n_sat" if Z21 == Z22
+           else "Satellites équirépartis : (Z4·Z21 + Z1·Z22) / (n_sat·pgcd(Z21, Z22))")  # fmt: skip
     return [
         ("Entraxes : Z4 − (Z1 + Z21 + Z22)", ecart, ecart == 0),
-        ("Règle du haricot : (Z1 + Z4) / n_sat", haricot, abs(haricot - round(haricot)) < 1e-9),
+        (nom, q, abs(q - round(q)) < 1e-9),
     ]

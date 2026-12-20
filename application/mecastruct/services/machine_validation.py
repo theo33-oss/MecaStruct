@@ -322,7 +322,14 @@ def _planetary(s: dict, res: dict, dm) -> tuple[list[dict], list[tuple]]:
         _hc("Rapport de réduction", rf"r = \omega_{{sortie}}/\omega_{{entrée}} = {ws:.6g}/{Ne:g}", ws / Ne, R["r"]),
     ]
     residu = (v["couronne"] - v["porte-satellites"]) - R["rb"] * (v["planétaire"] - v["porte-satellites"])
-    haricot = (Z1 + Z4) / nSat
+    if Z21 == Z22:  # satellite simple : règle du haricot du cours
+        haricot = (Z1 + Z4) / nSat
+        regle, detail = "Règle du haricot : (Z1 + Z4)/n_sat entier", f"({Z1} + {Z4})/{nSat} = {haricot:.4g}"
+    else:  # satellite double : (Z4·Z21 + Z1·Z22)/(n_sat·pgcd(Z21, Z22)) entier (UTS 60-1162, satellites identiques)
+        g = math.gcd(Z21, Z22)
+        haricot = (Z4 * Z21 + Z1 * Z22) / (nSat * g)
+        regle = "Satellites équirépartis : (Z4·Z21 + Z1·Z22)/(n_sat·pgcd(Z21, Z22)) entier"
+        detail = f"({Z4}·{Z21} + {Z1}·{Z22})/({nSat}·{g}) = {haricot:.6g}"
     chk = [
         _chk(
             "Relation de Willis vérifiée par les vitesses du solveur",
@@ -330,11 +337,7 @@ def _planetary(s: dict, res: dict, dm) -> tuple[list[dict], list[tuple]]:
             abs(residu) <= 1e-9 * max(1.0, abs(Ne)),
         ),  # fmt: skip
         _chk("Entraxes : Z4 = Z1 + Z21 + Z22", f"Z4 = {Z4}, Z1 + Z21 + Z22 = {Z1 + Z21 + Z22}", Z4 == Z1 + Z21 + Z22),
-        _chk(
-            "Règle du haricot : (Z1 + Z4)/n_sat entier",
-            f"({Z1} + {Z4})/{nSat} = {haricot:.4g}",
-            abs(haricot - round(haricot)) < 1e-9,
-        ),  # fmt: skip
+        _chk(regle, detail, abs(haricot - round(haricot)) < 1e-9),
     ]
     return rows, chk
 
@@ -591,7 +594,8 @@ TYPES = {
             "Train plan à un étage : planétaire, satellites et couronne à denture intérieure (un engrènement "
             "extérieur, d'où le signe de rb).",
             "Même module pour toutes les dentures, sans déport (condition des entraxes).",
-            "Satellites identiques et également répartis (règle du haricot).",
+            "Satellites identiques et également répartis (règle du haricot ; satellite double : "
+            "(Z4·Z21 + Z1·Z22)/(n_sat·pgcd(Z21, Z22)) entier).",
             "Vitesses en régime permanent ; rendement non pris en compte.",
         ],
     },

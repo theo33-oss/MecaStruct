@@ -43,7 +43,8 @@ class PageEpicycloidaux(PageMachine):
     def notes(self, z: Zone) -> None:
         z.legende(
             "L'élément restant est la sortie. Montage : entraxes Z4 = Z1 + Z21 + Z22 et règle du haricot, (Z1 + Z4)/n_sat "
-            "entier. Les trois éléments doivent être distincts pour le bloqué et l'entrée."
+            "entier (satellite double : (Z4·Z21 + Z1·Z22)/(n_sat·pgcd(Z21, Z22)) entier). Les trois éléments doivent "
+            "être distincts pour le bloqué et l'entrée."
         )
 
     def apercu(self, z: Zone, s: dict) -> None:
