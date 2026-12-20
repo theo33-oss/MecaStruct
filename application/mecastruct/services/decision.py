@@ -173,9 +173,20 @@ def _avert_frettage(s: dict, crit=None) -> str | None:
             "la pièce reste sous Re, sans la marge demandée.")  # fmt: skip
 
 
+COLLERETTE = ("Collerette : aire prise à π/4·(Dfl² − d²), paroi et arrondi du coussinet compris ; Schaeffler prend "
+              "π/4·(Dfl² − (Do + 2R)²), Do diamètre extérieur du coussinet, R son arrondi. Pa est donc sous-estimée : "
+              "gardez de la marge.")
+
+
+def _avert_palier(s: dict, _crit=None) -> str | None:
+    """Collerette chargée : l'aire d'appui retenue est trop grande (paroi et arrondi non retirés), Pa est optimiste."""
+    Dfl, Fa = _nombre_ou_none(s.get("Dfl")), _nombre_ou_none(s.get("Fa"))
+    return COLLERETTE if Dfl and Dfl > 0 and Fa and Fa > 0 else None
+
+
 # Une ligne par réserve connue : fonction (saisie du calcul, critères) → texte, ou None s'il n'y a rien à dire.
 AVERTISSEMENTS = {"eng": _avert_engrenage, "beam": _avert_poutre, "rlt": _avert_roulement, "fla": _avert_flambage,
-                  "fre": _avert_frettage}  # fmt: skip
+                  "fre": _avert_frettage, "pal": _avert_palier}  # fmt: skip
 
 
 def avertissement(cle: str, saisie: dict | None, criteres: list[dict] | None = None) -> str | None:

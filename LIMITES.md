@@ -66,6 +66,14 @@ calcul. Le code est dans `application/mecastruct/services/verifications*.py`.
   l'ULiège (D. Trif, « Solutions TP4 – Frettage », 2012) : Tresca donne 0 à 15 % de plus selon k. Le coefficient s
   saisi porte sur l'effort transmis (adhérence) ; l'arbre et le moyeu sont jugés sur Re/σ ≥ 1, et le bloc Décision
   prévient quand Re/σ est sous s.
+- **Freins** : la pression maximale et la puissance spécifique supposent une garniture en couronne complète (2π).
+  Un étrier à plaquettes en secteur d'angle θ a une pression 2π/θ fois plus grande (exemple de frein à disque du
+  cours ME 360 de Penn State, d'après Norton, chapitre 17). Les couples ne changent pas.
+- **Paliers lisses, collerette** : la pression Pa = Fa/(π/4·(Dfl² − d²)) prend l'aire jusqu'à l'alésage d ; Schaeffler
+  (« Load carrying capacity and life ») retire la paroi et l'arrondi du coussinet, π/4·(Dfl² − (Do + 2R)²). L'aire de
+  l'application est donc trop grande et Pa sous-estimée (côté non sûr). Non corrigé : Do et R ne sont pas saisis, et la
+  formule est celle du classeur de l'auteur ; le bloc Décision le signale dès que la collerette est chargée. En radial,
+  P = Fr/(d·L) : saisir pour L la longueur cylindrique utile (sans collerette ni chanfreins).
 - **Poutres : verdict principal sur des charges non pondérées** : le calcul principal additionne tous les cas (G, Q, W,
   S) avec le coefficient 1. Exemple isostatique de la page : M = 67,22 kN·m, « la poutre résiste » (taux 77 %), alors
   que l'enveloppe des combinaisons ELU (1,35 G + 1,5 Q) donne 94,45 kN·m et « NON vérifié » (169,6 MPa pour

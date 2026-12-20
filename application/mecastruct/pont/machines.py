@@ -99,7 +99,8 @@ def _formulaires() -> dict:
                        nb("Dfl", "Diamètre de collerette (0 = sans)", "mm", 0.0)),
             ],
             "note": "Limites P, V et courbe P-V : ordres de grandeur par famille de matériau, à confirmer sur la documentation "
-                    "du fabricant du coussinet.",
+                    "du fabricant du coussinet. Collerette : aire π/4·(Dfl² − d²), sans retirer la paroi ni l'arrondi du coussinet "
+                    "(Schaeffler : π/4·(Dfl² − (Do + 2R)²)) : la pression Pa est sous-estimée, gardez de la marge.",
         },
         "rlt": {
             "dossierMachine": True, "titre": "Durée de vie", "defaut": mc.defaultBearingInput(), "apercu": True,
@@ -181,7 +182,9 @@ def _formulaires() -> dict:
                        nb("N", "Fréquence de rotation au freinage", "tr/min", 0.0)),
             ],
             "note": "Couple Cf = n·f·F·(2/3)(Re³ − Ri³)/(Re² − Ri²) en pression constante, ou n·f·F·(Re + Ri)/2 en usure "
-                    "constante. La puissance spécifique moyenne est à comparer à la limite du fabricant de la garniture.",
+                    "constante. La puissance spécifique moyenne est à comparer à la limite du fabricant de la garniture. "
+                    "Pression maximale et puissance spécifique supposent une garniture en couronne complète (2π) : avec "
+                    "des plaquettes en secteur d'angle θ, la pression réelle est 2π/θ fois plus grande.",
         },
         "emb": {
             "dossierMachine": True, "titre": "Embrayage", "defaut": mc.defaultClutchInput(), "apercu": True,

@@ -257,6 +257,12 @@ def test_poutre_charges_non_ponderees_indicatif():
     assert a.startswith("La longueur L") and a.endswith("(enveloppe).")
 
 
+def test_avertissement_collerette_du_palier():
+    assert "Pa est donc sous-estimée" in avertissement("pal", {"Dfl": 30.0, "Fa": 100.0})
+    assert avertissement("pal", {"Dfl": 0.0, "Fa": 100.0}) is None
+    assert avertissement("pal", {"Dfl": 30.0, "Fa": 0.0}) is None
+
+
 def test_avertissement_roulement_charge_purement_axiale():
     assert "P = Y·Fa" in avertissement("rlt", {"Fr": 0.0, "Fa": 4000.0})
     assert avertissement("rlt", {"Fr": 10000.0, "Fa": 4000.0}) is None

@@ -68,7 +68,11 @@
   const AUCUNE_CHARGE = "Aucune charge saisie : pas de verdict (les valeurs restent calculées)."; // engrenage, frettage
   const nf3 = (x) => App.exposants(String(Number(x.toPrecision(3))).replace(".", ",")); // comme decision.nf (3 chiffres)
   const COEF_FLAMBAGE = { "encastre-libre": 2, "articule-articule": 1, "encastre-articule": 1 / Math.SQRT2, "encastre-encastre": 0.5 };
+  const COLLERETTE = "Collerette : aire prise à π/4·(Dfl² − d²), paroi et arrondi du coussinet compris ; Schaeffler prend "
+    + "π/4·(Dfl² − (Do + 2R)²), Do diamètre extérieur du coussinet, R son arrondi. Pa est donc sous-estimée : "
+    + "gardez de la marge.";
   const AVERTISSEMENTS = {
+    pal: (s) => (nombreOuNull(s.Dfl) > 0 && nombreOuNull(s.Fa) > 0 ? COLLERETTE : null), // aire d'appui trop grande : Pa optimiste
     fre: (s, crit) => { // s porte sur l'effort (adhérence) : arbre et moyeu jugés sur Re/σ ≥ 1 ; dit quand Re/σ < s saisi
       if (nombreOuNull(s.C) === 0 && !s.Fa) return AUCUNE_CHARGE;
       const S = nombreOuNull(s.s);
