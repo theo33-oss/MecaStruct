@@ -5,15 +5,7 @@
 
 (() => {
   const { el } = App;
-  let formulaires = null;
-
-  function lireFormulaires(neuf = false) {
-    if (!formulaires || neuf) {
-      const r = App.calculer("formulaires");
-      if (r.ok) formulaires = r.sortie;
-    }
-    return formulaires;
-  }
+  let compteurCles = 0; // clé de file propre à chaque bloc (calcul, schéma, dessin) : une demande plus récente remplace l'ancienne
 
   // Nombre affiché sans bruit de calcul : 2848,0000000000005 → 2848.
   const affiche = (v) => (typeof v === "number" && Number.isFinite(v) ? App.fr(Number(v.toPrecision(10))) : App.fr(v ?? ""));
@@ -166,9 +158,10 @@
     if (c.type === "liste") {
       let options = c.options;
       if (c.options_de) { // liste qui dépend d'un autre champ (profilés de la famille choisie)
-        const r = App.calculer(c.options_de.calcul, { [c.options_de.cle]: saisie[c.options_de.depuis] });
-        options = r.ok ? r.sortie : [];
-        if (options.length && !options.includes(valeur)) saisie[c.id] = options[0];
+        // liste pas encore connue : la valeur actuelle seule, les champs sont redessinés à son arrivée
+        const l = App.options(c.options_de.calcul, c.options_de.cle, saisie[c.options_de.depuis], () => outils.redessiner());
+        options = l || (valeur !== undefined && valeur !== null && valeur !== "" ? [valeur] : []);
+        if (l && l.length && !l.includes(valeur)) saisie[c.id] = l[0];
       }
       const option = (o, i) => el("option", { value: String(o), texte: c.etiquettes ? c.etiquettes[i] : String(o) });
       let contenu = options.map(option);
@@ -196,8 +189,8 @@
     }
     if (c.type === "matrice") return matrice(c, saisie, changer);
     if (c.type === "bouton") {
-      return el("div", { class: "action" }, el("button", { type: "button", class: "secondaire", "data-id": repere(c), texte: c.libelle, aide: c.aide || undefined, onclick: () => {
-        const r = App.calculer(c.calcul, saisie);
+      return el("div", { class: "action" }, el("button", { type: "button", class: "secondaire", "data-id": repere(c), texte: c.libelle, aide: c.aide || undefined, onclick: async () => {
+        const r = await App.calculer(c.calcul, saisie);
         if (r.ok) outils.fusionner(r.sortie, `${c.libelle} : fait.`);
         else outils.signaler("erreur", r.erreur);
       } }));
@@ -218,9 +211,12 @@
     if (c.type === "tableau") return tableauEditable(c, saisie, changer);
     if (c.type === "figure") {
       const zone = el("div", { class: "figure-saisie" });
-      let attente = null;
-      const dessiner = () => {
-        const r = App.calculer(c.calcul, saisie);
+      let attente = null, numero = 0;
+      const cle = "dessin" + ++compteurCles;
+      const dessiner = async () => {
+        const n = ++numero;
+        const r = await App.calculer(c.calcul, saisie, { cle });
+        if (n !== numero || r.perime) return; // une saisie plus récente est déjà demandée
         if (!r.ok) zone.replaceChildren(App.message("info", "Dessin indisponible : " + r.erreur));
         else if (r.sortie && r.sortie.vide) zone.replaceChildren(el("p", { class: "legende", texte: r.sortie.vide }));
         else zone.replaceChildren(App.figure(r.sortie, "figure figure-petite"));
@@ -302,9 +298,10 @@
     const select = el("select", { "data-id": repere(c) + "|liste" });
     const remplir = () => {
       const o = c.options_de;
-      const r = o ? App.calculer(o.calcul, { [o.cle]: saisie[o.depuis] }) : { ok: true, sortie: c.options || [] };
+      // liste pas encore connue : remplie (et le profilé courant montré) à son arrivée
+      const l = o ? App.options(o.calcul, o.cle, saisie[o.depuis], () => { if (select.isConnected) { remplir(); courant(); } }) : c.options || [];
       // premier choix vide : la liste ne laisse pas croire que le premier profilé est celui de la saisie
-      select.replaceChildren(el("option", { value: "", texte: "— choisir —" }), ...(r.ok ? r.sortie : []).map((x) => el("option", { value: x, texte: x })));
+      select.replaceChildren(el("option", { value: "", texte: "— choisir —" }), ...(l || []).map((x) => el("option", { value: x, texte: x })));
     };
     // la liste montre le profilé réellement utilisé par la section (exemple chargé, profilé appliqué), pas « — choisir — »
     const courant = () => {
@@ -316,9 +313,9 @@
     remplir();
     courant();
     outils.surChangement((id) => { if (c.options_de && id === c.options_de.depuis) { remplir(); courant(); } });
-    const bouton = el("button", { type: "button", class: "secondaire", "data-id": repere(c), texte: c.bouton, onclick: () => {
+    const bouton = el("button", { type: "button", class: "secondaire", "data-id": repere(c), texte: c.bouton, onclick: async () => {
       if (!select.value) return outils.signaler("avertissement", `${c.libelle} : choisissez d'abord une ligne dans la liste.`);
-      const r = App.calculer(c.calcul, { ...saisie, choix: select.value });
+      const r = await App.calculer(c.calcul, { ...saisie, choix: select.value });
       if (r.ok) outils.fusionner(r.sortie, `${c.libelle} : ${select.value} appliqué.`);
       else outils.signaler("erreur", r.erreur);
     } });
@@ -552,6 +549,8 @@
     };
     let minuterie = null;
     let minuterieCalcul = null; // calcul différé des pages à bouton : un clic de plus remplace le précédent
+    let numeroCalcul = 0; // seul le dernier calcul demandé s'affiche
+    const cleBloc = "calcul" + ++compteurCles;
     let offreAnnuler = false; // un message « Annuler » est affiché
     let comparaison = null; // « Comparer des études » (js/comparer.js)
     const enregistrer = () => App.memoire.ecrire("saisie." + ident, saisie);
@@ -589,15 +588,18 @@
         saisie[id] = v;
         enregistrer();
         const suite = (f.suites || {})[id];
-        if (suite) {
-          const r = App.calculer(suite.calcul, { nom: v, champs: suite.champs, saisie });
-          if (r.ok) {
-            for (const [k, x] of Object.entries(r.sortie)) if (x !== null) { saisie[k] = x; oublierInvalide(k); }
+        if (suite) { // matériau choisi : E, Re… arrivent du calcul, puis le résultat est relancé avec eux
+          App.calculer(suite.calcul, { nom: v, champs: suite.champs, saisie }).then((r) => {
+            if (!r.ok || !formulaire.isConnected) return;
+            const changes = [];
+            for (const [k, x] of Object.entries(r.sortie)) if (x !== null) { saisie[k] = x; oublierInvalide(k); changes.push(k); }
             enregistrer();
             if (!auto && suite.champs.length) matPerime = { id, nom: v, champs: suite.champs };
             if (!suite.discret) dessinerChamps();
-            else afficherPerime();
-          }
+            else { afficherPerime(); for (const k of changes) abonnes.forEach((a) => a(k)); }
+            clearTimeout(minuterie);
+            minuterie = setTimeout(() => (auto ? relancer() : apercu()), invalides.size ? 700 : auto ? 250 : 400);
+          });
         }
         abonnes.forEach((a) => a(id));
         marquerExtras();
@@ -612,13 +614,24 @@
     const extrasEnCours = new Map(); // calcul différé d'un complément → fonction qui l'annule
     const outils = {
       rafraichir: () => { dessinerChamps(); if (derniere) afficherResultat(derniere); },
+      // une liste attendue est arrivée : champs redessinés ; si la saisie a changé (choix devenu indisponible), le calcul suit
+      redessiner: () => {
+        if (!formulaire.isConnected) return;
+        const avant = JSON.stringify(saisie);
+        dessinerChamps();
+        if (JSON.stringify(saisie) === avant) return;
+        enregistrer();
+        clearTimeout(minuterie);
+        minuterie = setTimeout(() => (auto ? relancer() : apercu()), auto ? 250 : 400);
+      },
       // Les saisies des pages sources partent au calcul ; ce qu'il rend est écrit dans la saisie de chaque page cible
       // (fusion champ par champ : un champ absent du résultat garde sa valeur). « self » désigne cette page.
-      transfert: (c) => {
+      transfert: async (c) => {
         if (invalides.size) return signaler("avertissement", blocage("Corrigez d'abord les champs signalés en rouge :"));
         const demande = { ...(c.params || {}) };
         for (const [cle, page] of Object.entries(c.entrees || {})) demande[cle] = page === "self" ? saisie : App.lireSaisie(page);
-        const r = App.calculer(c.calcul, demande);
+        const r = await App.calculer(c.calcul, demande);
+        if (!formulaire.isConnected) return;
         if (!r.ok) return signaler("erreur", r.erreur);
         let ici = null;
         for (const [cle, page] of Object.entries(c.sorties || {})) {
@@ -637,16 +650,19 @@
         extras[c.calcul]?.bloc.remove();
         extrasEnCours.get(c.calcul)?.(); // clics répétés : un seul calcul, un seul « Calcul en cours… »
         zoneExtras.prepend(bloc);
-        const attente = setTimeout(() => {
+        let annule = false;
+        const attente = setTimeout(async () => {
+          const empreinte = JSON.stringify(saisie);
+          const r = await App.calculer(c.calcul, saisie);
+          if (annule) return; // clic répété pendant le calcul : seul le dernier s'affiche
           extrasEnCours.delete(c.calcul);
-          const r = App.calculer(c.calcul, saisie);
           bloc.replaceChildren(titreExtra());
           if (!r.ok) return bloc.append(App.message("erreur", r.erreur));
           bloc.append(...construireResultat(r.sortie, c.calcul, "", true, true));
           annoncer(`${c.titre || c.libelle} : ${phraseAnnonce(r.sortie)}`, true);
-          extras[c.calcul] = { empreinte: JSON.stringify(saisie), bloc };
+          extras[c.calcul] = { empreinte, bloc };
         }, 30);
-        extrasEnCours.set(c.calcul, () => { clearTimeout(attente); bloc.remove(); });
+        extrasEnCours.set(c.calcul, () => { annule = true; clearTimeout(attente); bloc.remove(); });
       },
       surChangement: (a) => abonnes.push(a),
       brut: (id) => brutInvalide.get(id),
@@ -743,7 +759,7 @@
         const choix = el("select", { "aria-label": "Exemple", "data-id": "|exemple" }, noms.map((n) => el("option", { value: n, texte: n === VIDE ? "Cas personnalisé (tableaux vides)" : NOMS_EXEMPLES[n] || n })));
         const garde = App.memoire.lire("exemple." + ident, f.exemples[0]); // l'exemple chargé reste affiché dans la liste
         if (noms.includes(garde)) choix.value = garde;
-        haut.append(choix, el("button", { type: "button", class: "secondaire", "data-id": "|exemple-charger", texte: "Charger l'exemple", aide: "Remplace la saisie par l'exemple choisi, ou vide les tableaux pour partir de zéro.", onclick: () => {
+        haut.append(choix, el("button", { type: "button", class: "secondaire", "data-id": "|exemple-charger", texte: "Charger l'exemple", aide: "Remplace la saisie par l'exemple choisi, ou vide les tableaux pour partir de zéro.", onclick: async () => {
           const retablir = memoriser(); // le bouton « Annuler » du message remet la saisie d'avant
           App.memoire.ecrire("exemple." + ident, choix.value);
           viderInvalides();
@@ -754,7 +770,8 @@
             apercu();
             return signaler("info", "Cas personnalisé : les tableaux sont vides. Ajoutez vos lignes, puis cliquez sur Calculer.", retablir);
           }
-          const r = App.calculer(ident + ".exemple", { nom: choix.value });
+          const r = await App.calculer(ident + ".exemple", { nom: choix.value });
+          if (!formulaire.isConnected) return;
           if (!r.ok) return signaler("erreur", r.erreur);
           saisie = { ...copie(f.defaut), ...r.sortie };
           enregistrer();
@@ -772,8 +789,9 @@
       }
       if (f.norme) {
         haut.append(el("button", { type: "button", class: "secondaire", "data-id": "|norme", texte: "Valeurs conseillées par la norme", aide: "Qualités, lissage et jeu de montage conseillés pour ce diamètre.",
-          onclick: () => {
-            const r = App.calculer(ident + ".norme", saisie);
+          onclick: async () => {
+            const r = await App.calculer(ident + ".norme", saisie);
+            if (!formulaire.isConnected) return;
             if (r.ok && r.sortie) { Object.assign(saisie, r.sortie); Object.keys(r.sortie).forEach(oublierInvalide); enregistrer(); dessinerChamps(); relancer(); }
             else signaler("avertissement", "Diamètre hors table : saisissez les valeurs.");
           } }));
@@ -813,8 +831,9 @@
     // ---------- fichiers : enregistrer, ouvrir, lien de partage, Excel ----------
     const structure = !!f.dossier; // pages au format de fichier du bureau
     const fichier = () => App.calculer(structure ? ident + ".enregistrer" : "machine.enregistrer", structure ? saisie : { ident, saisie });
-    function appliquer(texte, origine) {
-      const r = App.calculer(structure ? ident + ".ouvrir" : "machine.ouvrir", structure ? { texte } : { ident, texte });
+    async function appliquer(texte, origine) {
+      const r = await App.calculer(structure ? ident + ".ouvrir" : "machine.ouvrir", structure ? { texte } : { ident, texte });
+      if (!formulaire.isConnected) return;
       if (!r.ok) return signaler("erreur", `${origine} : ${r.erreur}`);
       saisie = { ...copie(f.defaut), ...r.sortie };
       viderInvalides();
@@ -842,9 +861,10 @@
       const boutons = [
         el("button", { type: "button", class: "secondaire petit", texte: "Enregistrer l'étude", aide: structure
           ? "Télécharge l'étude (.json). Le fichier est celui de l'application de bureau : il s'ouvre dans les deux versions."
-          : "Télécharge l'étude (.json), à rouvrir plus tard sur cette page.", onclick: (e) => {
-          const r = fichier();
-          if (r.ok) { App.telecharger(r.sortie.nom, r.sortie.texte); App.retour(e.currentTarget, true, "Étude enregistrée"); }
+          : "Télécharge l'étude (.json), à rouvrir plus tard sur cette page.", onclick: async (e) => {
+          const bouton = e.currentTarget; // perdu après un await
+          const r = await fichier();
+          if (r.ok) { App.telecharger(r.sortie.nom, r.sortie.texte); App.retour(bouton, true, "Étude enregistrée"); }
           else signaler("erreur", r.erreur);
         } }),
         el("button", { type: "button", class: "secondaire petit", texte: "Ouvrir une étude", onclick: () => entree.click() }),
@@ -852,7 +872,7 @@
           aide: "Lien qui contient l'étude : la personne qui l'ouvre retrouve vos données. Rien n'est envoyé sur Internet, tout est dans l'adresse.",
           onclick: async (e) => {
             const bouton = e.currentTarget; // perdu après un await
-            const r = fichier();
+            const r = await fichier();
             if (!r.ok) return signaler("erreur", r.erreur);
             const code = await App.compresser(r.sortie.texte);
             const lien = `${location.origin}${location.pathname}#/${App.pageCourante().id}?calcul=${ident}&etude=${code}`;
@@ -869,7 +889,7 @@
             bouton.textContent = "Préparation…";
             try {
               if (!await App.paquets(["openpyxl"])) return signaler("erreur", "L'export Excel n'a pas pu se charger.");
-              const r = App.calculer(ident + ".excel", saisie);
+              const r = await App.calculer(ident + ".excel", saisie);
               if (!r.ok) return signaler("erreur", r.erreur);
               const octets = Uint8Array.from(atob(r.sortie.base64), (c) => c.charCodeAt(0));
               App.telecharger(r.sortie.nom, octets, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -884,11 +904,12 @@
         point.addEventListener("change", () => App.memoire.ecrire("csvPoint", point.checked));
         boutons.push(el("button", { type: "button", class: "secondaire petit", texte: "Exporter les diagrammes (CSV)",
           aide: "Fichier CSV (séparateur « ; », unités dans l'en-tête) : abscisse x, N, Ty, Tz, Mt, Mfy, Mfz, rotation et flèche aux mêmes points que les graphiques. S'ouvre dans Excel et LibreOffice.",
-          onclick: (e) => {
-            const r = App.calculer(ident + ".csv", { ...saisie, _point: point.checked });
+          onclick: async (e) => {
+            const bouton = e.currentTarget; // perdu après un await
+            const r = await App.calculer(ident + ".csv", { ...saisie, _point: point.checked });
             if (!r.ok) return signaler("erreur", r.erreur);
             App.telecharger(r.sortie.nom, r.sortie.texte, "text/csv;charset=utf-8");
-            App.retour(e.currentTarget, true, "CSV téléchargé");
+            App.retour(bouton, true, "CSV téléchargé");
           } }),
           el("label", { class: "panneau-memo", for: "csv-point", aide: "Décoché : virgule décimale (Excel en français). Coché : point décimal." }, point, "Point décimal dans le CSV"));
       }
@@ -896,11 +917,14 @@
         avertAncien("Résultat précédent : le lien et le fichier reprennent la saisie actuelle, pas le résultat affiché."), entree);
     }
 
-    function apercu() {
+    let numeroApercu = 0;
+    async function apercu() {
       if (invalides.size) return signalerInvalides(); // le résultat affiché reste, grisé et signalé comme daté
       griser(false);
       if (f.apercu) {
-        const a = App.calculer(ident + ".apercu", saisie);
+        const n = ++numeroApercu;
+        const a = await App.calculer(ident + ".apercu", saisie, { cle: cleBloc + ".apercu" });
+        if (n !== numeroApercu || a.perime || !formulaire.isConnected) return; // un schéma plus récent est demandé
         zoneSchema.replaceChildren(a.ok && a.sortie && a.sortie.data ? App.figure(a.sortie, "figure schema-figure", false)
           : App.message("info", "Schéma indisponible pour cette saisie" + (a.erreur ? " : " + a.erreur : ".")));
       }
@@ -940,15 +964,21 @@
       griser(false);
       // même saisie que le résultat affiché : rien à recalculer (un clic sur « Calculer » ramène seulement le résultat à l'écran)
       if (calculee !== null && calculee === JSON.stringify(saisie) && aResultat()) {
+        numeroCalcul++; // un calcul encore en route (saisie d'entre-temps) ne remplacera pas ce résultat
+        clearTimeout(minuterieCalcul);
+        minuterieCalcul = null;
         zoneResultat.querySelector(":scope > .perime")?.remove();
         if (parClic) montrer();
         return;
       }
       if (f.apercu && auto) apercu();
-      const lancer = () => {
+      const lancer = async () => {
+        const n = ++numeroCalcul;
+        const empreinte = JSON.stringify(saisie);
+        const r = await App.calculer(ident, saisie, { cle: cleBloc });
+        if (n !== numeroCalcul || r.perime || !formulaire.isConnected) return; // saisie changée entre-temps : le calcul suivant répond
         minuterieCalcul = null;
-        const r = App.calculer(ident, saisie);
-        calculee = JSON.stringify(saisie);
+        calculee = empreinte;
         if (matPerime) { matPerime = null; afficherPerime(); }
         if (!r.ok) { zoneDecision.replaceChildren(); majResume(null); zoneResultat.replaceChildren(App.message("erreur", r.erreur)); if (parClic) montrer(); return; }
         afficherResultat(r.sortie);
@@ -1294,8 +1324,8 @@
       const boutons = (f.dossier || f.dossierMachine) ? boutonDossier() : [];
       if (f.exports) {
         const note = el("button", { type: "button", class: "secondaire", texte: "Bloc-notes (.txt)",
-          aide: "Données, modes de ruine, résultats et démarche dans un fichier texte lisible partout.", onclick: () => {
-            const r = App.calculer(ident + ".texte", { ...saisie, _securite: App.memoire.lire("securite", "coef") });
+          aide: "Données, modes de ruine, résultats et démarche dans un fichier texte lisible partout.", onclick: async () => {
+            const r = await App.calculer(ident + ".texte", { ...saisie, _securite: App.memoire.lire("securite", "coef") });
             if (r.ok) App.telecharger(r.sortie.nom, r.sortie.texte, "text/plain;charset=utf-8");
             else signaler("erreur", r.erreur);
           } });
@@ -1305,7 +1335,7 @@
           classeur.disabled = true;
           try {
             if (!await App.paquets(["openpyxl"])) return signaler("erreur", "L'export Excel n'a pas pu se charger.");
-            const r = App.calculer(ident + ".validation", saisie);
+            const r = await App.calculer(ident + ".validation", saisie);
             if (!r.ok) return signaler("erreur", r.erreur);
             const octets = Uint8Array.from(atob(r.sortie.base64), (c) => c.charCodeAt(0));
             App.telecharger(r.sortie.nom, octets, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
@@ -1329,7 +1359,7 @@
         const fin = () => { b.disabled = false; b.textContent = titre; };
         setTimeout(async () => {
           if (!await App.paquets(["jinja2", "scipy", "shapely"])) { fin(); fenetre?.close(); return signaler("erreur", "Le générateur de dossier n'a pas pu se charger."); }
-          const r = App.calculer(ident + ".dossier", saisie);
+          const r = await App.calculer(ident + ".dossier", saisie);
           fin();
           if (!r.ok) { fenetre?.close(); return signaler("erreur", r.erreur); }
           suite(r.sortie, fenetre);
@@ -1380,7 +1410,7 @@
       };
       bouton.addEventListener("click", async () => {
         if (!panneau.hidden) return fermer(true); // second clic : on referme et on réduit
-        const r = App.calculer(ident + ".ia", { ...saisie, _securite: App.memoire.lire("securite", "coef") });
+        const r = await App.calculer(ident + ".ia", { ...saisie, _securite: App.memoire.lire("securite", "coef") });
         if (!r.ok) return signaler("erreur", r.erreur);
         const ok = await App.copier(r.sortie.texte);
         App.confirmer(null, ok, "Étude copiée", "Copie impossible", "Étude copiée : collez-la dans l'IA (Ctrl+V).");
@@ -1514,9 +1544,9 @@
         return;
       }
       attente.remove();
-      lireFormulaires(true);
     }
-    const tous = lireFormulaires(true); // toujours à jour : un matériau ajouté dans la base doit apparaître ici
+    const tous = await App.lireFormulaires(); // toujours à jour : un matériau ajouté dans la base doit apparaître ici
+    if (perime()) return;
     const lien = App.lienEtude();
     if (lien && page.calculs.includes(lien.calcul)) App.memoire.ecrire("onglet.page." + page.id, lien.calcul); // ouvre l'onglet du lien
     if (!tous || page.calculs.some((id) => !tous[id])) {

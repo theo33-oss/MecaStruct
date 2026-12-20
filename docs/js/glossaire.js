@@ -38,7 +38,8 @@
     if (perime()) return;
     if (!prete) return attente.replaceWith(App.messageEchec("Les bibliothèques de cette page n'ont pas pu se charger. Vérifiez la connexion Internet, puis réessayez."));
     attente.remove();
-    const r = App.calculer("glossaire");
+    const r = await App.calculer("glossaire");
+    if (perime()) return;
     if (!r.ok) return contenu.append(App.message("erreur", r.erreur));
     const entrees = r.sortie.entrees;
 

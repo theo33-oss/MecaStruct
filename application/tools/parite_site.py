@@ -98,10 +98,11 @@ def calculs_navigateur() -> dict:
             page.wait_for_function("typeof App !== 'undefined' && App.pret", timeout=420_000)
             page.evaluate("async () => { for (const pg of App.PAGES.filter(x => x.pont)) await App.preparer(pg); }")
             res = page.evaluate(
-                """() => {
-                  const F = App.calculer('formulaires', {}).sortie, out = {};
+                """async () => {
+                  // App.calculer rend une promesse (une seule file vers le moteur de calcul)
+                  const F = (await App.calculer('formulaires', {})).sortie, out = {};
                   for (const [i, f] of Object.entries(F)) {
-                    const r = App.calculer(i, f.defaut), s = r.sortie || {};
+                    const r = await App.calculer(i, f.defaut), s = r.sortie || {};
                     out[i] = r.ok ? { ok_appel: true, status: s.status ?? null, tables: s.tables ?? null, criteres: s.criteres ?? null,
                                       valeurs: s.valeurs ?? null, ok: s.ok ?? null } : { ok_appel: false, erreur: r.erreur };
                   }

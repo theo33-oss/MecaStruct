@@ -701,21 +701,90 @@ const App = (() => {
 
   // ---------- appel du calcul ----------
 
-  // Appelle un calcul du pont : rend {ok, sortie} ou {ok: false, erreur}.
-  function calculer(ident, saisie = {}) {
-    if (!pont) return { ok: false, erreur: "Le calcul n'est pas encore chargé." };
+  // Une seule file : les demandes partent une à une, dans l'ordre d'arrivée ; envoyées avant que le calcul soit prêt, elles
+  // attendent (la saisie reste possible). calculer(ident, saisie, { cle }) rend la promesse de {ok, sortie} ou {ok: false, erreur},
+  // jamais rejetée. La saisie est lue à l'appel (copie JSON) : la modifier ensuite ne change pas la demande.
+  // cle : une demande de même clé encore dans la file (pas partie) est remplacée par la nouvelle et rend {ok: false, perime: true}.
+  let signalerPret;
+  const calculPret = new Promise((ok) => { signalerPret = ok; }); // vrai : prêt ; faux : chargement impossible
+  const file = [];
+  let fileOccupee = false;
+  const PERIME = { ok: false, perime: true, erreur: "Demande remplacée par une plus récente." };
+  function demander(d) {
+    return new Promise((ok) => {
+      if (d.cle) for (const x of file) if (x.cle === d.cle && !x.fini) { x.fini = true; x.ok(PERIME); }
+      file.push({ ...d, ok });
+      pomper();
+    });
+  }
+  async function pomper() {
+    if (fileOccupee) return;
+    fileOccupee = true;
     try {
-      return JSON.parse(pont.appeler(ident, JSON.stringify(saisie)));
+      while (file.length) {
+        const d = file.shift();
+        if (d.fini) continue;
+        d.fini = true;
+        d.ok(await executer(d));
+      }
+    } finally { fileOccupee = false; }
+  }
+  // Exécute une demande de la file : {ok, sortie} ou {ok: false, erreur} ; « charger » rend {ok}.
+  async function executer(d) {
+    if (!(await calculPret) || !pont) return { ok: false, erreur: arret || "Le calcul n'a pas pu se charger. Vérifiez la connexion Internet, puis rechargez la page." };
+    if (arret) return { ok: false, erreur: arret };
+    try {
+      if (d.type === "charger") { pont.charger(d.famille); return { ok: true }; }
+      return JSON.parse(pont.appeler(d.ident, d.texte));
     } catch (e) {
       if (/pyodide_fatal_error|fatal error/i.test(String(e && (e.message || e)))) return moteurArrete();
-      return { ok: false, erreur: "Erreur inattendue du calcul : " + e.message };
+      return { ok: false, erreur: "Erreur inattendue du calcul : " + (e && e.message ? e.message : e) };
     }
   }
+  // Ajouts de l'utilisateur dans la base (matériaux, profilés) : les listes gardées (profilés d'une famille…) sont refaites.
+  const MODIFIE_BASE = /^base\.(ajouter|supprimer|importer|restaurer)/;
+  function calculer(ident, saisie = {}, opts = {}) {
+    if (MODIFIE_BASE.test(ident)) listes.clear();
+    let texte;
+    try { texte = JSON.stringify(saisie); } catch (e) { return Promise.resolve({ ok: false, erreur: "Saisie illisible : " + e.message }); }
+    return demander({ type: "appel", ident, texte, cle: opts.cle });
+  }
+
+  // Formulaires de toutes les pages (calcul « formulaires ») : lus au démarrage, puis gardés ici pour les lectures sans attente
+  // (saisie d'une autre page, études). lireFormulaires() les relit (matériau ajouté, famille du pont chargée).
+  let formulairesGardes = null;
+  const formulaires = () => formulairesGardes;
+  async function lireFormulaires() {
+    const r = await calculer("formulaires");
+    if (r.ok) formulairesGardes = r.sortie;
+    return formulairesGardes;
+  }
+
+  // Listes qui dépendent d'un autre champ (profilés de la famille choisie) : options(calcul, cle, valeur, quandPrete) rend la
+  // liste si elle est déjà connue, sinon null, la demande au calcul et appelle quandPrete(liste) à son arrivée.
+  const listes = new Map();
+  function options(calcul, cle, valeur, quandPrete) {
+    const k = calcul + "\u0000" + cle + "\u0000" + JSON.stringify(valeur ?? null);
+    const v = listes.get(k);
+    if (Array.isArray(v)) return v;
+    const p = v || calculer(calcul, { [cle]: valeur }).then((r) => {
+      const l = r.ok && Array.isArray(r.sortie) ? r.sortie : [];
+      if (listes.get(k) === p) { if (r.ok) listes.set(k, l); else listes.delete(k); }
+      return l;
+    });
+    if (!v) listes.set(k, p);
+    if (quandPrete) p.then(quandPrete);
+    return null;
+  }
+  // Même liste, en promesse (gestionnaires d'évènement : on peut attendre).
+  const optionsPromesse = (calcul, cle, valeur) => new Promise((ok) => { const l = options(calcul, cle, valeur, ok); if (l) ok(l); });
 
   // Pyodide s'est arrêté (mémoire saturée, erreur fatale) : plus aucun calcul ne peut aboutir avant un rechargement.
   // Un seul bandeau « Recharger », quel que soit le nombre de calculs refusés ensuite.
+  let arret = null; // texte de l'arrêt du moteur : toute demande suivante le rend
   function moteurArrete() {
     const texte = "Le moteur de calcul s'est arrêté (mémoire insuffisante ou erreur interne). Rechargez la page pour le relancer ; vos saisies sont gardées dans ce navigateur.";
+    arret = texte;
     if (!$("bandeau-arret")) {
       const b = message("erreur", texte + " ");
       b.id = "bandeau-arret";
@@ -729,8 +798,8 @@ const App = (() => {
 
   // Saisie courante d'un calcul : celle gardée dans le navigateur, sinon les valeurs de l'exemple.
   function lireSaisie(ident) {
-    const r = calculer("formulaires");
-    const defaut = r.ok && r.sortie[ident] ? r.sortie[ident].defaut : {};
+    const tous = formulaires();
+    const defaut = tous && tous[ident] ? tous[ident].defaut : {};
     const lue = memoire.lire("saisie." + ident, {});
     const gardee = lue && typeof lue === "object" && !Array.isArray(lue) ? lue : {}; // jamais « null » ni un tableau
     const s = JSON.parse(JSON.stringify(defaut));
@@ -822,13 +891,13 @@ const App = (() => {
     if (charges.has("pont:" + p.pont)) return paquets(p.paquets || []);
     const t = performance.now();
     if (!await paquets([...(PAQUETS_PONT[p.pont] || []), ...(p.paquets || [])])) return false;
-    try {
-      pont.charger(p.pont);
-    } catch (e) {
-      console.error(e);
+    const r = await demander({ type: "charger", famille: p.pont });
+    if (!r.ok) {
+      console.error(r.erreur);
       return false;
     }
     charges.add("pont:" + p.pont);
+    await lireFormulaires(); // les formulaires de la famille chargée rejoignent ceux gardés
     mesures["pont_" + p.pont] = Math.round(performance.now() - t);
     return true;
   }
@@ -1244,12 +1313,15 @@ await compiler()
         // ajouts de l'utilisateur (matériaux, profilés) gardés dans ce navigateur : rejoués avant tout calcul
         const u = memoire.lire("utilisateur", null);
         if (u && typeof u === "object" && !Array.isArray(u)) pont.appeler("base.restaurer", JSON.stringify({ utilisateur: u }));
-        pont.appeler("formulaires"); // premier appel : charge les modules de calcul
+        const f = JSON.parse(pont.appeler("formulaires")); // premier appel : charge les modules de calcul
+        if (f.ok) formulairesGardes = f.sortie;
       });
       App.pyodide = pyodide;
+      signalerPret(true);
     } catch (e) {
       try { await caches.delete(CACHE_PYC); } catch (x) { /* pas de cache */ } // « Réessayer » repart sans .pyc gardés
       pont = null;
+      signalerPret(false); // les demandes en attente rendent l'erreur
       echec = String(e);
       console.error(e);
       arreterMinuteur();
@@ -1279,5 +1351,5 @@ await compiler()
     genres[nom] = rendu;
   }
 
-  return { $, el, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, tracer, moteurPlotly, figure, onglets, calculer, genre, demarrer, attente, exemple, bibliotheque, messageEchec, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
+  return { $, el, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, tracer, moteurPlotly, figure, onglets, calculer, formulaires, lireFormulaires, options, optionsPromesse, genre, demarrer, attente, exemple, bibliotheque, messageEchec, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
 })();

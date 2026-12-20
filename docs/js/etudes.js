@@ -42,7 +42,7 @@
 
   let cacheFormulaires = null;
   function formulaires() {
-    if (!cacheFormulaires && App.pret) { const r = App.calculer("formulaires"); if (r.ok) cacheFormulaires = r.sortie; }
+    if (App.pret) cacheFormulaires = App.formulaires() || cacheFormulaires; // gardés par app.js : lus sans attendre
     return cacheFormulaires;
   }
 

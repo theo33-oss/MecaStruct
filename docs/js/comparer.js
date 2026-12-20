@@ -215,12 +215,14 @@
         const s = saisieDe(e), k = empreinte(s);
         if (!cache.has(k) && !vus.has(k)) { vus.add(k); aFaire.push([k, s]); }
       }
-      const suite = () => {
+      const suite = async () => {
         if (mon !== jeton || !section.isConnected || !details.open) return;
         const x = aFaire.shift();
         if (!x) return;
-        cache.set(x[0], resumer(App.calculer(ident, x[1])));
+        const r = await App.calculer(ident, x[1]);
+        cache.set(x[0], resumer(r));
         while (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value);
+        if (mon !== jeton || !section.isConnected) return; // synthèse replanifiée entre-temps : la nouvelle suite prend la main
         rendreSynthese();
         setTimeout(suite, 0);
       };
@@ -345,19 +347,18 @@
     }
 
     // ---------- modification d'une étude ----------
-    function appliquerChamp(e, id, v) {
+    async function appliquerChamp(e, id, v) {
       const estRef = e.id === etat.reference;
       const s = estRef ? copie(etat.base) : saisieDe(e);
       s[id] = v;
       const suite = (f.suites || {})[id]; // le matériau change E, Re… comme dans la page
       if (suite) {
-        const r = App.calculer(suite.calcul, { nom: v, champs: suite.champs, saisie: s });
+        const r = await App.calculer(suite.calcul, { nom: v, champs: suite.champs, saisie: s });
         if (r.ok) for (const [k, x] of Object.entries(r.sortie)) if (x !== null) s[k] = x;
       }
       for (const c of tousChamps) { // listes dépendantes (profilés de la famille choisie) : première option si la valeur n'existe plus
         if (c.type !== "liste" || !c.options_de) continue;
-        const r = App.calculer(c.options_de.calcul, { [c.options_de.cle]: s[c.options_de.depuis] });
-        const options = r.ok ? r.sortie : [];
+        const options = await App.optionsPromesse(c.options_de.calcul, c.options_de.cle, s[c.options_de.depuis]);
         if (options.length && !options.includes(s[c.id])) s[c.id] = options[0];
       }
       if (estRef) { etat.base = s; nettoyerEcarts(); } else e.ecarts = ecartsDe(etat.base, s);
@@ -400,6 +401,13 @@
         dessinerEdition(e, zone);
         zone.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus();
       };
+      const redessinerSansFocus = () => { // le champ qui avait le focus le retrouve
+        const zone = etiquette.closest(".cmp-edition");
+        if (!zone) return;
+        const actif = zone.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+        dessinerEdition(e, zone);
+        if (actif) zone.querySelector(`[data-id="${CSS.escape(actif)}"]`)?.focus();
+      };
       const apres = (id, redessiner) => {
         marquer();
         majSynthese();
@@ -410,7 +418,7 @@
         const i = el("input", { type: "checkbox" });
         i.checked = !!v;
         i.dataset.id = c.id;
-        i.addEventListener("change", () => { appliquer(e, c.id, i.checked); apres(c.id, controleurs.has(c.id)); });
+        i.addEventListener("change", () => { appliquer(e, c.id, i.checked).then(() => apres(c.id, controleurs.has(c.id))); });
         etiquette.className = "case";
         etiquette.append(i, " " + c.libelle, indice);
         marquer();
@@ -419,19 +427,21 @@
       let entree;
       if (c.type === "liste" || c.type === "liste-fixe") {
         let options = c.options || [];
-        if (c.options_de) { const r = App.calculer(c.options_de.calcul, { [c.options_de.cle]: s[c.options_de.depuis] }); options = r.ok ? r.sortie : []; }
+        if (c.options_de) { // liste pas encore connue : la valeur actuelle seule, l'étude est redessinée à son arrivée
+          const l = App.options(c.options_de.calcul, c.options_de.cle, s[c.options_de.depuis], () => redessinerSansFocus());
+          options = l || (v !== undefined && v !== null && v !== "" ? [v] : []);
+        }
         const option = (o, i) => el("option", { value: String(o), texte: c.etiquettes ? c.etiquettes[i] : String(o) });
         let contenu = options.map(option);
         if (c.familles && !c.options_de) contenu = [...new Set(c.familles)].map((n) => el("optgroup", { label: n }, options.map((o, i) => (c.familles[i] === n ? option(o, i) : null))));
         entree = el("select", {}, contenu);
         entree.value = String(v);
         entree.addEventListener("change", () => {
-          appliquer(e, c.id, typeof options[0] === "number" ? Number(entree.value) : entree.value);
-          apres(c.id, true);
+          appliquer(e, c.id, typeof options[0] === "number" ? Number(entree.value) : entree.value).then(() => apres(c.id, true));
         });
       } else if (c.type === "texte") {
         entree = el("input", { type: "text", value: v ?? "" });
-        entree.addEventListener("input", () => { appliquer(e, c.id, entree.value); apres(c.id, false); });
+        entree.addEventListener("input", () => { appliquer(e, c.id, entree.value).then(() => apres(c.id, false)); });
       } else {
         entree = el("input", { type: "text", inputmode: App.clavierNombre(c.min), autocomplete: "off", spellcheck: "false" });
         entree.value = affiche(v);
@@ -445,8 +455,7 @@
           erreur.textContent = texte ? texte + " (valeur précédente conservée)" : "";
           erreur.hidden = !texte;
           if (texte) return;
-          appliquer(e, c.id, x);
-          apres(c.id, false);
+          appliquer(e, c.id, x).then(() => apres(c.id, false));
         });
         entree.addEventListener("change", () => { if (!entree.classList.contains("invalide") && (controleurs.has(c.id) || (f.suites || {})[c.id])) rafraichir(c.id); });
         marquer();
@@ -457,7 +466,9 @@
       marquer();
       return etiquette;
     }
-    const appliquer = (e, id, v) => { appliquerChamp(e, id, v); };
+    // modifications appliquées dans l'ordre de la frappe, même quand l'une attend le calcul (matériau, liste dépendante)
+    let chaine = Promise.resolve();
+    const appliquer = (e, id, v) => (chaine = chaine.then(() => appliquerChamp(e, id, v)).catch((x) => console.error(x)));
     function majNb(e) { // « n écarts » de la carte, sans la redessiner
       const li = zoneListe && zoneListe.querySelector(`[data-id="${CSS.escape(e.id)}"] .cmp-nb`);
       if (li) { const n = Object.keys(e.ecarts).length; li.textContent = n ? `${n} écart${n > 1 ? "s" : ""} avec la référence` : "identique à la référence"; }

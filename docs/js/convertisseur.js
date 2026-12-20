@@ -4,13 +4,16 @@
 (() => {
   const { el } = App;
 
-  App.genre("convertisseur", (contenu, page, { pret }) => {
+  App.genre("convertisseur", async (contenu, page, { pret, perime = () => false }) => {
     contenu.append(el("h1", { texte: page.titre }), el("p", { class: "intro", texte: page.texte }));
     if (!pret) {
       contenu.append(App.attente("Le calcul se charge : le convertisseur apparaîtra dans quelques secondes."));
       return;
     }
-    const cat = App.calculer("conv.catalogue").sortie;
+    const rc = await App.calculer("conv.catalogue");
+    if (perime()) return;
+    if (!rc.ok) return contenu.append(App.message("erreur", rc.erreur));
+    const cat = rc.sortie;
     const lue = App.memoire.lire("conv", {});
     const garde = lue && typeof lue === "object" && !Array.isArray(lue) ? lue : {}; // jamais « null » ni un tableau
     const grandeur = el("select", {}, cat.grandeurs.map((g) => el("option", { value: g.nom, texte: g.nom })));
@@ -30,13 +33,16 @@
     valeur.value = App.fr(garde.valeur ?? 1);
     remplirUnites(g0, garde.de, garde.vers);
 
-    const convertir = () => {
+    let numero = 0;
+    const convertir = async () => {
       const v = App.nombre(valeur.value);
       valeur.classList.toggle("invalide", v === "" || Number.isNaN(v));
       if (v === "" || Number.isNaN(v)) return resultat.replaceChildren(App.message("avertissement", "Saisissez un nombre."));
       const s = { grandeur: grandeur.value, valeur: v, de: de.value, vers: vers.value };
       App.memoire.ecrire("conv", s);
-      const r = App.calculer("conv", s);
+      const n = ++numero;
+      const r = await App.calculer("conv", s, { cle: "conv" });
+      if (n !== numero || r.perime) return; // une frappe plus récente est déjà demandée
       if (!r.ok) return resultat.replaceChildren(App.message("erreur", r.erreur));
       const copie = el("button", { type: "button", class: "secondaire petit", texte: "Copier la valeur" });
       copie.addEventListener("click", async () => App.confirmer(copie, await App.copier(r.sortie.texte), "Valeur copiée", "Copie impossible", "Valeur copiée dans le presse-papiers."));

@@ -31,12 +31,15 @@
     const tableau = el("div"), message = el("div");
     const choisies = new Set(catalogue.categories);
     const recherche = el("input", { type: "search", placeholder: "Nom du matériau", "aria-label": "Rechercher un matériau" });
-    const dessiner = () => {
+    let numero = 0;
+    const dessiner = async () => {
+      const n = ++numero;
       if (!choisies.size) { // aucune catégorie cochée : aucun matériau (pas « tous »), et le dire
         tableau.replaceChildren(App.message("info", "Aucune catégorie cochée : cochez-en au moins une pour afficher des matériaux."));
         return;
       }
-      const r = App.calculer("base.materiaux", { categories: [...choisies], recherche: recherche.value.trim() });
+      const r = await App.calculer("base.materiaux", { categories: [...choisies], recherche: recherche.value.trim() }, { cle: "base.materiaux" });
+      if (n !== numero || r.perime) return; // recherche plus récente déjà demandée
       tableau.replaceChildren(r.ok ? (r.sortie.lignes.length ? App.tableau(r.sortie) : App.message("info", "Aucun matériau ne correspond à cette recherche.")) : App.message("erreur", r.erreur));
     };
     recherche.addEventListener("input", dessiner);
@@ -63,7 +66,7 @@
     const apres = (r, ok) => {
       garder(r);
       message.replaceChildren(App.message(r.ok ? "succes" : "erreur", r.ok ? r.sortie.message : r.erreur));
-      if (r.ok) { const c = App.calculer("base.catalogue").sortie; suppr.replaceChildren(...c.utilisateur.map((n) => el("option", { value: n, texte: n }))); majSuppr(); dessiner(); }
+      if (r.ok) App.calculer("base.catalogue").then((c) => { if (!c.ok) return; suppr.replaceChildren(...c.sortie.utilisateur.map((n) => el("option", { value: n, texte: n }))); majSuppr(); dessiner(); });
     };
     // Confirmation en ligne (même principe que dans « Comparer des études »), sans boîte de dialogue.
     const demander = (texte, libelle, fn) => message.replaceChildren(el("p", { class: "message avertissement", role: "status" }, texte, " ",
@@ -73,7 +76,7 @@
       const nom = suppr.value;
       if (!nom) return message.replaceChildren(App.message("info", "Aucun matériau utilisateur à supprimer."));
       demander(`Supprimer le matériau « ${nom} » ? Il disparaît de la liste des matériaux de tous les calculs de ce navigateur ; un calcul qui l'utilise devra changer de matériau.`,
-        "Supprimer", () => apres(App.calculer("base.supprimer_materiau", { nom })));
+        "Supprimer", async () => apres(await App.calculer("base.supprimer_materiau", { nom })));
     });
     panneau.append(
       el("details", { class: "groupe", open: true }, el("summary", { texte: "Catégories" }), el("div", { class: "grille" }, cases)),
@@ -82,10 +85,10 @@
       el("h2", { class: "titre-bloc", texte: "Ajouter un matériau" }),
       el("p", { class: "legende", texte: "Les ajouts restent dans ce navigateur (rien n'est envoyé sur Internet) et sont proposés dans tous les calculs." }),
       el("div", { class: "grille" }, f.champs),
-      el("p", { class: "ligne" }, el("button", { type: "button", class: "primaire", texte: "Ajouter / remplacer", onclick: () => {
+      el("p", { class: "ligne" }, el("button", { type: "button", class: "primaire", texte: "Ajouter / remplacer", onclick: async () => {
         const s = f.lire();
         if (!s) return message.replaceChildren(App.message("avertissement", "Corrigez les champs signalés en rouge."));
-        apres(App.calculer("base.ajouter_materiau", s));
+        apres(await App.calculer("base.ajouter_materiau", s));
       } })),
       el("p", { class: "ligne" }, suppr, boutonSuppr, aucun),
       message);
@@ -96,8 +99,11 @@
   function profils(panneau, catalogue) {
     const tableau = el("div"), message = el("div");
     const famille = el("select", { "aria-label": "Famille de profilés" }, catalogue.familles.map((n) => el("option", { value: n, texte: n })));
-    const dessiner = () => {
-      const r = App.calculer("base.profils", { famille: famille.value });
+    let numero = 0;
+    const dessiner = async () => {
+      const n = ++numero;
+      const r = await App.calculer("base.profils", { famille: famille.value }, { cle: "base.profils" });
+      if (n !== numero || r.perime) return;
       tableau.replaceChildren(r.ok ? App.tableau(r.sortie) : App.message("erreur", r.erreur));
     };
     famille.addEventListener("change", dessiner);
@@ -111,10 +117,10 @@
       el("h2", { class: "titre-bloc", texte: "Ajouter un profilé à la famille choisie" }),
       el("p", { class: "legende", texte: "S, Iz, Iy, W et r sont calculés sur la géométrie simplifiée (épaisseurs constantes)." }),
       el("div", { class: "grille" }, f.champs),
-      el("p", { class: "ligne" }, el("button", { type: "button", class: "primaire", texte: "Ajouter le profilé", onclick: () => {
+      el("p", { class: "ligne" }, el("button", { type: "button", class: "primaire", texte: "Ajouter le profilé", onclick: async () => {
         const s = f.lire();
         if (!s) return message.replaceChildren(App.message("avertissement", "Corrigez les champs signalés en rouge."));
-        const r = App.calculer("base.ajouter_profil", { ...s, famille: famille.value });
+        const r = await App.calculer("base.ajouter_profil", { ...s, famille: famille.value });
         garder(r);
         message.replaceChildren(App.message(r.ok ? "succes" : "erreur", r.ok ? r.sortie.message : r.erreur));
         if (r.ok) dessiner();
@@ -127,8 +133,14 @@
   }
 
   // Abaques de concentration de contrainte (Peterson) : Kt pour d/W (plaque) ou r/d et D/d (arbre épaulé).
-  function abaques(panneau) {
-    const cat = App.calculer("kt.catalogue").sortie;
+  async function abaques(cadre) {
+    // le panneau d'onglets est partagé : le contenu va dans un bloc à soi, abandonné si l'onglet a changé pendant l'attente
+    const panneau = el("div");
+    cadre.append(panneau);
+    const rc = await App.calculer("kt.catalogue");
+    if (!panneau.isConnected) return;
+    if (!rc.ok) return panneau.append(App.message("erreur", rc.erreur));
+    const cat = rc.sortie;
     const choix = el("select", { "aria-label": "Abaque" }, cat.map((c) => el("option", { value: c.id, texte: c.titre })));
     const garde = App.memoire.lire("kt", {});
     choix.value = cat.some((c) => c.id === garde.id) ? garde.id : "arbre_epaulement_flexion";
@@ -139,7 +151,9 @@
     const bornes = { plaque: { p1: [0, 0.999, 0.3, "d/W (-)"] }, arbre: { p1: [0.01, 0.3, 0.1, "r/d (-)"], p2: [1.01, 6, 1.5, "D/d (-)"] } };
     const forme = () => (cat.find((c) => c.id === choix.value).plaque ? "plaque" : "arbre");
 
-    const calculer = () => {
+    let numero = 0;
+    const calculer = async () => {
+      const n = ++numero;
       const b = bornes[forme()];
       const s = { id: choix.value };
       for (const k of ["p1", "p2"]) {
@@ -152,7 +166,8 @@
         s[k] = v;
       }
       App.memoire.ecrire("kt", { ...App.memoire.lire("kt", {}), id: s.id, [s.id]: s });
-      const r = App.calculer("kt", s);
+      const r = await App.calculer("kt", s, { cle: "kt" });
+      if (n !== numero || r.perime) return;
       if (!r.ok) return sortie.replaceChildren(App.message("erreur", r.erreur));
       const k = r.sortie;
       sortie.replaceChildren(
@@ -186,15 +201,15 @@
       entree.value = "";
       if (!fic) return;
       if (fic.size > 600000) return message.replaceChildren(App.message("erreur", "Fichier trop gros pour des ajouts MecaStruct."));
-      const r = App.calculer("base.importer", { texte: await fic.text() });
+      const r = await App.calculer("base.importer", { texte: await fic.text() });
       garder(r);
       message.replaceChildren(App.message(r.ok ? "succes" : "erreur", r.ok ? r.sortie.message : r.erreur));
     });
     panneau.append(
       el("p", { texte: "Enregistrez vos ajouts (matériaux et profilés) dans un fichier, pour les retrouver sur un autre poste ou dans l'application de bureau." }),
       el("p", { class: "ligne" },
-        el("button", { type: "button", class: "secondaire", texte: "Enregistrer mes ajouts", onclick: () => {
-          const r = App.calculer("base.exporter");
+        el("button", { type: "button", class: "secondaire", texte: "Enregistrer mes ajouts", onclick: async () => {
+          const r = await App.calculer("base.exporter");
           if (r.ok) App.telecharger(r.sortie.nom, r.sortie.texte);
         } }),
         el("button", { type: "button", class: "secondaire", texte: "Importer un fichier d'ajouts", onclick: () => entree.click() }),
@@ -202,13 +217,19 @@
       message);
   }
 
-  App.genre("base", (contenu, page, { pret }) => {
+  App.genre("base", async (contenu, page, { pret, perime = () => false }) => {
     contenu.append(el("h1", { texte: page.titre }), el("p", { class: "intro", texte: page.texte }));
     if (!pret) return contenu.append(App.attente("Le calcul se charge : la base apparaîtra dans quelques secondes.", page));
-    const c = App.calculer("base.catalogue");
+    const c = await App.calculer("base.catalogue");
+    if (perime()) return;
     if (!c.ok) return contenu.append(App.message("erreur", c.erreur));
     contenu.append(App.onglets([
-      { id: "mat", titre: "Matériaux", rendu: (p) => materiaux(p, App.calculer("base.catalogue").sortie) },
+      { id: "mat", titre: "Matériaux", rendu: async (cadre) => { // catalogue relu : un matériau ajouté apparaît
+        const p = el("div");
+        cadre.append(p);
+        const r = await App.calculer("base.catalogue");
+        if (p.isConnected) { if (r.ok) materiaux(p, r.sortie); else p.append(App.message("erreur", r.erreur)); }
+      } },
       { id: "pro", titre: "Profilés", rendu: (p) => profils(p, c.sortie) },
       { id: "mata", titre: "Pressions de matage", rendu: (p) => matage(p, c.sortie) },
       { id: "kt", titre: "Abaques Kt", rendu: abaques },
