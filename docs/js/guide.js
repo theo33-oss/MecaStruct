@@ -291,7 +291,7 @@
         index = i;
         session.ecrire(ident, i);
         const e = etapes[i];
-        corps.replaceChildren(...contenu(e, i));
+        corps.replaceChildren(...contenu(e, i).filter(Boolean)); // une ligne absente (null) s'écrirait « null »
         desactive(precedent, i === 0);
         suivant.textContent = i === etapes.length - 1 ? "Terminer" : "Suivant";
         passer.hidden = i === etapes.length - 1;
