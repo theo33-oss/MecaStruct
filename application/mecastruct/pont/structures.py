@@ -789,7 +789,7 @@ def _formulaires() -> dict:
         },
         "ossature": {
             "titre": "Ossature 3D", "defaut": {**ossature3d._tables_exemple(next(iter(ossature3d.exemples(dm()))), dm()), "pp": False, "piece": 0, "ampli": 0},
-            "apercu": False, "auto": False, "dossier": False, "exemples": list(ossature3d.exemples(dm())), "paquets": ["scipy", "shapely"],
+            "apercu": False, "auto": True, "dossier": False, "exemples": list(ossature3d.exemples(dm())), "paquets": ["scipy", "shapely"],
             "groupes": [
                 groupe("Nœuds et pièces",
                        tableau("noeuds", "Nœuds (mm)", [col("id", "id", defaut=1, entier=True), col("x", "x (mm)"), col("y", "y (mm)"), col("z", "z (mm)"),
@@ -901,7 +901,7 @@ def _formulaires_rdm() -> dict:
             ],
         },
         "cis": {
-            **commun, "titre": "Cisaillement", "defaut": {**loadExample("Cis"), "S": 200.0, "Lk": 60.0}, "caches": ["section"],  # exemple du site : admissible
+            **commun, "auto": True, "titre": "Cisaillement", "defaut": {**loadExample("Cis"), "S": 200.0, "Lk": 60.0}, "caches": ["section"],  # exemple du site : admissible
             "suites": {"mat": {"calcul": "materiau", "champs": ["Re", "G"]}},
             "groupes": [
                 groupe("Section pour Jourawski",
@@ -927,7 +927,7 @@ def _formulaires_rdm() -> dict:
                                nb("Kt", "Kt", "", 1.0), nb("thetaAdm", "θ admissible (0 = sans)", "°/m", 0.0))],
         },
         "fle": {
-            **commun, "titre": "Flexion", "defaut": loadExample("Fle"), "caches": ["section"],
+            **commun, "auto": True, "titre": "Flexion", "defaut": loadExample("Fle"), "caches": ["section"],
             "suites": {"mat": {"calcul": "materiau", "champs": ["Re"]}},
             "groupes": [
                 groupe("Efforts dans la section étudiée", nb("N", "N : traction > 0", "kN"), nb("Mfz", "Mfz : plan (x,y)", "kN·m"),

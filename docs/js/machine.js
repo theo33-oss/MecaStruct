@@ -823,7 +823,7 @@
             enregistrer();
             dessinerChamps();
             apercu();
-            return signaler("info", "Cas personnalisé : les tableaux sont vides. Ajoutez vos lignes, puis cliquez sur Calculer.", retablir);
+            return signaler("info", "Cas personnalisé : les tableaux sont vides. Ajoutez vos lignes" + (auto ? " : le calcul suit chaque modification." : ", puis cliquez sur Calculer."), retablir);
           }
           const r = await App.calculer(ident + ".exemple", { nom: choix.value });
           if (!formulaire.isConnected) return;
