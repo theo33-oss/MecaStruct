@@ -182,6 +182,22 @@ def test_avertissement_engrenage_sous_zmin():
     assert construire("eng", [resistance()], True, {"Z1": 10}).avertissement.startswith("Verdict limité")
 
 
+def test_avertissement_flambage_pres_de_lambda_lim():
+    """HEA 200 S235, L = 5 m, articulé : λ ≈ 100 et λlim ≈ 93,9, à moins de 10 % : le verdict le dit (même seuil que le moteur)."""
+    from mecastruct.core import buckling
+
+    hea = {"cond": "articule-articule", "L": 5.0, "S": 5383.0, "Iz": 13.36e6, "Iy": 36.92e6, "E": 210.0, "Re": 235.0, "P": 731.0, "s": 1.5}
+    a = avertissement("fla", hea)
+    assert a and "jonction Rankine/Euler" in a and "λlim = 93,9" in a
+    for L in (2.0, 4.3, 4.7, 5.0, 5.2, 8.0):
+        for cond in ("articule-articule", "encastre-articule", "encastre-libre", "encastre-encastre"):
+            s = {**hea, "L": L, "cond": cond}
+            b = buckling.analyze({"E": 210e9, "Re": 235e6, "S": 5383e-6, "Iz": 13.36e-6, "Iy": 36.92e-6, "L": L, "condition": cond, "s": 1.5})
+            assert (avertissement("fla", s) is not None) == buckling.alerteSeuilLambdaLim(b["lambda"], b["lambdaLim"]), (L, cond)
+    assert avertissement("fla", {**hea, "L": 2.0}) is None
+    assert avertissement("fla", {**hea, "cond": "?"}) is None and avertissement("fla", {}) is None
+
+
 def test_avertissement_roulement_charge_purement_axiale():
     assert "P = Y·Fa" in avertissement("rlt", {"Fr": 0.0, "Fa": 4000.0})
     assert avertissement("rlt", {"Fr": 10000.0, "Fa": 4000.0}) is None

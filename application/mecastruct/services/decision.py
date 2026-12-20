@@ -112,8 +112,28 @@ def _avert_poutre(s: dict) -> str | None:
     return None
 
 
+# Coefficient L'/L des conditions aux limites de la page Flambage (core/buckling.py, _COEFFICIENTS)
+COEF_FLAMBAGE = {"encastre-libre": 2.0, "articule-articule": 1.0, "encastre-articule": 1 / math.sqrt(2), "encastre-encastre": 0.5}
+
+
+def _avert_flambage(s: dict) -> str | None:
+    """λ à ±10 % de λlim (core/buckling.alerteSeuilLambdaLim) : Pcrit saute de Re·S/2 (Rankine) à Re·S (Euler) au seuil."""
+    coef = COEF_FLAMBAGE.get(s.get("cond"))
+    L, S, E, Re = (_nombre_ou_none(s.get(k)) for k in ("L", "S", "E", "Re"))
+    inerties = [x for x in (_nombre_ou_none(s.get("Iz")), _nombre_ou_none(s.get("Iy"))) if x is not None and x > 0]
+    if coef is None or None in (L, S, E, Re) or not inerties or min(L, S, E, Re) <= 0:
+        return None
+    lam = coef * L * 1e3 / math.sqrt(min(inerties) / S)  # L en m, S en mm², I en mm⁴
+    lam_lim = math.pi * math.sqrt(E * 1e3 / Re)  # E en GPa, Re en MPa
+    if abs(lam - lam_lim) > 0.1 * lam_lim:
+        return None
+    return (f"λ = {nf(lam)} est à moins de 10 % de λlim = {nf(lam_lim)} (jonction Rankine/Euler) : Pcrit saute de "
+            "Re·S/2 à Re·S au seuil, le verdict est sensible à une petite variation de L, de la section ou du matériau. "
+            "Comparez avec l'Eurocode 3 (courbe continue).")  # fmt: skip
+
+
 # Une ligne par réserve connue : fonction (saisie du calcul) → texte, ou None s'il n'y a rien à dire.
-AVERTISSEMENTS = {"eng": _avert_engrenage, "beam": _avert_poutre, "rlt": _avert_roulement}
+AVERTISSEMENTS = {"eng": _avert_engrenage, "beam": _avert_poutre, "rlt": _avert_roulement, "fla": _avert_flambage}
 
 
 def avertissement(cle: str, saisie: dict | None) -> str | None:

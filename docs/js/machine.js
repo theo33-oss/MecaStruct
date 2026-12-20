@@ -65,7 +65,21 @@
   // Portée du verdict d'engrènement : toujours affichée, car « Conforme » ne porte que sur ce critère (services/decision.py).
   const PORTEE_ENGRENAGE = "Verdict limité à la flexion statique en pied de dent (modèle simplifié du cours) : la pression de "
     + "contact (Hertz) et la fatigue (ISO 6336) ne sont pas vérifiées.";
+  const nf3 = (x) => App.exposants(String(Number(x.toPrecision(3))).replace(".", ",")); // comme decision.nf (3 chiffres)
+  const COEF_FLAMBAGE = { "encastre-libre": 2, "articule-articule": 1, "encastre-articule": 1 / Math.SQRT2, "encastre-encastre": 0.5 };
   const AVERTISSEMENTS = {
+    fla: (s) => { // λ à ±10 % de λlim (core/buckling.alerteSeuilLambdaLim) : Pcrit saute de Re·S/2 à Re·S au seuil
+      const coef = COEF_FLAMBAGE[s.cond];
+      const [L, S, E, Re] = ["L", "S", "E", "Re"].map((k) => nombreOuNull(s[k]));
+      const inerties = [nombreOuNull(s.Iz), nombreOuNull(s.Iy)].filter((x) => x !== null && x > 0);
+      if (coef === undefined || [L, S, E, Re].some((x) => x === null || x <= 0) || !inerties.length) return null;
+      const lam = coef * L * 1e3 / Math.sqrt(Math.min(...inerties) / S); // L en m, S en mm², I en mm⁴
+      const lamLim = Math.PI * Math.sqrt(E * 1e3 / Re); // E en GPa, Re en MPa
+      if (Math.abs(lam - lamLim) > 0.1 * lamLim) return null;
+      return `λ = ${nf3(lam)} est à moins de 10 % de λlim = ${nf3(lamLim)} (jonction Rankine/Euler) : Pcrit saute de `
+        + "Re·S/2 à Re·S au seuil, le verdict est sensible à une petite variation de L, de la section ou du matériau. "
+        + "Comparez avec l'Eurocode 3 (courbe continue).";
+    },
     eng: (s) => {
       const alpha = nombreOuNull(s.alpha);
       const a = alpha !== null && alpha > 0 && alpha < 90 ? alpha : 20;

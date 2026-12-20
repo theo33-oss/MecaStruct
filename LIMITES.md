@@ -62,6 +62,11 @@ calcul. Le code est dans `application/mecastruct/services/verifications*.py`.
 - **Frettage** : pour la contrainte équivalente d'un arbre plein, l'abaque du cours donne p et le classeur 2p ; le
   coefficient de sécurité garde 2p (prudent), la valeur du cours est affichée à côté. Pour la rugosité, le cours retire
   4(Ra arbre + Ra alésage) (6,4 et 12,8 µm), la norme 5 et 10 µm.
+- **Flambage** : encastré-articulé avec L' = L/√2 = 0,707·L, alors que la solution exacte de tan(kL) = kL donne
+  K ≈ 0,699 : L' un peu plus longue, Pcrit d'Euler environ 2 % plus faible (côté sécurité). Rankine sous la forme
+  Pcrit = Re·S/(1 + (λ/λlim)²) entre λC et λlim, Euler au-delà : à λ = λlim, Rankine donne Re·S/2 et Euler Re·S, Pcrit
+  double d'un coup. Le bloc Décision le signale quand λ est à moins de 10 % de λlim ; l'Eurocode 3 (à cocher) donne une
+  courbe continue (exemple : HEA 200 S235, L = 5 m, s = 1,5 : Padm d'Euler/Rankine au-dessus de Nb,Rd, courbe b).
 - **Conventions des pages Tenseurs et Hooke** : l'invariant I2 est de signe opposé à celui du cours de Master (mêmes
   contraintes principales) ; l'ordre des cisaillements de la matrice de Hooke est xx, yy, zz, yz, xz, xy contre 11, 22,
   33, 12, 13, 23 au cours.
