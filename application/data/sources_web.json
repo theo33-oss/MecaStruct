@@ -1,4 +1,1244 @@
 {
  "verifie_le": "2026-12-20",
- "calculs": {}
+ "calculs": {
+  "aju": {
+   "sources": [
+    {
+     "titre": "Système de tolérances et d'ajustements ISO 286 (fiche technique, 2 pages)",
+     "editeur": "Emile Maurin Éléments Standard (fabricant français)",
+     "url": "https://composants.emile-maurin.fr/custom/docs/modele/31-52_e/tolerance-generale-iso-tolerance-ldoc1.pdf",
+     "acces": "libre",
+     "passage": "Page 1 : tableau des degrés IT01 à IT18 par tranche jusqu'à 500 mm. Page 2 : écarts des alésages (D9 à P9) et des arbres (f7 à p6) par tranche jusqu'à 250 mm, en µm.",
+     "confirme": "Tranche > 18 à 30 mm, identique à fits.py : IT5 9, IT6 13, IT7 21, IT8 33, IT9 52, IT11 130 µm ; H7 +21/0, H8 +33/0, D9 +117/+65, E8 +73/+40, G6 +20/+7, JS9 ±26, N9 0/−52, P9 −22/−74 ; g6 −7/−20, f7 −20/−41, h6 0/−13, m6 +21/+8, n6 +28/+15, p6 +35/+22, js14 ±260. Tranche > 30 à 50 : IT7 25, IT8 39, f7 −25/−50 (application : 50 H8/f7 donne +39/0 et −25/−50). Tranche > 180 à 250 : n6 +60/+31, p6 +79/+50 (application à 200 mm : idem).",
+     "ecart": ""
+    },
+    {
+     "titre": "How to use ISO tolerances (exemples résolus)",
+     "editeur": "Roymech (encyclopédie d'ingénierie mécanique)",
+     "url": "https://www.roymech.co.uk/Useful_Tables/ISO_Tolerances/how-to-use-iso-tolerances/",
+     "acces": "libre",
+     "passage": "Dix exemples résolus à partir des tables ISO 286-2 : Ø40 H7/g6 (jeu 0,009 à 0,050 mm), 110 H11, 110 e9, 300 K7 (zone pas entièrement au-dessus de la ligne zéro), 1300 E7/e7.",
+     "confirme": "Toutes les valeurs retombent sur l'application : 40 H7 +25/0 et g6 −9/−25, jeu mini 9 µm et maxi 50 µm (jeu mini = EI − es, jeu maxi = ES − ei, comme fit()) ; 110 H11 +220/0 ; 110 e9 −72/−159 ; 300 K7 +16/−36 (l'application l'obtient avec la correction Δ = 20 µm ajoutée à ES) ; 1300 E7 +345/+220 et e7 −220/−345.",
+     "ecart": ""
+    },
+    {
+     "titre": "H7 tolerance explained: ISO 286 hole tolerance charts",
+     "editeur": "Wevolver",
+     "url": "https://www.wevolver.com/article/h7-tolerance-explained-iso-286-hole-tolerance-charts",
+     "acces": "libre",
+     "passage": "Tableau H7 par tranche (ISO 286-2:2010) et exemple Ø20 H7/g6 : alésage 20,000 à 20,021 mm, arbre 19,980 à 19,993 mm, jeu 7 à 41 µm.",
+     "confirme": "H7 : +21/0 (18 à 30), +25/0 (30 à 50), +30/0 (50 à 80), +35/0 (80 à 120) µm, comme l'application (30, 45, 60, 100 mm). Ø20-30 H7/g6 : jeu 7 à 41 µm, l'application donne jeuMin = 7 et jeuMax = 41 µm (type « avec jeu »).",
+     "ecart": ""
+    },
+    {
+     "titre": "IT Grade",
+     "editeur": "Wikipédia (en)",
+     "url": "https://en.wikipedia.org/wiki/IT_Grade",
+     "acces": "libre",
+     "passage": "Tableau des tolérances fondamentales IT par tranche de diamètre ; règle : de IT6 à IT18, la tolérance est multipliée par 10 tous les cinq degrés.",
+     "confirme": "18 à 30 mm : IT5 9, IT6 13, IT7 21, IT8 33, IT9 52, IT11 130 µm ; 30 à 50 mm : IT5 11, IT6 16, IT7 25, IT8 39, IT9 62, IT11 160 µm. Identique à la colonne « it » de iso286.json (sortie de holeDeviations à 30 et 50 mm).",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Quatre sources indépendantes, toutes d'accord avec l'application sur une trentaine de valeurs (IT, positions D à P, f à p, Δ de K7 à 300 mm). Une 5e page consultée (Simply Bearings, tableau ISO 286) confirme aussi la tranche 18 à 30 mm (H7, K7, N7, P7, M7, g6, k6 +15/+2, p6, r6 +41/+28, f7), mais ses lignes suivantes sont imprimées sans alignement et l'extraction était ambiguë : non retenue. Limites inchangées (LIMITES.md) : aucune source ouverte ne couvre les positions a, b, cd, ef, fg, t à zc, ni la règle complète de Δ pour P à ZC ; s6 n'a été recoupé par aucune source ouverte. Le texte officiel ISO 286-2 est payant."
+  },
+  "arr": {
+   "sources": [
+    {
+     "titre": "Bolt design properties (EN 1993-1-8)",
+     "editeur": "Eurocode Applied",
+     "url": "https://eurocodeapplied.com/design/en1993/bolt-design-properties",
+     "acces": "libre",
+     "passage": "Ft,Rd = k2·fub·As/γM2, k2 = 0,9 (0,63 pour tête fraisée) ; Bp,Rd = 0,6·π·dm·tp·fu/γM2 ; fyb/fub des classes 4.6 à 10.9 ; γM2 = 1,25 recommandé ; tableau : M10 8.8 Ft,Rd = 33,4 kN (As = 58,0 mm²), M12 8.8 = 48,6 kN.",
+     "confirme": "pullOut : M10 8.8, γM2 = 1,25 donne Ft,Rd = 0,9 × 800 × 58,0 / 1,25 = 33 408 N = 33,4 kN ; fraisée 23,4 kN ; fub et fyb du tableau 3.1 identiques à propertyClass.",
+     "ecart": "Le site prend dm = 1,077·s (moyenne entre plats et sur angles) ; MecaStruct demande dm en saisie : même définition à saisir par l'utilisateur."
+    },
+    {
+     "titre": "Steel connection design according to Eurocode",
+     "editeur": "IDEA StatiCa (Support Center)",
+     "url": "https://www.ideastatica.com/support-center/steel-connection-design-according-to-eurocode",
+     "acces": "libre",
+     "passage": "Section Bolts : Ft,Rd = 0,9·fub·As/γM2 (EN 1993-1-8:2005 tableau 3.4) ; Bp,Rd = 0,6·π·dm·tp·fu/γM2, dm = moyenne entre plats et sur angles de la tête ou de l'écrou, le plus petit ; γM2 = 1,25 par défaut.",
+     "confirme": "Les deux formules de pullOut en traction (Ft,Rd et Bp,Rd) et γM2 = 1,25.",
+     "ecart": ""
+    },
+    {
+     "titre": "Bolts & welds, explanatory notes (Blue Book / Orange Book)",
+     "editeur": "ArcelorMittal (d'après SCI P363)",
+     "url": "https://orangebook.arcelormittal.com/node/170",
+     "acces": "libre",
+     "passage": "Résistance en traction : k2 = 0,63 pour vis fraisées, 0,9 pour les autres ; γM2 = 1,25 ; épaisseur mini contre le poinçonnement obtenue en posant Bp,Rd = Ft,Rd (tableau 3.4).",
+     "confirme": "k2 = 0,9 / 0,63 et γM2 = 1,25 de pullOut.",
+     "ecart": ""
+    },
+    {
+     "titre": "ISO/TR 16224:2012 Technical aspects of nut design (extrait gratuit, p. 5 à 7)",
+     "editeur": "ISO, extrait publié par iTeh Standards",
+     "url": "https://cdn.standards.iteh.ai/samples/55922/8b55461b9c1f4c139dd9c07df7f03824/ISO-TR-16224-2012.pdf",
+     "acces": "libre",
+     "passage": "Équations (5) à (7) d'après Alexander : FSb = 0,6·Rm·ASb·C1·C2, FSn = 0,6·Rmn·ASn·C1·C3 ; C1 = −(s/D)² + 3,8·(s/D) − 2,6 (1,4 ≤ s/D < 1,9) ; C2 = 5,594 − 13,682·Rs + 14,107·Rs² − 6,057·Rs³ + 0,9353·Rs⁴ (1 < Rs < 2,2), 0,897 sinon ; C3 = 0,728 + 1,769·Rs − 2,896·Rs² + 1,296·Rs³ (0,4 < Rs < 1), 0,897 sinon ; aires ASb = π·(meff/P)·D1·[P/2 + (d2 − D1)/√3] (avec 40 % du chanfrein à Dm = 1,026·D1) et ASn = π·(meff/P)·d·[P/2 + (d − D2)/√3]. § 4.3.2.1 et tableau 2 : rapport τ/Rm fixé à 0,6 ; la VDI 2230 recommande 0,70 (4.6, 5.6), 0,65 (8.8), 0,62 (10.9), 0,60 (12.9).",
+     "confirme": "strippingAreas (tan30° = 1/√3, M10 Le = 8 mm : 0,750·π·D1·Le et 0,875·π·d·Le), strippingFactors (mêmes polynômes, 0,897 à Rs = 1 : le polynôme C2 donne 0,8973) et kτ = 0,6 par défaut. Second recoupement des facteurs C1/C2/C3 et de kτ = 0,6 jusque-là « non recoupés ».",
+     "ecart": "C1 : constante 2,6 dans l'ISO contre 2,61 dans MecaStruct (VDI 2230) ; à s/d = 1,6 : 0,92 (ISO) contre 0,91 (MecaStruct), MecaStruct plus prudent de 1 %. Chanfrein : l'ISO compte 40 % de la hauteur du chanfrein, MecaStruct prend la longueur Le saisie sans chanfrein (Le à réduire par l'utilisateur). kτ = 0,6 est prudent pour 4.6 à 10.9 (VDI : 0,62 à 0,70). Dans l'extrait texte, l'ordre du rapport Rs est illisible ; les domaines (C3 pour Rs < 1, écrou le plus faible) imposent Rs = résistance de l'écrou / résistance de la vis, comme MecaStruct."
+    },
+    {
+     "titre": "Errata and comments on VDI 2230 Part 1:2014 (F. Ruoss)",
+     "editeur": "HEXAGON Industriesoftware",
+     "url": "https://hexagon.de/rs/vdi2230e.htm",
+     "acces": "libre",
+     "passage": "Éq. (201) p. 99 : C1 non défini pour s/d < 1,4 ; éq. (202) : C3 = 0,728 + 1,769·Rs − 2,896·Rs² + 1,296·Rs³, maximum à Rs ≈ 0,429, domaine proposé 0,43 à 1 ; éq. (211) : polynôme C2 non continu ; exemples B1, B3, B5 : τB/Rm = 0,62 à 0,65 pour la vis, 0,657 à 0,85 pour l'écrou ou la pièce ; Rs à calculer avec τ et non Rm quand les rapports diffèrent.",
+     "confirme": "Le polynôme C3 de MecaStruct (identique) et l'ordre de grandeur kτ ≈ 0,6 à 0,65 pour les vis ; refus de MecaStruct pour s/d < 1,4 conforme.",
+     "ecart": "1) MecaStruct plafonne C3 à 1 alors que la VDI donne jusqu'à 1,055 vers Rs = 0,43 (MecaStruct plus prudent, jusqu'à 5 %). 2) MecaStruct ramène Rs à 0,4 au lieu de 0,43 (sans effet après le plafond). 3) MecaStruct calcule Rs avec Rm et un seul kτ pour la vis et le taraudage : si le taraudage a un autre rapport τ/Rm (0,8 pour un acier de construction), Rs et le côté critique peuvent changer, comme le signale l'exemple B3."
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Partie Eurocode recoupée par 3 sources indépendantes avec la valeur numérique M10 8.8 (33,4 kN). Facteurs C1/C2/C3 et kτ = 0,6 : désormais deux sources consultables (ISO/TR 16224, extrait libre, et l'errata Hexagon de la VDI 2230), avec trois petits écarts signalés, tous du côté prudent sauf le point 3 (rapport τ/Rm différent entre vis et taraudage). Aires cisaillées : une seule source ouverte (ISO/TR 16224) ; la page Engineers Edge (Machinery's Handbook, tan30° = 0,57735) a répondu 403 et a été écartée."
+  },
+  "base_materiaux": {
+   "sources": [
+    {
+     "titre": "Steel design properties according to EN 1993-1-1:2005+AC2:2009 (§3.2.1, §3.2.6, tableau 3.1)",
+     "editeur": "Eurocode Applied (eurocodeapplied.com)",
+     "url": "https://eurocodeapplied.com/design/en1993/steel-design-properties",
+     "acces": "libre",
+     "passage": "EN 10025-2, t ≤ 40 mm : S235 fy 235 / fu 360 ; S275 275 / 430 ; S355 355 / 490 MPa (40 < t ≤ 80 : 215/360, 255/410, 335/470). E = 210 000 MPa, G ≈ 81 000 MPa (80 769), ν = 0,3, α = 12e-6 /K, ρ ≈ 7850 kg/m³.",
+     "confirme": "S235, S275, S355 : Re = 235 / 275 / 355 MPa, E = 210 GPa, G = 80,77 GPa, ν = 0,3, α = 1,2e-5, ρ = 7850 identiques. S355 Rm = 490 identique.",
+     "ecart": "Rm de S235 : application 340 MPa, tableau 3.1 360 MPa (t ≤ 40 et 40-80) ; Rm de S275 : application 410 MPa, tableau 3.1 430 MPa pour t ≤ 40 (410 seulement pour 40 < t ≤ 80). L'application est du côté prudent pour S235 et S275."
+    },
+    {
+     "titre": "Non-alloy structural steels (EN 10025-2)",
+     "editeur": "Salzgitter Flachstahl",
+     "url": "https://www.salzgitter-flachstahl.de/en/products/hot-rolled-products/steel-grades/non-alloy-structural-steels.html",
+     "acces": "libre",
+     "passage": "ReH min : S235JR 235 (e ≤ 16) / 225 ; S275JR 275 / 265 ; S355JR 355 / 345 MPa. Rm pour e ≥ 3 mm : S235JR 360-510, S275JR 410-560, S355JR 470-630 MPa (e < 3 mm : 360-510, 430-580, 510-680).",
+     "confirme": "Re S235/S275/S355 = 235/275/355 (valeurs pour e ≤ 16 mm). S275 Rm = 410 = borne basse EN 10025-2 pour e ≥ 3 mm.",
+     "ecart": "S235 Rm application 340 MPa < 360 MPa (borne basse EN 10025-2 à toute épaisseur jusqu'à 100 mm). S355 Rm application 490 MPa > 470 MPa (borne basse EN 10025-2 pour e ≥ 3 mm) mais = valeur du tableau 3.1 de l'EN 1993-1-1."
+    },
+    {
+     "titre": "Steel grades : S355 (EN 10025-2)",
+     "editeur": "ArcelorMittal Constructalia",
+     "url": "https://constructalia.arcelormittal.com/en/steel-grades/s355",
+     "acces": "libre",
+     "passage": "S355 : Re ≥ 355 MPa jusqu'à 16 mm, puis 345, 335, 325, 315, 295 MPa selon l'épaisseur ; Rm 470-630 MPa (tableau mal structuré à la lecture).",
+     "confirme": "S355 Re = 355 MPa (petites épaisseurs).",
+     "ecart": ""
+    },
+    {
+     "titre": "Material specification sheet C45 (1.0503), selon DIN EN 10083",
+     "editeur": "Saarstahl",
+     "url": "https://en.saarstahl.com/app/uploads/2024/03/20160401102929-0503_C45.pdf",
+     "acces": "libre",
+     "passage": "+QT, d < 16 mm : Rp0,2 ≥ 490, Rm 700-850 N/mm² (16-40 : 430 / 650-800). +N, d < 16 : Rp0,2 ≥ 340, Rm ≥ 620 (16-100 : 305 / 580).",
+     "confirme": "« C45 (1.0503) normalisé (C45N) » Re 340 / Rm 620 et « C45 trempé-revenu (C45V) » Re 490 / Rm 700 : identiques (d < 16 mm).",
+     "ecart": "« C45E (XC48) normalisé » 345 / 640 MPa et « C45E (XC48) trempé-revenu » 500 / 710 MPa, ainsi que « XC 48 » 360 / 630 MPa, ne correspondent à aucune ligne de la fiche (340/620 et 490/700-850 pour d < 16) : écart de 1,5 à 6 %, à justifier ou aligner."
+    },
+    {
+     "titre": "Material Data Sheet Stainless Steel 1.4307 - 304L (11/2017)",
+     "editeur": "thyssenkrupp Materials (UK)",
+     "url": "https://ucpcdn.thyssenkrupp.com/_binary/UCPthyssenkruppBAMXUK/c28305bf-bca8-4284-b29a-5e7430c3efd4/stainless-steel-1.4307-304l.pdf",
+     "acces": "libre",
+     "passage": "Masse volumique 8000 kg/m³, dilatation 17,2e-6 /K, module d'élasticité 193 GPa ; Rp min 200 MPa, Rm 500 à 700 MPa (produits plats ASTM A240).",
+     "confirme": "Inox 304L : E application 195 GPa contre 193 (écart 1 %) ; Rm 485 proche de 500.",
+     "ecart": "Inox 304L : Re application 170 MPa < 200 MPa (fiche), Rm 485 < 500 MPa, ρ 7900 contre 8000 kg/m³, α 16e-6 contre 17,2e-6. E 195 contre 193 GPa."
+    },
+    {
+     "titre": "Fiche technique 1.4307 X2CrNi18-9 (EN 10088-3)",
+     "editeur": "Deutsche Edelstahlwerke / Swiss Steel Group",
+     "url": "https://swisssteel-group.com/content-media/documents/Data-Sheets/Stainless-Steel/Datenblatt_4307_UK.pdf",
+     "acces": "libre",
+     "passage": "Masse volumique 7,90 kg/dm³ ; dilatation 20-100 °C 16,0e-6 /K ; recuit : Rp0,2 ≥ 175 N/mm² (typique 340), Rm 450-680 (typique 630), A5 ≥ 45 %.",
+     "confirme": "Inox 304L : ρ 7900 et α 16e-6 identiques ; Rm 485 dans la plage 450-680.",
+     "ecart": "Inox 304L : Re application 170 MPa légèrement sous le minimum 175 MPa de cette fiche (barres EN 10088-3)."
+    },
+    {
+     "titre": "Aluminium Alloy 6061 T6 Extrusions (datasheet)",
+     "editeur": "Aalco Metals",
+     "url": "https://www.aalco.co.uk/datasheets/Aluminium-Alloy-6061-T6-Extrusions_145.ashx",
+     "acces": "libre",
+     "passage": "Masse volumique 2,70 g/cm³, E 70 GPa, dilatation 23,4e-6 /K ; BS EN 755-2:2008 : Rp0,2 min 240 MPa, Rm min 260 MPa (filés jusqu'à 200 mm).",
+     "confirme": "6061-T6 : E 70 GPa, ρ 2700, Re 240 MPa identiques ; α 23,3e-6 contre 23,4e-6.",
+     "ecart": "6061-T6 : Rm application 290 MPa, minimum EN 755-2 260 MPa (la valeur 290 est plutôt une valeur typique ; Re et Rm ne viennent donc pas du même référentiel)."
+    },
+    {
+     "titre": "7075 aluminium alloy",
+     "editeur": "Wikipedia (encyclopédie collaborative, citant ASM et l'Aluminum Association)",
+     "url": "https://en.wikipedia.org/wiki/7075_aluminium_alloy",
+     "acces": "libre",
+     "passage": "Masse volumique 2,81 g/cm³, E 71,7 GPa, ν 0,33, dilatation 2,36e-5 /K ; T6 : Rm 510-540 MPa, limite d'élasticité au moins 430-480 MPa.",
+     "confirme": "7075-T6 : ρ 2810, ν 0,33, α 2,35e-5, Re 460 (dans 430-480), Rm 520 (dans 510-540) ; E 72 contre 71,7 GPa (0,4 %).",
+     "ecart": ""
+    },
+    {
+     "titre": "AMS QQ-A-250/13 7075 Technical Datasheet (tôle Alclad T6)",
+     "editeur": "Smiths Metal Centres",
+     "url": "https://www.smithmetal.com/pdf/aluminium/us/ams-qqa-250-13-7075.pdf",
+     "acces": "libre",
+     "passage": "Minima Alclad T6 : 0,063-0,187 in : Rm 74 ksi, Rp0,2 64 ksi (épaisseurs plus faibles : 68 à 72 / 58 à 62 ksi).",
+     "confirme": "7075-T6 : 74 ksi = 510 MPa et 64 ksi = 441 MPa, ordre de grandeur de l'application (Rm 520, Re 460) ; tôle plaquée, donc un peu plus faible que le 7075 nu.",
+     "ecart": ""
+    },
+    {
+     "titre": "Titanium Alloys - Ti6Al4V Grade 5 (properties)",
+     "editeur": "AZoM",
+     "url": "https://www.azom.com/properties.aspx?ArticleID=1547",
+     "acces": "libre",
+     "passage": "Masse volumique 4,429-4,512 Mg/m³, E 110-119 GPa, ν 0,31-0,37, Rm 862-1200 MPa, limite élastique 786-910 MPa, dilatation 8,7-9,1e-6 /K.",
+     "confirme": "Titane TA6V : ρ 4430, E 110, ν 0,34, Re 830, Rm 900 : tous dans les plages.",
+     "ecart": "TA6V : α application 8,6e-6 /K, légèrement sous la plage 8,7-9,1e-6."
+    },
+    {
+     "titre": "Ti-6Al-4V",
+     "editeur": "Wikipedia",
+     "url": "https://en.wikipedia.org/wiki/Ti-6Al-4V",
+     "acces": "libre",
+     "passage": "Plages typiques : ρ 4,429-4,512 g/cm³, E 104-113 GPa, ν 0,31-0,37, Re 880-920 MPa, Rm 900-950 MPa.",
+     "confirme": "TA6V : E 110, ν 0,34, ρ 4430, Rm 900 dans les plages.",
+     "ecart": "TA6V : Re application 830 MPa sous la plage typique 880-920 MPa (830 ressemble à un minimum de spécification, pas à une valeur typique)."
+    },
+    {
+     "titre": "EN 338:2016, Table 1 (implémentation de la bibliothèque Blueprints)",
+     "editeur": "Blueprints (documentation readthedocs)",
+     "url": "https://blueprints.readthedocs.io/en/stable/API%20reference/codes/eurocode/en_338_2016/chapter_5_classification_of_structural_timber/table_1/",
+     "acces": "libre",
+     "passage": "C24 : fm,k = 24 N/mm², E0,mean = 11,0 kN/mm², ρmean = 420 kg/m³.",
+     "confirme": "Bois C24 : Re = Rm = 24 MPa (= fm,k), E = 11 GPa, ρ = 420 kg/m³ identiques.",
+     "ecart": ""
+    },
+    {
+     "titre": "Structural softwood strength classes (BS EN 338)",
+     "editeur": "The Engineering ToolBox",
+     "url": "https://www.engineeringtoolbox.com/amp/structural-softwood-strength-classes-d_1804.html",
+     "acces": "libre",
+     "passage": "C24 : résistance en flexion 24 MPa, masse volumique typique 420 kg/m³.",
+     "confirme": "Bois C24 : 24 MPa et 420 kg/m³ identiques.",
+     "ecart": ""
+    },
+    {
+     "titre": "Concrete design properties according to EN 1992-1-1 (tableau 3.1)",
+     "editeur": "Eurocode Applied",
+     "url": "https://eurocodeapplied.com/design/en1992/concrete-design-properties",
+     "acces": "libre",
+     "passage": "C25/30 : fck 25, fcm 33, Ecm 31 476 MPa ; C30/37 : fck 30, fcm 38, Ecm 32 837 MPa ; ν 0,2 ; α 10e-6 /K ; ρ ≈ 2500 kg/m³ (granulats quartzite).",
+     "confirme": "Béton C25/30 : Re 25 (fck), Rm 33 (fcm), E 31 GPa (Ecm 31,5 arrondi), ν 0,2, α 1e-5, ρ 2500 ; C30/37 : 30 / 38 / 33 GPa (Ecm 32,8).",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Échantillon vérifié : S235, S275, S355, C45 (N et QT), inox 304L, 6061-T6, 7075-T6, TA6V, bois C24, béton C25/30 et C30/37. Recoupé à 2 sources ou plus : aciers S (EN 1993 + Salzgitter + Constructalia), 304L, 7075, TA6V, C24 ; une seule source ouverte : C45, 6061-T6, bétons. Non vérifiés faute de source ouverte : fontes FGL/FGS, laitons, bronzes, cuivres, polymères, zamak, Invar, Inconel, aciers alliés (42CrMo4, etc.). MatWeb et ASM (asm.matweb.com) n'ont pas répondu (délai dépassé, 403), makeitfrom 403 : écartés. Écarts principaux : Rm de S235 (340 au lieu de 360) et de S275 (410 au lieu de 430) ; 304L Re 170 / ρ 7900 selon la fiche ; 6061-T6 Rm 290 (typique) avec Re 240 (minimum) ; Re du TA6V 830 sous les valeurs typiques ; variantes C45E et XC48 différentes de l'EN 10083-2."
+  },
+  "base_profiles": {
+   "sources": [
+    {
+     "titre": "Sections and Merchant Bars : catalogue de profilés (FR/EN/DE), dimensions selon EN 10365:2017",
+     "editeur": "ArcelorMittal Europe - Long Products",
+     "url": "https://sections.arcelormittal.com/repository2/Sections/Sections_MB_ArcelorMittal_FR_EN_DE.pdf",
+     "acces": "libre",
+     "passage": "Tableaux des dimensions (G, h, b, tw, tf, r ou r1/r2, A) et des valeurs statiques (Iy, Wel.y, Iz, Wel.z) pour IPE, HE A/B, IPN, UPN. Exemples : IPE 300 42,2 kg/m, A 53,8 cm², Iy 8356 cm⁴ ; HE 200 A 42,3 kg/m, r 18 ; UPN 100 r1 9, r2 5.",
+     "confirme": "Comparaison automatique de 77 profilés (tous les IPE, HEA, HEB, IPN et UPN de profiles.json sauf IPE 100, UPN 240 et UPN 280, vérifiés à la main) sur 11 grandeurs (masse, h, b, tw, tf, r, A, Iy, Wel.y, Iz, Wel.z ; l'axe fort s'appelle z dans l'application) : tout concorde à moins de 0,6 %, sauf les cas de la case écart. IPE 100 (8,1 kg/m, 10,3 cm², Iy 171, Iz 15,91), UPN 240 (33,2 kg/m, Iy 3600, Iz 248) et UPN 280 (41,8 kg/m, dimensions, A 53,3 ; inerties non relues) concordent aussi.",
+     "ecart": "Rayon UPN : l'application prend r = tf, le catalogue donne r1 : UPN 100 8,5 contre 9 mm, UPN 160 10,5 contre 11, UPN 200 11,5 contre 12, UPN 220 12,5 contre 13 (4 à 6 %, effet négligeable sur A et I, qui concordent). IPN 80 : masse 5,94 contre 5,9 kg/m (0,7 %, arrondi du catalogue)."
+    },
+    {
+     "titre": "British Steel European IPE sections datasheet",
+     "editeur": "British Steel",
+     "url": "https://www.britishsteel.co.uk/wp-content/uploads/2026/02/british-steel-european-ipe-sections-datasheet.pdf",
+     "acces": "libre",
+     "passage": "IPE 200 : 22,4 kg/m, 200 × 100 × 5,6 × 8,5, r 12, Iy 1943, Iz 142 cm⁴ ; IPE 400 : 66,3 kg/m, r 20, Iy 23 015 ; IPE 600 : 122,0 kg/m, r 20, Iy 90 952, Iz 3384 cm⁴.",
+     "confirme": "IPE 200 identique (masse, dimensions, Iy 1943, Iz 142,4) ; IPE 400 masse 66,3 identique ; IPE 600 dimensions h, b, tw, tf identiques.",
+     "ecart": "Pour les grands IPE, British Steel lamine un rayon r = 20 mm au lieu de 21-24 mm : IPE 400 Iy 23 015 contre 23 130 (application = ArcelorMittal), IPE 600 masse 122,0 contre 122,4 kg/m et Iy 90 952 contre 92 080 cm⁴ (1,2 %). Différence entre producteurs, pas une erreur de l'application."
+    },
+    {
+     "titre": "British Steel European HE sections datasheet",
+     "editeur": "British Steel",
+     "url": "https://www.britishsteel.co.uk/wp-content/uploads/2026/02/british-steel-european-he-sections-datasheet.pdf",
+     "acces": "libre",
+     "passage": "HE 300 A 88,3 kg/m, Iy 18 263, Iz 6310 ; HE 500 A 155,0 kg/m, Iy 86 975, Iz 10 367 ; HE 300 B 117,0 kg/m, Iy 25 166, Iz 8563 ; HE 400 B 155,0 kg/m, Iy 57 681, Iz 10 819 ; HE 200 A et B avec r 20 mm.",
+     "confirme": "HEA 300 (88,3 ; 18 260 ; 6310), HEA 500 (155,1 ; 86 970 ; 10 370), HEB 300 (117 ; 25 170 ; 8563), HEB 400 (155,3 ; 57 680 ; 10 820) : concordance à moins de 0,2 %.",
+     "ecart": "HE 200 A et HE 200 B : British Steel r = 20 mm (Iy 3733 et 5737 cm⁴) contre r = 18 mm dans l'application et chez ArcelorMittal (3692 et 5696) : variante de producteur, environ 1 %."
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "IPE, HEA, HEB, IPN et UPN sont recoupés (ArcelorMittal pour 80 profilés, British Steel pour les IPE et HE) : la base suit ArcelorMittal / EN 10365. Les 9 UAP (UAP 80 à 300) ne sont pas dans ces catalogues et restent non vérifiés ; l'application y prend aussi r = tf. La base n'a pas de tubes (le brief en parlait). Tata Steel et le texte d'EN 10365 n'ont pas été ouverts (catalogue introuvable ou norme payante)."
+  },
+  "beam": {
+   "sources": [
+    {
+     "titre": "Steel Buildings in Europe. Multi-Storey Steel Buildings, Part 8 : Design software - Section capacity (annexe A, Worked Examples)",
+     "editeur": "Projet européen Steel Buildings in Europe (ArcelorMittal, SCI et partenaires), hébergé par SteelConstruction.info",
+     "url": "https://www.SteelConstruction.info/images/8/8f/SBE_MS8.pdf",
+     "acces": "libre",
+     "passage": "Worked Example 1 (Bending moment resistance, IPE 500 S355, L = 3,8 m, C1 = 1,77 : classement, Mcr, λ̄LT, ΦLT, χLT, §6.3.2.2 et §6.3.2.3) et Worked Example 5 (Av = A − 2·b·tf + (tw + 2r)·tf, Vpl,Rd = Av·fy/(√3·γM0), §6.2.6)",
+     "confirme": "Recoupement numérique avec ec3Bending et ec3LateralTorsional sur les mêmes données : Wpl,y = 2194,1 cm³ (source 2194), Av = 6035 mm² et Vpl,Rd = 1237 kN (source 6035 mm² et 1237 kN), classe 1, Mcr = 1559 kNm (source 1556), λ̄LT = 0,707 (0,708), courbe c (h/b = 2,5 > 2), ΦLT = 0,762 (0,763), χLT = 0,8216 (0,822). Les petits écarts viennent de Iw : l'application prend Iz·(h − tf)²/4 = 1254·10⁹ mm⁶, l'exemple le catalogue 1249·10⁹ mm⁶.",
+     "ecart": "L'exemple applique ensuite le coefficient f de 6.3.2.3(2) (kc = 0,75 pour un moment linéaire ψ = 0) : χLT,mod = 0,937 et Mb,Rd = 730 kNm. L'application ne prend pas f (choix documenté dans ec3LateralTorsional, côté sécurité) : Mb,Rd = 640 kNm, soit 12 % de moins que l'exemple."
+    },
+    {
+     "titre": "NCCI SN003a-EN-EU : Elastic critical moment for lateral torsional buckling",
+     "editeur": "Access Steel (SCI, CTICM et partenaires), copie hébergée par l'Université Politehnica de Timișoara",
+     "url": "https://dan.ct.upt.ro/fire/files/NCCI_SN003a-EN-EU.pdf",
+     "acces": "libre",
+     "passage": "§2, équation (3) (cas C2·zg = 0 : charge au centre de cisaillement ou moment linéaire) et équation (4) : Iw = Iz·(h − tf)²/4 pour les profils en I doublement symétriques ; tableau 3.1 (C1 = 1,00 pour ψ = +1, 1,77 pour ψ = 0) et tableau 3.2 (C1 = 1,127 et 1,348 pour charge répartie et charge centrée)",
+     "confirme": "Même formule que ec3LateralTorsional : Mcr = C1·π²·E·Iz/L²·√(Iw/Iz + L²·G·It/(π²·E·Iz)) avec Iw = Iz·(h − tf)²/4. Pour un IPE 300 : 604·10⁴ × 289,3²/4 = 0,126 dm⁶, égal à la valeur du catalogue ArcelorMittal (0,126 dm⁶).",
+     "ecart": "L'application ne garde que C1 (k = kw = 1, pas de terme C2·zg) : une charge appliquée sur l'aile supérieure (zg > 0), plus défavorable, n'est pas couverte. C'est écrit dans la docstring (« niveau d'application de la charge » non pris en compte)."
+    },
+    {
+     "titre": "Member design (EN 1993-1-1 : résistance des barres)",
+     "editeur": "SteelConstruction.info (SCI et BCSA)",
+     "url": "https://www.steelconstruction.info/Member_design",
+     "acces": "libre",
+     "passage": "Sections « Shear resistance », « Flexural buckling », « Lateral torsional buckling » et « Interaction » : Av = A − 2b·tf + (tw + 2r)·tf pour les I et H laminés ; α = 0,21 / 0,34 / 0,49 / 0,76 pour les courbes a à d ; β = 0,75 et λ̄LT,0 = 0,4 pour les laminés ; plafonds conservatifs kyy ≤ 1,8·Cmy (classes 1-2), 1,6·Cmy (classe 3), kzy ≤ 1,0",
+     "confirme": "Même aire de cisaillement que ec3Bending, mêmes α (tableaux 6.1 et 6.3), mêmes β et λ̄LT,0 que ec3LateralTorsional. Les kyy et kzy de ec3Interaction (annexe B) respectent ces plafonds : Cmy·(1 + 0,8·nY) ≤ 1,8·Cmy et Cmy·(1 + 0,6·nY) ≤ 1,6·Cmy pour nY ≤ 1, kzy ≤ 1.",
+     "ecart": "La page cite l'annexe nationale britannique pour β et λ̄LT,0 (identiques aux valeurs recommandées de l'EN). Les formules complètes de l'annexe B ne sont pas écrites dans le texte (images) : seuls les plafonds sont recoupés."
+    },
+    {
+     "titre": "Beam table : simply supported beams, cantilever beams (slope, deflection, elastic curve)",
+     "editeur": "Missouri University of Science and Technology (cours 2210)",
+     "url": "https://web.mst.edu/jthomas/classes/2210/formulas/mst_beam_table.pdf",
+     "acces": "libre",
+     "passage": "Simply supported beams, cas 1 (charge centrée : vmax = −PL³/48EI) et cas 4 (charge répartie : vmax = −5wL⁴/384EI) ; Cantilever beams, cas 1 (charge en bout : vmax = −PL³/3EI)",
+     "confirme": "Recoupement numérique avec solveBeam + deflection (méthode d'intégration, L = 4 m, EI = 1,68 MN·m²) : 5qL⁴/384EI = 3,968 mm (application 3,968 mm, q = 2 kN/m), PL³/48EI = 0,794 mm et PL³/3EI = 12,70 mm (P = 1 kN) : identiques à 10⁻¹² près. Mmax = qL²/8 = 4000 N·m identique.",
+     "ecart": ""
+    },
+    {
+     "titre": "Fixed end moment",
+     "editeur": "Wikipédia (en complément)",
+     "url": "https://en.wikipedia.org/wiki/Fixed_end_moment",
+     "acces": "libre",
+     "passage": "Tableau des moments d'encastrement : charge uniformément répartie, M = ∓qL²/12",
+     "confirme": "Poutre bi-encastrée, q = 2 kN/m, L = 4 m : solveBeam donne MA = 2666,7 N·m = qL²/12. Console appuyée (encastrée-appui simple) : réactions 5000 et 3000 N = 5qL/8 et 3qL/8, MA = qL²/8 (formules classiques, recoupées aussi par les tests golden contre MATLAB).",
+     "ecart": ""
+    },
+    {
+     "titre": "ME111 Lecture 26 : Failure due to time-varying loads (fatigue)",
+     "editeur": "Stanford University, ME111 (P. Pinsky)",
+     "url": "https://web.stanford.edu/class/me111/handouts/lecture_26.pdf",
+     "acces": "libre",
+     "passage": "§26.7-26.8 : Sn' ≈ 0,5·Sut pour Sut < 1400 MPa, Sn' ≈ 700 MPa au-delà, limite corrigée Sn = CL·CG·CS·Sn' ; §26.10-26.11 : droite de Goodman σa/Sn + σm/Sut = 1 et coefficient de sécurité à rapport σa/σm constant",
+     "confirme": "Même modèle que goodman() : Se = ka·kb·min(0,5·Rm ; 700 MPa) et n = 1/(σa/Se + σm/Rm). Exemple : σmax = 200 MPa, R = 0, Rm = 600 MPa, ka = kb = 1 → σa = σm = 100 MPa, Se = 300 MPa, n = 2,00 (application 2,00) ; avec Rm = 1600 MPa, Se plafonné à 700 MPa (application 700 MPa, n = 4,87).",
+     "ecart": "Le cours ajoute la vérification à la limite élastique (droite de Langer, σa + σm ≤ Sy) : l'application ne la fait pas dans goodman()."
+    },
+    {
+     "titre": "Machine Design II, Lesson 3 (endurance limit, modifying factors, Kf)",
+     "editeur": "NPTEL, Indian Institute of Technology Madras (K. Gopinath et M. M. Mayuram)",
+     "url": "https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/1_4.pdf",
+     "acces": "libre",
+     "passage": "« Endurance Strength Modification Factors » : Se = ka·kb·kc·kd·ke·Se' ; « Endurance - Limit - Preliminary Observations » : Se' de 40 à 60 % de Sut jusqu'à 1400 MPa, palier vers 700 MPa ; définition de Kf",
+     "confirme": "Source indépendante de Stanford pour l'estimation Se' = 0,5·Rm plafonnée à 700 MPa (aciers) et pour le produit des facteurs de Marin utilisé par goodman() (ka, kb).",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Sept sources parce que la page regroupe trois calculs distincts, chacun recoupé par au moins deux sources indépendantes : flexion et flèches (MST + Wikipédia + tests golden), Eurocode 3 (SBE MS8 + SN003a + SteelConstruction.info), fatigue (Stanford + NPTEL ; la source de sources.py, le cours de fatigue de Bordeaux, n'est pas en ligne). Non recoupés : le voilement de l'âme par cisaillement (ec3WebShear, EN 1993-1-5 §5) et les formules complètes de l'annexe B (seuls leurs plafonds le sont). L'exemple SBE confirme aussi les limites de classe 72ε (âme fléchie) et 9ε (aile)."
+  },
+  "cis": {
+   "sources": [
+    {
+     "titre": "OPTI 222 Mechanical Design in Optical Engineering : Shear Stresses in Beams",
+     "editeur": "University of Arizona, Wyant College of Optical Sciences",
+     "url": "https://wp.optics.arizona.edu/optomech/wp-content/uploads/sites/53/2016/10/OPTI_222_W10.pdf",
+     "acces": "libre",
+     "passage": "p. 54 (τ = VQ/(Ib), répartition parabolique, τmax = 3V/2A) et p. 55 (section circulaire τmax = 4V/3A)",
+     "confirme": "Jourawski τ(y) = T·Q(y)/(Iz·b(y)) et les facteurs k = τmax/τmoy : jourawski() donne kNum = 1,5000 pour un rectangle et 1,3333 pour un disque.",
+     "ecart": ""
+    },
+    {
+     "titre": "Strength of Materials, Lecture 6.2 : shear stress in beams (problèmes 1 à 4)",
+     "editeur": "IIT Madras (Prof. M. S. Sivakumar), NPTEL",
+     "url": "https://archive.nptel.ac.in/content/storage2/courses/112106141/Pdfs/6_2.pdf",
+     "acces": "libre",
+     "passage": "Problème 1 (τ = VQ/(Ib), τ = V/(2I)·((d/2)² − y1²), τmax = 3V/(2bh)) ; problème 3 (poutre 50 × 50 mm, V = 15 kN, τmax = 9 MPa)",
+     "confirme": "Problème 3 : shear() avec T = 15 kN, S = 2500 mm², k = 1,5 donne τmax = 9,0 MPa, et jourawski() sur un rectangle 50 × 50 mm avec T = 15 kN donne aussi 9,0 MPa.",
+     "ecart": ""
+    },
+    {
+     "titre": "Yield and Plastic Flow (MIT 3.11 Mechanics of Materials, D. Roylance)",
+     "editeur": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/3-11-mechanics-of-materials-fall-1999/913c0305981479e7474e1a229f53d2d9_MIT3_11F99_yield.pdf",
+     "acces": "libre",
+     "passage": "p. 2 (Tresca : k = Y/2) et p. 4-5 (von Mises en cisaillement pur : k = Y/√3)",
+     "confirme": "Résistance au glissement τe = Re/2 (Tresca) et τe = Re/√3 (von Mises) de _tauE() : pour Re = 235 MPa, 117,5 et 135,68 MPa, identiques à l'application.",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Matage (P = F/S), clavette (F = 2C/D, L ≥ 4C/(D·b·Padm), L ≥ 2C/(a·D·τadm)) et goupille (P = 2F/(d·e), τ = 4F/(n·π·d²)) ne sont pas couverts par ces sources : à recouper à part si besoin. γ = τ/G n'a pas de source dédiée ici (loi de Hooke en cisaillement, voir hoo)."
+  },
+  "conv": {
+   "sources": [
+    {
+     "titre": "NIST Guide to the SI (SP 811), Appendix B.8 : Factors for units listed alphabetically",
+     "editeur": "NIST (National Institute of Standards and Technology)",
+     "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b8",
+     "acces": "libre",
+     "passage": "Facteurs vers le SI : pied 0,3048 m (exact), pouce 0,0254 m (exact), in² 6,4516e-4 m² (exact), in⁴ 4,162314e-7 m⁴, kgf 9,80665 N (exact), lbf 4,448222 N, kip 4,448222e3 N, lbf·in 0,1129848 N·m, lbf·ft 1,355818 N·m, psi 6,894757e3 Pa, ksi 6,894757e6 Pa, bar 1e5 Pa (exact), kgf/cm² 9,80665e4 Pa (exact), lb/ft³ 16,01846 kg/m³, lb/in³ 2,767990e4 kg/m³, lbf/in 175,1268 N/m, lbf/ft 14,59390 N/m, degré 1,745329e-2 rad, minute d'angle 2,908882e-4 rad, seconde 4,848137e-6 rad.",
+     "confirme": "20 facteurs de units.json comparés (ft, in, in², in⁴, kgf, lbf, kip, lbf.in, lbf.ft, psi, ksi, bar, kgf/cm², lb/ft³, lb/in³, lbf/in, lbf/ft, °, arcmin, arcsec) : écart relatif maximal 2,6e-7, c'est-à-dire seulement l'arrondi à 7 chiffres de NIST (l'application garde plus de chiffres). Exemple : psi application 6894,757293168 Pa, NIST 6894,757 Pa.",
+     "ecart": ""
+    },
+    {
+     "titre": "NIST Guide to the SI (SP 811), Chapter 5 : Units outside the SI",
+     "editeur": "NIST",
+     "url": "https://www.nist.gov/pml/special-publication-811/nist-guide-si-chapter-5-units-outside-si",
+     "acces": "libre",
+     "passage": "Degré = π/180 rad, minute d'angle = π/10 800 rad, seconde = π/648 000 rad (unités admises avec le SI) ; bar = 1e5 Pa (admis mais déconseillé) ; kilogramme-force = 9,806 65 N (à ne pas employer).",
+     "confirme": "° = 0,017453292519943295 rad (= π/180), arcmin = π/10800, arcsec = π/648000, bar = 100000 Pa, kgf = 9,80665 N : identiques aux définitions exactes.",
+     "ecart": ""
+    },
+    {
+     "titre": "Résolution de la 3e CGPM (1901) : déclaration sur l'unité de masse et la définition du poids ; valeur conventionnelle de gn",
+     "editeur": "BIPM (Bureau international des poids et mesures)",
+     "url": "https://www.bipm.org/en/committees/cg/cgpm/3-1901/resolution-2",
+     "acces": "libre",
+     "passage": "Adopte pour l'accélération normale de la pesanteur la valeur 980,665 cm/s² ; le poids est une force égale à la masse multipliée par l'accélération de la pesanteur.",
+     "confirme": "gn = 9,80665 m/s², donc kgf = 9,80665 N, tf = 9806,65 N (1000 kgf), kgf·m = 9,80665 N·m, kgf·cm = 0,0980665 N·m, kgf/mm² = 9 806 650 Pa : tous exacts dans units.json.",
+     "ecart": ""
+    },
+    {
+     "titre": "NIST Handbook 44 (2026), Appendix C : General Tables of Units of Measurement",
+     "editeur": "NIST, Office of Weights and Measures",
+     "url": "https://www.nist.gov/document/2026-nist-handbook-44-appendix-c",
+     "acces": "libre",
+     "passage": "1 pouce = 2,54 cm exactement ; 1 livre avoirdupois = 0,453 592 37 kg (chiffres soulignés = exacts).",
+     "confirme": "Avec gn = 9,80665 : lbf = 0,45359237 × 9,80665 = 4,4482216152605 N, identique au facteur de l'application ; psi = lbf/in² = 6894,757293168 Pa, identique à 12 chiffres.",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Tous les facteurs vérifiés sont exacts ou égaux à la définition à l'arrondi NIST près. Deux points à connaître : (1) « tf » vaut 1000 kgf = 9806,65 N (tonne-force métrique), et non la « ton-force » américaine de NIST (2000 lbf = 8896,443 N) ; le libellé pourrait le préciser. (2) Le brief citait le cheval-vapeur, mais units.json n'a aucune unité de puissance (rien à vérifier ; NIST donne 1 ch métrique = 735,4988 W si on l'ajoute). °F est un intervalle (5/9 K) et 1/°F = 1,8 /K : cohérent avec NIST. Les alias « C » et « F » renvoient volontairement une erreur."
+  },
+  "eff": {
+   "sources": [
+    {
+     "titre": "Torque coefficient (K factor) table",
+     "editeur": "AmesWeb",
+     "url": "https://amesweb.info/Screws/torque-coefficient-k-factor-table.aspx",
+     "acces": "libre",
+     "passage": "Tableau des K : non plaquée noire 0,30 ; zinguée 0,20 ; lubrifiée 0,18 ; cadmiée 0,16 ; attribué à Shigley's Mechanical Engineering Design, 8e éd., p. 427.",
+     "confirme": "Les quatre valeurs de K proposées par MecaStruct (0,30 / 0,20 / 0,18 / 0,16) et leur origine Shigley (tableau 8-15).",
+     "ecart": ""
+    },
+    {
+     "titre": "Bolt Torque Calculator",
+     "editeur": "The Engineering ToolBox",
+     "url": "https://www.engineeringtoolbox.com/bolt-torque-load-calculator-d_2065.html",
+     "acces": "libre",
+     "passage": "T = K·F·d·(1 − l/100) ; K pour vis en acier doux 1/4\" à 1\" : sec 0,2 ; noire 0,3 ; zinguée 0,2 ; légèrement lubrifiée 0,18 ; cadmiée 0,16.",
+     "confirme": "T = K·F·d (l = 0) et mêmes K. Exemple : M10, F = 29,6 kN, K = 0,20 donne T = 59,2 N·m, comme MecaStruct (0,2 × 29 600 × 10 / 1000).",
+     "ecart": "Le facteur de lubrification l n'existe pas dans MecaStruct : il faut le reporter dans K."
+    },
+    {
+     "titre": "Torque and Tension in Bolts (fasteners introduction)",
+     "editeur": "eFunda",
+     "url": "https://www.efunda.com/DesignStandards/screws/fasteners_intro.cfm",
+     "acces": "libre",
+     "passage": "Relation couple-précharge avec d diamètre nominal ; K entre 0,15 et 0,3 pour les petites et moyennes vis ; sec 0,2, noire 0,3, zinguée 0,2, cadmiée 0,16, lubrifiée 0,15 à 0,18.",
+     "confirme": "Mêmes valeurs de K que MecaStruct pour noire, zinguée et cadmiée.",
+     "ecart": "Lubrifiée : 0,15 à 0,18 (MecaStruct propose 0,18, haut de la fourchette)."
+    },
+    {
+     "titre": "Fasteners and Specialty Hardware (cours d'optomécanique, chapitre 20)",
+     "editeur": "University of Arizona, Wyant College of Optical Sciences",
+     "url": "https://wp.optics.arizona.edu/optomech/wp-content/uploads/sites/53/2016/08/20-Fasteners.pdf",
+     "acces": "libre",
+     "passage": "Note 1 du tableau « Suggested Tightening Torque Values » : couples calculés par T = K·D·P (K coefficient couple-frottement, D diamètre nominal, P effort de serrage).",
+     "confirme": "La relation T = K·F·d de targetForce, avec d diamètre nominal.",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Formule et valeurs de K recoupées par 3 sites indépendants (dont 2 citent Shigley) et un cours universitaire. Comparaison utile : le couple VDI 2230 de MecaStruct pour M10 8.8, μ = 0,12 (48,8 N·m pour 29,6 kN) équivaut à K = 0,165, plus bas que K = 0,20 (zinguée). DuPont (https://www.dupont.com/knowledge/know-your-fastener-k-factor.html, ouvert) donne K = 0,25 à sec et 0,16 avec un lubrifiant MoS2, fourchette 0,1 à 0,25 : K reste très dispersé, à mesurer."
+  },
+  "emb": {
+   "sources": [
+    {
+     "titre": "3.4 Solved Problems - Clutch Drive System Design",
+     "editeur": "Glasgow Caledonian University (edshare)",
+     "url": "https://edshare.gcu.ac.uk/3303/2/files/clutches%20_worked_examples.pdf",
+     "acces": "libre",
+     "passage": "Problème 1 : deux faces, Ø 204/356 mm, μ = 0,4, p = 172 kPa : W = 11,49 kN ; pression uniforme T = 1318 N·m ; usure uniforme T = 1287 N·m ; pmax au rayon intérieur 236 kPa.",
+     "confirme": "brakeTorque(11 499 N, 0.4, 2, 178, 102) : 1319,5 N·m (pression) et 1287,9 N·m (usure) ; maxPressure (usure) = 0,236 MPa. Écart 0,1 % dû à l'arrondi de W par la source.",
+     "ecart": ""
+    },
+    {
+     "titre": "Friction, ch. 10 (§ 10.32 et 10.33, embrayages à disques)",
+     "editeur": "Mustansiriyah University (support de cours, reprend Khurmi)",
+     "url": "https://uomustansiriyah.edu.iq/media/lectures/5/5_2021_12_20!09_47_06_PM.pdf",
+     "acces": "libre",
+     "passage": "T = n·μ·W·R ; R = (2/3)·(r1³ − r2³)/(r1² − r2²) à pression uniforme, (r1 + r2)/2 à usure uniforme ; disque simple : n = 2 ; pmax au rayon intérieur ; la pression uniforme donne un couple plus grand, donc on dimensionne à usure uniforme sauf indication.",
+     "confirme": "Les deux lois de brakeTorque, n surfaces, pmax à Ri (maxPressure).",
+     "ecart": ""
+    },
+    {
+     "titre": "Machine Design II, module 3, leçon 6 (embrayages à friction)",
+     "editeur": "NPTEL (IIT Madras)",
+     "url": "https://archive.nptel.ac.in/content/storage2/courses/112106137/pdf/3_6.pdf",
+     "acces": "libre",
+     "passage": "Embrayage automobile : deux paires de surfaces (volant/disque et disque/plateau), couple partagé ; multidisque humide : T = F·f·(ro + ri)/2·N, usure uniforme, N pair.",
+     "confirme": "Loi d'usure uniforme et facteur n de brakeTorque.",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Couple, lois de pression et pmax recoupés par 3 sources. Synchronisation (|CR| + JR·ωM/t) et énergie de glissement CT·ωM·t/2 : non recoupées en ligne (déduites de l'équation du mouvement, moteur à vitesse constante)."
+  },
+  "eng": {
+   "sources": [
+    {
+     "titre": "Calculation of Gear Dimensions (Gear Technical Reference)",
+     "editeur": "KHK Gears",
+     "url": "https://khkgears.net/new/gear_knowledge/gear_technical_reference/calculation_gear_dimensions.html",
+     "acces": "libre",
+     "passage": "Denture droite standard : d = z·m, a = (z1 + z2)·m/2, ha = 1,00·m, h = 2,25·m, db = d·cos α ; exemple m = 3, z1 = 12, z2 = 24 : a = 54, db1 = 33,829, h = 6,75.",
+     "confirme": "geometry et centerDistance : recoupement numérique a = 54,0 mm, db = 33,829 mm, h = 6,75 mm, identiques.",
+     "ecart": ""
+    },
+    {
+     "titre": "Involute Gear Profile (Gear Technical Reference)",
+     "editeur": "KHK Gears",
+     "url": "https://khkgears.net/new/gear_knowledge/gear_technical_reference/involute_gear_profile.html",
+     "acces": "libre",
+     "passage": "Pour un angle de pression de 20°, le nombre minimal de dents sans interférence de taillage est 17 ; d = z·m.",
+     "confirme": "minTeeth(20) = 17.",
+     "ecart": ""
+    },
+    {
+     "titre": "The Interference Phenomenon (cours de théorie des mécanismes)",
+     "editeur": "Universidad de Almería",
+     "url": "https://ingmec.ual.es/tmm/_sources/L07_02_interferences.md",
+     "acces": "libre",
+     "passage": "Zlim = 2/sin²(20°) ≈ 17,09, arrondi à 17, pour une saillie égale au module et une taille par outil crémaillère.",
+     "confirme": "Formule de minTeeth : 2/sin²α = 17,097 à 20°, arrondi 17.",
+     "ecart": ""
+    },
+    {
+     "titre": "Chapter 1 - Force Analysis (Gears notebooks)",
+     "editeur": "Drivetrain Hub",
+     "url": "https://drivetrainhub.com/notebooks/gears/strength/Chapter%201%20-%20Force%20Analysis.html",
+     "acces": "libre",
+     "passage": "Ft = 2T/dp ; Fr = Ft·tan αtw ; effort total FN = √(Fa² + Fr² + Ft²), Fa = 0 pour une denture droite.",
+     "confirme": "toothForces : Ft = 2000·C/d (C en N·m, d en mm), Fr = Ft·tan α ; √(Ft² + Fr²) = Ft/cos α (pour C = 100 N·m, d = 50 mm : Ft = 4000 N, Fr = 1455,9 N, Fn = 4256,7 N).",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Géométrie, Zmin et efforts recoupés. L'application ne calcule pas le rapport de conduite (rien à valider). La contrainte en pied 54·Ft/(π²·k·m²) est le modèle simplifié du cours (poutre encastrée, épaisseur π·m/2, hauteur 2,25·m) : non recoupée par une source en ligne, plus simple que Lewis ou ISO 6336."
+  },
+  "epi": {
+   "sources": [
+    {
+     "titre": "Chapter 4 - Planetary Gears (Gears notebooks)",
+     "editeur": "Drivetrain Hub",
+     "url": "https://drivetrainhub.com/notebooks/gears/geometry/Chapter%204%20-%20Planetary%20Gears.html",
+     "acces": "libre",
+     "passage": "Raison de base u = z3/z1 (z3 couronne, négative) porte-satellites fixe ; coaxialité : même entraxe planétaire-satellite et satellite-couronne ; N satellites équirépartis : (z1 − z3)/N entier. Section satellites étagés : non rédigée (TODO).",
+     "confirme": "basicRatio pour Z21 = Z22 : rb = −Z1/Z4 ; entraxes Z4 = Z1 + 2·Zsat ; règle du haricot (Z1 + Z4)/n_sat entier.",
+     "ecart": ""
+    },
+    {
+     "titre": "Gear Trains and Epicyclic (Planetary) Gears",
+     "editeur": "MechCodex",
+     "url": "https://mechcodex.com/learn/strength-of-materials/gear-trains-epicyclic",
+     "acces": "libre",
+     "passage": "Willis : (ωS − ωC)/(ωR − ωC) = −ZR/ZS ; montage : (ZS + ZR)/n_p entier, sinon les satellites ne peuvent pas être équirépartis.",
+     "confirme": "speeds (relation de Willis) et règle du haricot pour un satellite simple ; recoupement : (18, 18, 18, 54, 3 sat.) donne rb = −1/3 et (18 + 54)/3 = 24 entier.",
+     "ecart": ""
+    },
+    {
+     "titre": "Program 60-1162 Compound Epicyclic Gear Design (Parallel Axis)",
+     "editeur": "UTS Integrated Gear Software",
+     "url": "https://www.uts.com/resources/IGS/IGS60-1162.pdf",
+     "acces": "libre",
+     "passage": "Satellites étagés identiques équirépartis : [(Z couronne·Z satellite côté planétaire) + (Z planétaire·Z satellite côté couronne)]/n_p entier ; sinon espacer les satellites de multiples de l'angle 360°/[…].",
+     "confirme": "Pour Z21 = Z22 la condition contient celle de l'application.",
+     "ecart": "Satellite double (Z21 ≠ Z22) : la condition est (Z4·Z21 + Z1·Z22)/n_sat entier, pas (Z1 + Z4)/n_sat. Recoupement : Z1 = 20, Z21 = 30, Z22 = 20, Z4 = 70, 3 satellites : l'application dit « montable » ((20 + 70)/3 = 30) alors que (70·30 + 20·20)/3 = 833,33 n'est pas entier. L'application peut valider un montage impossible (déjà signalé dans sources.py : règle valable pour le type I seulement)."
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Willis et montage du satellite simple recoupés par 2 sources. Désaccord avéré pour le satellite double : à corriger ou à refuser dans l'application (remonté au coordinateur). La condition UTS suppose les dentures des deux étages en phase ; à vérifier sur un ouvrage (Henriot) avant de coder."
+  },
+  "fil": {
+   "sources": [
+    {
+     "titre": "Connections (Verbindungen), tableau 3.10 : couples de serrage et précharges maximaux",
+     "editeur": "Pfeiffer Vacuum, Vacuum Technology Know How",
+     "url": "https://www.pfeiffervacuum.com/global/de/knowledge/vacuum-technology/mechanical-components-in-vacuum/connections",
+     "acces": "libre",
+     "passage": "Tableau 3.10, ligne M10 8.8 : couple 43 / 48 / 54 N·m et précharge 30,3 / 29,6 / 28,8 kN pour µtotal = 0,10 / 0,12 / 0,14 ; valeurs indicatives d'après VDI 2230, 90 % de Rp0,2.",
+     "confirme": "FM,zul (ν = 0,9) et MA = F·(0,16·P + 0,58·μG·d2 + μK·DKm/2) : MecaStruct (M10 8.8, μG = μK, DKm = 13 mm) donne 30,35 / 29,61 / 28,83 kN et 42,9 / 48,8 / 54,3 N·m, soit les mêmes précharges et des couples à 1 N·m près.",
+     "ecart": ""
+    },
+    {
+     "titre": "Basic information - Tightening torques (DW_009BAIAZD-EN, version B, 14 août 2024)",
+     "editeur": "Designwerk",
+     "url": "https://serviceportal.designwerk.com/wp-content/uploads/DW_009BAIAZD-EN.pdf",
+     "acces": "libre",
+     "passage": "Tableau « Metric standard threads » : M10 8.8 = 48 N·m ; couples selon VDI 2230:2014, frottement total 0,12 pour l'acier.",
+     "confirme": "Couple de serrage VDI 2230 : 48 N·m contre 48,8 N·m dans MecaStruct (M10 8.8, μ = 0,12, ν = 0,9).",
+     "ecart": ""
+    },
+    {
+     "titre": "Tightening Torques for Screws and Nuts",
+     "editeur": "Atlas Copco (documentation produit en ligne)",
+     "url": "https://picontent.atlascopco.com/cont/external/dir/02/21060433419_A3770011_html5_external/en-US/22030439563.html",
+     "acces": "libre",
+     "passage": "Tableau des couples : M10 classe 8.8, μ = 0,12 : 49 N·m (vis zinguées).",
+     "confirme": "Même ordre que le couple VDI 2230 de MecaStruct : 49 N·m contre 48,8 N·m (M10 8.8, μ = 0,12).",
+     "ecart": "La page annonce une utilisation de 80 % de la limite élastique, alors que 49 N·m correspond à 90 % (ν = 0,9) dans MecaStruct et chez Pfeiffer ; avec ν = 0,8 on trouverait environ 43 N·m. Note de la page probablement imprécise, à ne pas utiliser pour valider ν."
+    },
+    {
+     "titre": "ISO/TR 16224:2012 Technical aspects of nut design (extrait gratuit, p. 3 à 7)",
+     "editeur": "ISO, extrait publié par iTeh Standards",
+     "url": "https://cdn.standards.iteh.ai/samples/55922/8b55461b9c1f4c139dd9c07df7f03824/ISO-TR-16224-2012.pdf",
+     "acces": "libre",
+     "passage": "§ 4.2.2.3, équation (3) : effort de serrage à la limite élastique Fy = Rp0,2·As / √(1 + 3·[3/2·(d2/dA)·(P/(π·d2) + 1,155·μth)]²), repris de la VDI 2230. § 4.2.3, équations (5) à (7) : arrachement des filets (voir le calcul arr).",
+     "confirme": "Formule de preloadVDI à l'identique (avec ν = 1 ; MecaStruct multiplie par ν = 0,9) : M10 8.8, μG = 0,12 donne Fy = 29,61/0,9 = 32,9 kN.",
+     "ecart": "L'ISO prend dA, diamètre de la section As ; MecaStruct prend ds = 8,593 mm, qui est ce même diamètre (√(4·58,0/π) = 8,59 mm) : pas d'écart."
+    },
+    {
+     "titre": "Understanding the Nut Factor in Threaded-Fastener Torque-Tension Relationship (D. Archer, 18 août 2009)",
+     "editeur": "Machine Design",
+     "url": "https://www.machinedesign.com/fastening-joining/article/21834566/understanding-the-nut-factor-in-thr",
+     "acces": "libre",
+     "passage": "Équation DIN 946 / VDI 2230 : MA = FV·[0,159·P + 0,578·d2·μG + DKm·μK/2] ; forme ISO 16047 de Kellerman et Klein (1955).",
+     "confirme": "Structure du couple de torqueVDI (pas, frottement dans les filets, frottement sous tête).",
+     "ecart": "Coefficients 0,159 et 0,578 au lieu de 0,16 et 0,58 (arrondis de 1/(2π) = 0,159 et 1/(2·cos30°) = 0,577) : écart inférieur à 0,5 % sur le couple."
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Précharge et couple recoupés par deux tableaux indépendants à 90 % de Rp0,2 (Pfeiffer, Designwerk) et par la formule de l'ISO/TR 16224. Arrachement des filets : voir arr (mêmes formules). La source Beckhoff citée dans sources.py n'a pas été rouverte. Le tableau Bossard (VDI 2230) a répondu 404 et a été écarté."
+  },
+  "fla": {
+   "sources": [
+    {
+     "titre": "Chapter 10 : Compression and buckling (ME 354, Mechanics of Materials Laboratory)",
+     "editeur": "University of Washington, Department of Mechanical Engineering",
+     "url": "https://courses.washington.edu/me354a/chap10.pdf",
+     "acces": "libre",
+     "passage": "Éq. 10.8 (Pcr = π²EI/L²), éq. 10.9 (bi-articulé π²EI/L², encastré-libre π²EI/4L², bi-encastré 4π²EI/L², articulé-encastré 2,046π²EI/L²), éq. 10.10-10.11 (Le = KL, élancement Le/k), éq. 10.13 (élancement minimal (Le/k)min = π√(E/σo)) et les trois régions (court, intermédiaire, long)",
+     "confirme": "Même Euler et même λlim = π√(E/Re) que analyze : acier E = 210 GPa, Re = 235 MPa → 93,91 (application 93,913) ; mêmes trois domaines.",
+     "ecart": "Articulé-encastré : la source donne 2,046π²EI/L² (K = 0,699), l'application prend L' = L/√2 (K = 0,707), soit PE = 2π²EI/L², 2,2 % plus bas (côté sécurité). Exemple barre Ø 30 mm, L = 3 m : PE = 18 313 N (application) contre 18 732 N avec 2,046 ; l'application calcule aussi ce PEexact (racine de tan kL = kL) mais retient la valeur du cours. Pour la région intermédiaire, la source propose une parabole (type Johnson), pas Rankine."
+    },
+    {
+     "titre": "Struts, Lecture No. 8",
+     "editeur": "Mustansiriyah University (Bagdad), cours de résistance des matériaux",
+     "url": "https://uomustansiriyah.edu.iq/media/lectures/5/5_2020_06_18!08_38_11_AM.pdf",
+     "acces": "libre",
+     "passage": "§8-2 (Euler : bi-articulé, encastré-libre, bi-encastré) et §8-3 (c), p. 6 : formule de Rankine-Gordon 1/PR = 1/Pe + 1/Pc, Pc = σy·A",
+     "confirme": "Même Rankine que analyze : PR = Re·S/(1 + (λ/λlim)²) est exactement 1/(1/PE + 1/PC). Recoupement : barre Ø 30 mm, L = 0,4 m, bi-articulée : λ = 53,3, PE = 515 055 N, PC = 166 112 N → 1/(1/PE + 1/PC) = 125 603 N, égal au PR de l'application.",
+     "ecart": ""
+    },
+    {
+     "titre": "Flambage (définition, calcul pratique pour des matériaux homogènes)",
+     "editeur": "Techno-Science.net (reprise d'un ancien texte de Wikipédia)",
+     "url": "https://www.techno-science.net/fr/definitions/flambage",
+     "acces": "libre",
+     "passage": "« Calcul pratique pour des matériaux homogènes » : λ = lk/ρ, λc² = π²E/σe ; λ ≤ 20 → Fc = σe·S ; 20 < λ ≤ λc → Rankine ; λ > λc → Fc = σe·S/(λ/λc)² ; longueurs lk = 2L, L, 0,7L, 0,5L",
+     "confirme": "Même arbre de décision que analyze (seuil de compression simple 20 par défaut, λc = π√(E/Re), Euler écrit sous la forme σe·S/(λ/λc)², égale à π²EI/lk²).",
+     "ecart": "La formule de Rankine de cette page vaut Fc = 2·σe·S/(1 + (λ/λc)²), le double de celle de l'application (σe·S/(1 + (λ/λc)²), la forme Rankine-Gordon des sources anglophones). La version à 2 est continue en λc mais dépasse σe·S près de λ = 20 : sur l'exemple λ = 53,3 elle donne 251 kN, plus que PC = 166 kN. L'application garde la version classique et signale le saut de Re·S/2 à Re·S en λlim. Point à trancher par l'auteur avec son cours de référence."
+    },
+    {
+     "titre": "Steel Buildings in Europe. Multi-Storey Steel Buildings, Part 8, Worked Example 4 : Compression resistance",
+     "editeur": "Projet européen Steel Buildings in Europe (ArcelorMittal, SCI et partenaires), hébergé par SteelConstruction.info",
+     "url": "https://www.SteelConstruction.info/images/8/8f/SBE_MS8.pdf",
+     "acces": "libre",
+     "passage": "Worked Example 4, §1.2-1.3 (IPE 500 S235, Lcr = 3,8 m) : λ1 = 93,9, courbes a (y-y) et b (z-z) des tableaux 6.1 et 6.2, Φ = 0,5[1 + α(λ̄ − 0,2) + λ̄²], χ = 1/(Φ + √(Φ² − λ̄²)), Nb,Rd = χ·A·fy/γM1",
+     "confirme": "Recoupement avec ec3FlexuralBuckling (et eurocode3 de la page Flambage) : axe y-y λ̄ = 0,1985, Φ = 0,5195, χ = 1, Nb,y,Rd = 2726 kN (source 0,198 ; 0,519 ; 1,0 ; 2726 kN) ; axe z-z λ̄ = 0,942, Φ = 1,069, χ = 0,634, Nb,z,Rd = 1729 kN (source 0,94 ; 1,07 ; 0,632 ; 1723 kN, écart dû à l'arrondi de λ̄ dans l'exemple).",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Euler et λlim recoupés par Washington et Techno-Science ; Rankine-Gordon par Mustansiriyah, avec un désaccord explicite de Techno-Science (facteur 2) ; courbes EC3 par l'exemple SBE et par la page Member design de SteelConstruction.info (α, voir calcul beam). Perry-Robertson : l'application n'a pas de formule séparée ; les courbes EC3 sont la forme d'Ayrton-Perry (Φ, χ ci-dessus), aucune autre source cherchée. Wikipédia FR « Flambage » (ouverte) donne aussi lk ≈ 0,699·L pour encastré-articulé, comme Washington."
+  },
+  "fle": {
+   "sources": [
+    {
+     "titre": "Ship Structural Analysis and Design (2.082 / 13.122), notes 12 : Bending without twist (Kollbrunner 5.2-5.3)",
+     "editeur": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/2-082-ship-structural-analysis-design-13-122-spring-2003/efb6e93e77888f3847ee382b9aad250e_notes_12_bending_wo_t.pdf",
+     "acces": "libre",
+     "passage": "p. 5-6 : équilibre ∫σ·y dA = −Mz, ∫σ·z dA = My, résolution avec Iyz, puis vérification Iyz = 0 donnant σ = −Mz·y/Iz + My·z/Iy",
+     "confirme": "Même convention que bendingStress() : σ = N/S − Mfz·y/Iz + Mfy·z/Iy en axes principaux, et le système [Iz Iyz ; Iyz Iy]·[b ; c] = [−Mfz ; Mfy] quand Iyz ≠ 0. Recoupement (Iz = 8e-6, Iy = 3e-6, Iyz = 1,5e-6 m⁴, Mz = 10 kN·m, My = 4 kN·m, y = 0,07, z = −0,03 m) : −180,69 MPa par la formule de la source et par l'application.",
+     "ecart": ""
+    },
+    {
+     "titre": "Introductory Solid Mechanics : Bending",
+     "editeur": "University of Illinois Urbana-Champaign (mechref.engr.illinois.edu)",
+     "url": "https://mechref.engr.illinois.edu/sol/bending.html",
+     "acces": "libre",
+     "passage": "Formule de flexion élastique σx = −M(x)·y/Iz(x), module I/c, superposition effort normal + flexion pour une charge excentrée",
+     "confirme": "Signe moins et superposition N/S + flexion de bendingStress() ; recoupement Iyz = 0, Mz = 10 kN·m, Iz = 8e-6 m⁴, y = 0,1 m : −125 MPa dans la source et dans l'application.",
+     "ecart": ""
+    },
+    {
+     "titre": "Bending (sections Euler-Bernoulli bending theory et Complex or asymmetrical bending)",
+     "editeur": "Wikipédia (en), complément",
+     "url": "https://en.wikipedia.org/wiki/Bending",
+     "acces": "libre",
+     "passage": "Asymmetrical bending : σx = −(Mz·Iy + My·Iyz)/(Iy·Iz − Iyz²)·y + (My·Iz + Mz·Iyz)/(Iy·Iz − Iyz²)·z",
+     "confirme": "Formule de flexion déviée identique à celle de l'application (même valeur −180,69 MPa dans le recoupement ci-dessus).",
+     "ecart": "La formule simple de l'article est écrite σ = Mz·y/Iz sans signe moins (autre convention de signe du moment) ; sa formule déviée garde la même convention que l'application."
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "La page Flexion calcule les contraintes normales dans une section (N, Mfz, Mfy, Kt, Re, s) ; la flèche n'est pas calculée dans cette page (elle relève de la page Poutres, hors de ce groupe), donc elle n'est pas recoupée ici. L'application place les extrema aux sommets du contour : non recoupé (choix de calcul)."
+  },
+  "fre": {
+   "sources": [
+    {
+     "titre": "Solutions TP4 - Rugosité - Frettage (D. Trif, 20 mars 2012)",
+     "editeur": "Université de Liège (dépôt ORBi)",
+     "url": "https://orbi.uliege.be/bitstream/2268/37987/1/Solutions_Frettage.pdf",
+     "acces": "libre",
+     "passage": "Exercices 3 et 4 : coefficients Ca = (1/Ea)((1+Qa²)/(1−Qa²) − νa) et Cm = (1/Em)((1+Qm²)/(1−Qm²) + νm), δ = d·(Ca + Cm)·p ; pression requise p = (1/μ)·√(τθ² + τa²) avec τθ = Mt/(π d²/2 · l) et τa = Fa/(π d l) ; serrage réel = serrage utile + 2(Rpa + Rpm) ; couple Cf = p·π·d·l·μ·d/2 ; choix d'un ajustement H7/s6 ou H7/t6 à alésage normal.",
+     "confirme": "Même méthode que shrink_fit.py : K de l'application = Ca + Cm (mêmes expressions), p_min = s·√((2C/d)² + Fa²)/(f·π·d·L) (identique à √(τθ² + τa²)/μ), couple = f·p·π·d·L·d/2, serrage requis ajouté à ES de l'alésage H. Recoupement de l'exercice 3 (d 100, D 180, arbre plein, acier E = 2,1e5 MPa, ν 0,3, 400 kW à 1000 tr/min, μ 0,08, l 200) : cours Ca = 3,33e-6, p_req = 15,2 MPa ; application Ca = 3,333e-6, p_min = 15,198 MPa. Cm : cours 10,56e-6 (Qm arrondi à 0,56), application 10,44e-6 (Qm = 0,5556 exact). Exercice 4 : t6 à 100 mm, ei = 91 µm, es = 113 µm, IT7 = 35 µm : identique à fits.py.",
+     "ecart": "Deux différences de méthode. (1) Rugosité : le cours ajoute 2(Rpa + Rpm), profondeurs de rugosité mesurées ; l'application ajoute un « lissage » saisi (5 µm conseillés pour Ra 0,8 par la table NF E22-620 de shrink_fit_norm.json) : même principe additif, valeurs d'origine différente. (2) Moyeu : le cours limite la pression par Tresca, p_adm = (1 − Qm²)/2 · Re/s ; l'application calcule Von Mises à l'alésage, p·√(3 + k⁴)/(1 − k²), qui est jusqu'à 13 % moins sévère que Tresca (2p/(1 − k²))."
+    },
+    {
+     "titre": "Press fit tolerance: how to specify interference fits",
+     "editeur": "Wevolver",
+     "url": "https://www.wevolver.com/article/press-fit-tolerance-how-to-specify-interference-fits",
+     "acces": "libre",
+     "passage": "Arbre plein et moyeu de même matériau : p = (E·δ/d)·(d0² − d²)/(2·d0²) ; contrainte circonférentielle à l'alésage σ = p·(d0² + d²)/(d0² − d²) ; effort axial F = μ·p·π·d·L ; couple T = F·d/2 ; chauffe ΔT = δ/(α·d). Exemple : Ø40, d0 80, L 30, δ 30 µm, E 210 GPa, μ 0,15 : p = 59 MPa, σ = 98 MPa, T ≈ 668 N·m.",
+     "confirme": "Avec le K de l'application (arbre plein, ν 0,3, même E) : K = 1,2698e-5 1/MPa, p = δ/(K·d) = 59,06 MPa, σt alésage = 98,4 MPa, couple f·p·π·d·L·d/2 = 668,0 N·m : identiques. La formule de chauffe est celle de l'application, ΔT = (δmax + jeu)/(d·α), sans le jeu de montage.",
+     "ecart": "La page ne donne que le cas arbre plein et matériaux identiques (pas d'arbre creux ni de matériaux différents) et vérifie le moyeu sur la contrainte circonférentielle seule, pas sur Von Mises (l'application : 137,8 MPa pour cet exemple)."
+    },
+    {
+     "titre": "Press Fit Calculation Formulas (aide d'Inventor 2026, générateur de frettage)",
+     "editeur": "Autodesk",
+     "url": "https://help.autodesk.com/cloudhelp/2026/ENU/Inventor-Help/files/GUID-6411393F-5391-467D-8234-D14DD8B5348C.htm",
+     "acces": "libre",
+     "passage": "Serrage Δ = pression de contact × diamètre × constante C1 (= C1A + C1B, moyeu + arbre) + H, H étant le terme de « surface smoothness » ; serrage maxi borné par les pressions admissibles du moyeu et de l'arbre ; couple Mp = Fp·D/2 ; calcul des températures de chauffe avec un jeu de montage V.",
+     "confirme": "Structure de l'application : serrage = p·K·d + lissage (terme de rugosité additif), K somme d'un terme moyeu et d'un terme arbre, serrage maxi limité par la résistance des pièces, température de chauffe avec jeu de montage.",
+     "ecart": "Les expressions de C1A, C1B, de H et de la température sont des images non lisibles dans le texte de la page : seule la structure est recoupée, pas les valeurs."
+    },
+    {
+     "titre": "Principes généraux de la liaison par frettage (catalogue, p. 522 à 525)",
+     "editeur": "Michaud Chailly (éléments de transmission)",
+     "url": "https://www.michaud-chailly.fr/custom/images/rtf/principe-generaux-liaison-par-frettage-type_t63-ltyp1.pdf",
+     "acces": "libre",
+     "passage": "Montage fretté acier/acier, surfaces sèches et dégraissées : coefficient de frottement entre 0,15 et 0,33, couples du catalogue calculés avec μ = 0,15 ; un dégraissage soigné peut porter μ à 0,2 ; couple fonction du frottement et des tolérances.",
+     "confirme": "Ordre de grandeur du coefficient d'adhérence f saisi dans l'application (0,15 prudent pour acier/acier sec).",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Pression de Lamé, coefficient K (arbre creux, moyeu), effort à transmettre, couple et chauffe recoupés numériquement par deux sources indépendantes (ULiège, Wevolver). Non recoupé en ligne : la table NF E22-620 (qualités, lissage 5 µm pour Ra 0,8, jeu de montage 0,15 mm à 50 mm) n'a été trouvée sur aucune page ouverte (norme payante) ; Von Mises du moyeu p·√(3+k⁴)/(1−k²) non publié tel quel par les sources ouvertes (redémontré à partir de σt et σr de Lamé, cohérent) ; contrainte de l'arbre plein prise à 2p (prudent, déjà dans LIMITES.md : Von Mises donne p)."
+  },
+  "frn": {
+   "sources": [
+    {
+     "titre": "n17_brakes (ME 360, exemple de frein à disque d'après Norton, ch. 17)",
+     "editeur": "Penn State, Dept. of Mechanical Engineering",
+     "url": "https://www.me.psu.edu/sommer/me360/n17_brakes.pdf",
+     "acces": "libre",
+     "passage": "Usure uniforme pour une longue durée, pmax au rayon intérieur ; T = N·μ·F·(ro + ri)/2 ; pression uniforme : T = N·μ·F·(2/3)·(ro³ − ri³)/(ro² − ri²) ; exemple N = 2, μ = 0,45, F = 6750 N, ro = 150, ri = 85 mm : 713,8 et 732,0 N·m.",
+     "confirme": "brakeTorque(6750, 0.45, 2, 150, 85) : 713,81 N·m (usure) et 732,02 N·m (pression), identiques.",
+     "ecart": "La source calcule pmax et l'effort pour une plaquette en secteur d'angle θ (35°) : F = θ·ri·pmax·(ro − ri). maxPressure et specificPower de l'application supposent une couronne complète (2π) : pour un étrier à plaquettes, la pression réelle est 2π/θ fois plus grande."
+    },
+    {
+     "titre": "Disc Friction (Engineering Statics)",
+     "editeur": "Penn State, Mechanics Map",
+     "url": "https://mechanicsmap.psu.edu/websites/7_friction/7-6_disc_friction/discfriction.html",
+     "acces": "libre",
+     "passage": "Plaquette de frein, pression et frottement uniformes : M = (2/3)·μ·F·(R0³ − Ri³)/(R0² − Ri²), doublé pour deux plaquettes ; l'angle de la plaquette n'intervient pas dans le couple.",
+     "confirme": "Formule à pression constante de brakeTorque, n = 2 pour deux faces.",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Couples recoupés numériquement. Hypothèse à afficher : pressions et puissance spécifique pour une couronne complète. Frein à tambour : absent de l'application, rien à valider."
+  },
+  "hoo": {
+   "sources": [
+    {
+     "titre": "Constitutive Equations (MIT 3.91, D. Roylance, 4 octobre 2000)",
+     "editeur": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/3-91-mechanical-behavior-of-plastics-spring-2007/58319e60cd4a5b53e50b5909939e97cc_11_const.pdf",
+     "acces": "libre",
+     "passage": "p. 2 éq. (3) (souplesse isotrope, ordre x, y, z, yz, xz, xy, termes 1/E, −ν/E, 1/G) ; p. 2-3 éq. (5) (contraintes planes E/(1−ν²)·[1 ν 0 ; ν 1 0 ; 0 0 (1−ν)/2]) ; G = E/(2(1+ν))",
+     "confirme": "complianceIsotropic() : même matrice et même ordre de Voigt [xx yy zz yz xz xy] avec glissements γ ; contraintes planes de planeStress() et de la rosette (σ = E/(1−ν²)·(εxx + ν·εyy)).",
+     "ecart": ""
+    },
+    {
+     "titre": "Hooke's law (section Isotropic materials, Plane stress)",
+     "editeur": "Wikipédia (en), complément",
+     "url": "https://en.wikipedia.org/wiki/Hooke%27s_law",
+     "acces": "libre",
+     "passage": "Isotropic materials : matrices de souplesse (1/E, −ν/E, 2(1+ν)/E) et de rigidité E/((1+ν)(1−2ν))·[1−ν, ν, (1−2ν)/2], ordre 11, 22, 33, 23, 13, 12, γij = 2εij",
+     "confirme": "Recoupement E = 210 GPa, ν = 0,3 : écart max entre les matrices de l'article et complianceIsotropic() / stiffnessIsotropic() de l'ordre de 1e-16 (en relatif), donc identiques ; λ + 2μ et μ de l'application correspondent à ces termes.",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Matrices isotropes et contraintes planes recoupées. Déformations planes et orthotrope (9 constantes) : non recoupés par ces sources (MIT 3.91 ne donne que l'isotropie transverse en 2D). Ordre de Voigt identique à MIT et Wikipédia ; le cours de Bordeaux de services/sources.py range autrement les cisaillements (déjà signalé)."
+  },
+  "jau": {
+   "sources": [
+    {
+     "titre": "Tech Note TN-515 : Strain Gage Rosettes, Selection, Application and Data Reduction (Document 11065, rév. 14-Aug-2014)",
+     "editeur": "Vishay Precision Group, Micro-Measurements (copie hébergée par xdevs.com)",
+     "url": "https://xdevs.com/doc/VPG/tn-515.pdf",
+     "acces": "libre",
+     "passage": "Section 4 éq. (3)-(5) (rectangulaire), éq. (6)-(8) (delta), section 5 éq. (10) σP,Q = E/(1−ν²)·(εP + ν·εQ) ; annexe « Cartesian Strain Components » p. 11-12",
+     "confirme": "rosette45() et rosette60() : εI, εII, θP et σI identiques (ex. ε0 = 500, ε45 = 350, ε90 = −100 µdéf : εI = 535,41, εII = −135,41 µdéf, θP = 13,28°, σI = 108,74 MPa avec E = 200 GPa, ν = 0,3). Delta : εyy = (2(ε60+ε120) − ε0)/3 et γxy = 2(ε60 − ε120)/√3, comme l'application.",
+     "ecart": "Numérotation différente : TN-515 numérote 1 = 0°, 2 = 45°, 3 = 90° ; l'application prend e1 = 0°, e2 = 90°, e3 = 45°. Les résultats sont identiques après renumérotation. TN-515 lève l'ambiguïté de l'angle par des règles (cas a à e) ; l'application utilise atan2, même résultat vérifié (cas ε1 < ε3 : −59,53° des deux côtés). Le site officiel vishaypg.com n'a pas répondu (délai dépassé) : la copie xdevs.com a été lue."
+    },
+    {
+     "titre": "General Rosette Equations / Rosette Equations for Rectangular and Delta Rosettes (M. Tuttle, ME 556)",
+     "editeur": "University of Washington",
+     "url": "https://courses.washington.edu/mengr556/Rosette_Eqs.pdf",
+     "acces": "libre",
+     "passage": "Diapo 2 (rectangulaire : εxx = εa, εyy = εc, γxy = 2εb − (εa + εc)) ; diapo 3 (delta : εyy = [2(εb + εc) − εa]/3, γxy = 2(εb − εc)/√3)",
+     "confirme": "Mêmes relations que rosette45() (εxy = γxy/2 = ε45 − (ε0 + ε90)/2) et rosette60() (εxy = (ε60 − ε120)/√3).",
+     "ecart": "Dans le texte extrait du PDF, le radical de √3 a disparu (on lit « 2[εb − εc]/3 ») ; la dérivation à partir de l'équation de transformation de la même diapo impose 2/√3, comme TN-515."
+    },
+    {
+     "titre": "Stress, Strain, and Strain Gages (J. M. Cimbala, rév. 24 octobre 2013)",
+     "editeur": "Penn State University, ME 345",
+     "url": "https://www.me.psu.edu/cimbala/me345/Lectures/Strain_gages.pdf",
+     "acces": "libre",
+     "passage": "Page 2 (facteur de jauge S = (ΔR/R)/ε), pages 4-6 (quart de pont Vo = ε·S·Vs/4, exemple S = 2, Vs = 5 V, Vo = 1,13 mV ; généralisation Vo = n·ε·S·Vs/4, n = 1, 2, 4 ; R1, R3 en traction et R2, R4 en compression)",
+     "confirme": "Loi de Bridgman ΔR/R = K·ε de gauge(), Vout = Vin·K/4·(ε1 − ε2 + ε3 − ε4) et facteur de pont 1, 2, 4 de wheatstone() ; exemple de la source : bridgeStrain('quart', 2, 5 V, 1,13 mV) donne 452 µdéf, comme la source (0,000452).",
+     "ecart": ""
+    },
+    {
+     "titre": "Measuring Strain with Strain Gages",
+     "editeur": "NI (National Instruments)",
+     "url": "https://www.ni.com/en/shop/data-acquisition/sensor-fundamentals/measuring-strain-with-strain-gages.html",
+     "acces": "libre",
+     "passage": "What is Strain / Measuring Strain (définition du facteur de jauge) ; Choosing the Right Strain Gage (sensibilités 0,5 / 1,0 / 2,0 mV/V à 1000 µε)",
+     "confirme": "wheatstone() avec K = 2, Vin = 1 V, 1000 µdéf donne 0,5 mV (quart), 1,0 mV (demi, jauges ±) et 2,0 mV (complet), les sensibilités du type I données par NI.",
+     "ecart": "Les sensibilités des montages de type II et III de NI (0,65 et 1,3 mV/V, jauge de Poisson) ne correspondent pas aux facteurs 2 et 4 de l'application : ces montages ont un facteur 1 + ν, que l'application ne propose que par le paramètre factor de bridgeStrain()."
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Rosettes recoupées par TN-515 et Tuttle (UW) ; pont et jauge par Cimbala (PSU) et NI ; le facteur de jauge est aussi défini par D. Roylance (MIT 3.11, Experimental Strain Analysis, https://web.mit.edu/course/3/3.11/www/modules/expt.pdf, éq. (1)). La formule exacte du pont (VoutExact) et l'erreur de linéarisation ne sont pas recoupées."
+  },
+  "mot": {
+   "sources": [
+    {
+     "titre": "Motor Sizing Basics Part 3: Acceleration Torque and RMS Torque",
+     "editeur": "Oriental Motor (Engineering Notes)",
+     "url": "https://blog.orientalmotor.com/motor-sizing-basics-part-3-acceleration-torque-and-rms-torque",
+     "acces": "libre",
+     "passage": "Couple efficace : moyenne qui tient compte de chaque couple et de sa durée (accélération, vitesse constante, décélération) ; il doit rester sous le couple nominal, le couple requis sous le couple de pointe ; marge usuelle 1,5 à 2.",
+     "confirme": "thermalTorque (pondération par les durées) et motorChecks (Cn ≥ Cth, Cmax ≥ Cpointe).",
+     "ecart": ""
+    },
+    {
+     "titre": "Why RMS torque is important for motor sizing",
+     "editeur": "Linear Motion Tips (WTWH Media)",
+     "url": "https://www.linearmotiontips.com/why-rms-torque-is-important-for-motor-sizing/",
+     "acces": "libre",
+     "passage": "Le couple RMS pondère chaque niveau de couple par sa durée et donne le couple constant qui chauffe autant le moteur ; il doit tomber dans la zone continue, le couple de pointe dans la zone intermittente.",
+     "confirme": "Sens thermique de C_th et double vérification de motorChecks.",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Les deux pages donnent l'équation RMS en image : la forme √(Σ Ci²·ti/Σ ti) n'a pas été lue en texte, seulement sa définition (pondération par les durées). Inertie ramenée Jm + Σ J/r² et vitesse maxi : non recoupées."
+  },
+  "ossature": {
+   "sources": [
+    {
+     "titre": "Frame Element Stiffness Matrices (CEE 421L Matrix Structural Analysis)",
+     "editeur": "Duke University (H. P. Gavin)",
+     "url": "https://people.duke.edu/~hpgavin/cee421/frame-element.pdf",
+     "acces": "libre",
+     "passage": "§1 (matrice locale : EA/L, 12EI/L³, 6EI/L², 4EI/L, 2EI/L), §2 (transformation T orthonormée), §4 (éléments avec extrémités relâchées : condensation statique des coordonnées libérées)",
+     "confirme": "Même matrice de flexion que _kLocal (bloc B = [12, 6L, −12, 6L ; 6L, 4L², −6L, 2L² ; …]/L³) et même condensation statique que _condense pour les liaisons « articulee ». Recoupement : console de 2 m (E = 210 GPa, Iz = 8·10⁻⁶ m⁴), P = 1 kN en bout : solveFrame3D donne 1,5873 mm = PL³/3EIz.",
+     "ecart": "Le document traite le portique plan (6 × 6, sans torsion) : la partie 3D est recoupée par les deux sources suivantes."
+    },
+    {
+     "titre": "Finite element method (FEM1), Lecture 11A : 3D Frame element",
+     "editeur": "Politechnika Warszawska (Warsaw University of Technology), Faculté MEiL",
+     "url": "https://meil.pw.edu.pl/sms/content/download/62453/326674/file/Lecture%2011A_3D_frame_element_v2.pdf",
+     "acces": "libre",
+     "passage": "Diapositives 4-7 : vecteur des 12 DDL, matrice de transformation global vers local, composantes de la matrice de rigidité : traction (DDL 1, 7), torsion (DDL 4, 10), flexion autour d'un axe (DDL 3, 5, 9, 11 avec termes −6) et autour de l'autre (DDL 2, 6, 8, 12 avec termes +6)",
+     "confirme": "Même découpage que _kLocal : bloc EA/L sur u, bloc GJ/L sur θx, deux blocs de flexion dont celui du plan (x, z) a les couplages 6EI/L² de signe opposé (θy = −w'), que l'application obtient par S·B·S. Recoupement : même console, couple Mx = 100 N·m → θx = 2,469·10⁻³ rad = TL/GJ ; Fz = 1 kN → 6,349 mm = PL³/3EIy.",
+     "ecart": ""
+    },
+    {
+     "titre": "Linear modelling (incl. FEM), AE4ASM003, Lecture 4 : 3-D truss, beam element, space frame element",
+     "editeur": "TU Delft OpenCourseWare",
+     "url": "https://ocw.tudelft.nl/wp-content/uploads/LectureWeek4.pdf",
+     "acces": "libre",
+     "passage": "Diapositives 15-18 (« Extension - Space frame element » : matrice 12 × 12 assemblée à partir des déplacements axiaux, de torsion et de flexion dans les deux plans principaux, puis passage au repère global) et 20-21 (transformation en deux étapes avec rotation d'un angle autour de l'axe x')",
+     "confirme": "Même construction que frame3d : superposition des quatre groupes de DDL (valable si les axes locaux sont les axes principaux de la section), puis K = Tᵀ·k·T avec rotation β autour de l'axe de la barre (_repere).",
+     "ecart": "Les formules sont des images dans le PDF : seule la structure de la méthode est lue, les coefficients sont recoupés par Gavin et par Varsovie."
+    },
+    {
+     "titre": "Beam Element Stiffness Matrices (CEE 421L)",
+     "editeur": "Duke University (H. P. Gavin)",
+     "url": "https://people.duke.edu/~hpgavin/cee421/beam-element.pdf",
+     "acces": "libre",
+     "passage": "Exemple MATLAB final : charges nodales équivalentes d'une charge répartie w, moment w·L²/12 appliqué au DDL de rotation",
+     "confirme": "Mêmes charges nodales équivalentes que _fLocal (qL/2 et ±qL²/12). Recoupement : poutre bi-encastrée de 4 m en deux éléments, qz = −2 kN/m : réactions 4000 N et moments 2666,7 N·m = qL²/12, flèche au milieu 3,175 mm = qL⁴/384EIy, identiques.",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Trois auteurs indépendants (Gavin à Duke, Varsovie, TU Delft) ; les deux documents de Gavin comptent pour une seule source. Hypothèses communes : Euler-Bernoulli, tranchant négligé, axes locaux principaux. Non recoupé : le choix du vecteur de référence (Z global, ou X global si la barre est verticale) propre à l'application."
+  },
+  "pal": {
+   "sources": [
+    {
+     "titre": "SKF bushings – technical data (p. 20 du catalogue des coussinets)",
+     "editeur": "SKF (copie hébergée par le distributeur Ignera)",
+     "url": "https://www.ignera.lt/image/catalog/product/skf-bushings-technical-data.pdf",
+     "acces": "libre",
+     "passage": "Vitesse de glissement v = n·π·d/(60·1000) en m/s ; pression spécifique p = F/(d·b) en N/mm² ; tableau des sept familles : charges admissibles dynamique et statique, vitesse admissible, coefficient de frottement.",
+     "confirme": "Formules identiques à plain_bearing.py : P = Fr/(d·L), V = π·d·n/60000. Les sept matériaux de plain_bearing_materials.json reprennent ce tableau (Pmax = statique, Pdyn = dynamique, Vmax, f = borne haute du frottement) : bronze massif 45/25 MPa, 0,5 m/s, 0,08..0,15 ; bronze fritté 20/10, 0,25..5 m/s, 0,05..0,10 ; bronze roulé 120/40, 1,0 m/s ; composite PTFE 250/80 (v ≤ 0,02), 2,0 m/s (p ≤ 1), 0,03..0,25 ; composite POM 250/120 (v ≤ 0,02), 2,5 m/s (p ≤ 1), 0,02..0,20 ; PTFE polyamide 80/40, 1,0 m/s ; fibres enroulées 200/140, 0,5 m/s, 0,03..0,08. Exemple application : Fr 5000 N, d = L = 40 mm, 100 tr/min : P = 3,125 MPa, V = 0,2094 m/s.",
+     "ecart": "Bronze fritté : SKF donne 0,25 à 5 m/s, l'application garde 0,25 m/s (borne basse, prudente). Les conditions SKF « v ≤ 0,02 » et « p ≤ 1 » correspondent aux extrémités de la courbe P-V de l'application (Pdyn à 0,01 m/s, 1 MPa à Vmax), mais la courbe intermédiaire est le modèle du classeur, pas celle de SKF."
+    },
+    {
+     "titre": "Tragfähigkeit und Lebensdauer (Gleitlager) : spezifische Lagerbelastung, Gleitgeschwindigkeit",
+     "editeur": "Schaeffler (medias knowledge center)",
+     "url": "https://medias-at.schaeffler.com/de/knowledge-center/plain-bearings/load-carrying-capacity-and-life",
+     "acces": "libre",
+     "passage": "Buchse : p = Fr/(Di·B) ; rotation v = dx·π·n/(60·10³) ; oscillation v = dx·π/(60·10³) · 2β·f/360°, β étant l'angle entre les deux points de retournement ; diamètre spécifique dx = Di pour une buchse, Dfl pour la face axiale d'une bundbuchse ; bundbuchse en axial p = 4·Fa/((Dfl² − (Do + 2R)²)·π) ; pv = p·v.",
+     "confirme": "P = Fr/(d·L) et V = π·d·n/60000 identiques. Oscillation : Schaeffler compte β de bout en bout (= 2 × la demi-amplitude β de l'application), donc 2β_Schaeffler = 4β_application : même vitesse que V = π·d·(4β/360)·f/60. Vitesse sur la collerette prise au diamètre extérieur Dfl, comme Va = V·Dfl/d dans l'application.",
+     "ecart": "Collerette : Schaeffler retire l'arrondi et la paroi (aire π/4·(Dfl² − (Do + 2R)²)), l'application prend π/4·(Dfl² − d²) : aire plus grande, donc Pa sous-estimée (non prudent). Coussinet à collerette en radial : Schaeffler prend Di·(B − R − sfl), l'application d·L (L à saisir comme longueur cylindrique utile)."
+    },
+    {
+     "titre": "SKF filament wound bushings (brochure, p. 4 et 6)",
+     "editeur": "SKF (copie hébergée par Kramp)",
+     "url": "https://documents.kramp.com/SKF_wound_bushings_CZ.pdf",
+     "acces": "libre",
+     "passage": "Vitesse v = 5,82·10⁻⁷·d·β·f (m/s), β = demi-amplitude d'oscillation en degrés, une oscillation complète vaut 4β, β = 90° en rotation ; p = F/A avec A = d·(B − 2) ; diagramme p-v : environ 200 N/mm² à 0,001 m/s, 140 en dynamique, 0,5 m/s maxi ; frottement 0,03 à 0,08.",
+     "confirme": "Formule d'oscillation identique : π·4/(360·60·1000) = 5,818e-7. Exemple d 35, β 30°, 20 osc/min : application V = 0,012217 m/s, SKF 0,012222 m/s. Limites « Fibres multicouches » (200, 140 MPa, 0,5 m/s, f 0,08) identiques au tableau 4.",
+     "ecart": "Même éditeur que la source 1 (pas indépendante pour les matériaux). Surface portante SKF d·(B − 2) (chanfreins retirés) contre d·L dans l'application. Courbe P-V : lecture graphique du diagramme 2 vers 40 N/mm² à 0,05 m/s et 15 à 20 à 0,1 m/s ; la droite log-log de l'application donne 18,3 et 7,6 MPa : l'application est en dessous de la courbe SKF (prudente) entre 0,01 et 0,5 m/s."
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "P, V (rotation et oscillation) et PV recoupés par deux éditeurs indépendants (SKF, Schaeffler) ; limites des matériaux toutes issues du seul tableau SKF. Non recoupé : la forme de la courbe P-V (modèle log-log du classeur), la puissance perdue f·Fr·V (formule physique évidente, aucune page ouverte ne l'écrit). Pas de calcul hydrodynamique (Sommerfeld, épaisseur de film) dans l'application : rien à recouper. Limites de LIMITES.md confirmées : limites P-V par famille à confirmer chez le fabricant."
+  },
+  "rlt": {
+   "sources": [
+    {
+     "titre": "Dynamic Load Ratings and Fatigue Life (Bearing ABCs, ch. 4)",
+     "editeur": "NSK",
+     "url": "https://www.nsk.com/tools-resources/abc-bearings/dynamic-load-ratings-and-fatigue-life/",
+     "acces": "libre",
+     "passage": "L10 = (C/P)^3 pour les billes, (C/P)^(10/3) pour les rouleaux, en millions de tours, fiabilité 90 % ; diviser la charge par 2 multiplie la durée par 8 (billes) ou 10 (rouleaux).",
+     "confirme": "EXPOSANT = 3 (billes) et 10/3 (rouleaux) de lifeMTours ; L10 à 90 % de fiabilité.",
+     "ecart": ""
+    },
+    {
+     "titre": "Load carrying capacity and life",
+     "editeur": "Schaeffler (medias)",
+     "url": "https://medias-at.schaeffler.com/en/load-carrying-capacity-and-life",
+     "acces": "libre",
+     "passage": "p = 3 billes, 10/3 rouleaux ; P = X·Fr + Y·Fa (X, Y des tables produit) ; butée à 90° : Pa = Fa ; tableau a1 (ISO 281:2007) : 1 / 0,64 / 0,55 / 0,47 / 0,37 / 0,25 pour 90/95/96/97/98/99 %, valeurs redéfinies par rapport aux anciennes.",
+     "confirme": "L10, P = X·Fr + Y·Fa (dynamicLoad) et P = Fa pour une butée à 90° (Y = 1 dans l'application).",
+     "ecart": "a1 : l'application donne 0,619 / 0,531 / 0,437 / 0,333 / 0,209 (formule de Weibull, pente 1,5), soit l'ancien tableau ; ISO 281:2007 donne 0,64 / 0,55 / 0,47 / 0,37 / 0,25. Écart de 3 à 19 %, l'application est du côté prudent (durée plus courte)."
+    },
+    {
+     "titre": "Bearing Calculation Formulas (aide Inventor)",
+     "editeur": "Autodesk",
+     "url": "https://help.autodesk.com/cloudhelp/2026/ENU/Inventor-Help/files/GUID-FAC1BA9C-4489-4DFE-B961-A2D0A42C58D1.htm",
+     "acces": "libre",
+     "passage": "Pr = (X·Fr + Y·Fa)·fd ; butées à 90° : charge axiale seule, Pa = Fa·fd ; tableau a1 : 1 / 0,62 / 0,53 / 0,44 / 0,33 / 0,21 (L10 à L1).",
+     "confirme": "reliabilityFactor : recoupement numérique 0,619 / 0,531 / 0,437 / 0,333 / 0,209 contre 0,62 / 0,53 / 0,44 / 0,33 / 0,21 (arrondis identiques). Butée : P = Fa.",
+     "ecart": "Tableau a1 ancien (avant ISO 281:2007), voir Schaeffler."
+    },
+    {
+     "titre": "Ball and Roller Bearings, Deep Groove Ball Bearings (catalogue 2203E, p. B-2 à B-8)",
+     "editeur": "NTN",
+     "url": "https://www.ntnglobal.com/en/products/catalog/pdf/2203E_b02.pdf",
+     "acces": "libre",
+     "passage": "Pr = X·Fr + Y·Fa ; table indexée par f0·Fa/C0r = 0,172 … 6,89, e = 0,19 … 0,44, X = 0,56 et Y = 2,30 … 1,00 si Fa/Fr > e ; f0 donné pour chaque roulement (11,1 à 16,5).",
+     "confirme": "Valeurs de e, X = 0,56 et Y de data/bearing_xy.json identiques ligne à ligne.",
+     "ecart": "L'application indexe la table par Fa/C0 (0,014 … 0,56) : c'est la table NTN divisée par f0 ≈ 12,3 (rapport calculé 12,2 à 12,6 ligne à ligne). Pour un roulement de f0 > 12,3 (6205 : 13,9), l'application sous-estime f0·Fa/C0, donc prend e plus petit et Y plus grand : P un peu surestimée, côté prudent."
+    },
+    {
+     "titre": "Applied calculation examples (bearing knowledge 5-7000)",
+     "editeur": "JTEKT (Koyo)",
+     "url": "https://www.jtekt.co.jp/products/bearing/en/support/bearing-knowledge/5-7000.html",
+     "acces": "libre",
+     "passage": "Exemple 2, roulement 6308 : Fr = 3500 N, Fa = 1000 N, X = 0,56, Y = 1,82, Pr = 0,56·3500 + 1,82·1000 = 3780 N ; e et Y obtenus par interpolation linéaire en f0·Fa/C0r.",
+     "confirme": "dynamicLoad(3500, 1000, e, 0.56, 1.82) = 3780 N, identique ; interpolation linéaire de e et Y comme eYInterpolated.",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "L10, L10h, P = X·Fr + Y·Fa et butée P = Fa recoupés par 3 à 5 sources. Deux écarts à relire : a1 (ancien tableau ISO, prudent) et table e/Y indexée par Fa/C0 au lieu de f0·Fa/C0 (équivalente pour f0 ≈ 12,3 seulement). Butée : la règle P = Y·Fa avec Y = 1 donne bien P = Fa (Schaeffler, Autodesk) ; une butée à contact oblique demande X et Y du constructeur."
+  },
+  "rlt_ens": {
+   "sources": [
+    {
+     "titre": "Determination of Rolling-Element Fatigue Life From Computer Generated Bearing Tests (NASA/TM-2003-212186)",
+     "editeur": "NASA Glenn (Vlcek, Hendricks, Zaretsky)",
+     "url": "https://ntrs.nasa.gov/api/citations/20030093532/downloads/20030093532.pdf",
+     "acces": "libre",
+     "passage": "Éq. (3) : (1/Lsys)^e = Σ (1/Li)^e, e pente de Weibull identique pour chaque composant ; le rapport travaille avec une pente de 1,5 (Lundberg-Palmgren prenaient 1,11).",
+     "confirme": "lifeSet = (Σ Lj^-1,5)^(-1/1,5) ; isoReliableLife = Lsys·n^(2/3) s'en déduit (n durées égales). Recoupement : 2 roulements de 1000 h donnent 630 h ; pour 1000 h d'ensemble, 1587 h chacun, et lifeSet([1587, 1587]) = 1000 h.",
+     "ecart": "Pente : 1,5 dans l'application et dans ce rapport, mais 1,11 (10/9) chez Lundberg-Palmgren, base historique de l'ISO 281 ; avec 1,11 la durée d'ensemble est plus courte (2 × 1000 h donnent 536 h au lieu de 630 h)."
+    }
+   ],
+   "niveau": "une_seule",
+   "remarque": "Seconde source indépendante non trouvée dans le temps imparti (pages NSK et Schaeffler ouvertes muettes sur l'ensemble). Le choix e = 1,5 n'est pas universel : à signaler dans LIMITES.md."
+  },
+  "rlt_regle": {
+   "sources": [
+    {
+     "titre": "Bearing fits",
+     "editeur": "NTN-SNR (eshop, guide technique)",
+     "url": "https://eshop.ntn-snr.com/bearing_fits",
+     "acces": "libre",
+     "passage": "Bague soumise à une charge tournante : ajustement serré nécessaire ; bague à charge fixe : ajustement glissant suffisant ; serrages plus forts pour chocs, arbres creux, logements en alliage léger.",
+     "confirme": "mountingRule : « serrée » si la bague tourne par rapport à la charge, « glissante » sinon ; charges importantes ou chocs : classes plus serrées (m, n, p ; N7, P7).",
+     "ecart": ""
+    },
+    {
+     "titre": "Fits and Internal Clearance (Bearing ABCs, ch. 7)",
+     "editeur": "NSK",
+     "url": "https://www.nsk.com/am-en/tools-resources/knowledge-center/bearing-abcs/fits-and-internal-clearance/",
+     "acces": "libre",
+     "passage": "Moteur à bague intérieure tournante : bague intérieure serrée, extérieure glissante ; jeu interne supérieur au normal (C3) si les deux bagues sont serrées ou si le serrage est fort (charges lourdes, chocs) ; ordre des classes d'arbre f … r.",
+     "confirme": "Règle de montage et REMARQUE_JEU (jeu interne augmenté pour les serrages forts, à partir de m5 dans l'application).",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "La règle serré/glissant est recoupée. Les classes précises du tableau (g6, h6, h5 à j6, k5 à k6, m5 à m6, n6 à p6, H7, J7, K7, M7, N7, P7) ne sont pas lisibles dans les pages ouvertes (tableaux en image) : non recoupées. L'application ne calcule pas les charges axiales induites (montage en X ou en O de roulements à contact oblique) : rien à sourcer ici."
+  },
+  "sec": {
+   "sources": [
+    {
+     "titre": "List of second moments of area",
+     "editeur": "Wikipédia (en complément)",
+     "url": "https://en.wikipedia.org/wiki/List_of_second_moments_of_area",
+     "acces": "libre",
+     "passage": "Lignes « Filled rectangular area » (bh³/12, b³h/12), « Filled circular area » (πr⁴/4, polaire πr⁴/2), « Annulus » (π(r2⁴ − r1⁴)/4) et « Hollow rectangle » ((bh³ − b1h1³)/12)",
+     "confirme": "Mêmes formules fermées que _closedForm (rectangle, disque πD⁴/64, couronne πD⁴/64·(1 − m⁴), rectangle creux) et que _primProps.",
+     "ecart": ""
+    },
+    {
+     "titre": "Engineering Statics : Open and Interactive, §10.4 Moment of Inertia of Composite Shapes (Example 10.4.2)",
+     "editeur": "LibreTexts (D. Baker et W. Haynes, Colorado State University Pueblo)",
+     "url": "https://eng.libretexts.org/Bookshelves/Mechanical_Engineering/Engineering_Statics%3A_Open_and_Interactive_(Baker_and_Haynes)/10%3A_Moments_of_Inertia/10.04%3A_Moment_of_Inertia_of_Composite_Shapes",
+     "acces": "libre",
+     "passage": "Théorème des axes parallèles I = Ī + A·d² ; exemple 10.4.2 : T formé d'une âme 30 × 60 mm et d'une aile 90 × 20 mm, Ix (axe à la base) = 11,04·10⁶ mm⁴",
+     "confirme": "Recoupement avec geometry.analytical (type T, h = 80, b = 90, tw = 30, tf = 20 mm) : S = 3600 mm², yG = 50 mm, IGz = 2,04·10⁶ mm⁴, d'où IGz + S·yG² = 11,04·10⁶ mm⁴ (égal à la source). Même méthode que _huygensCore (Huygens-Steiner, trous comptés négatifs).",
+     "ecart": ""
+    },
+    {
+     "titre": "Method of Composite Parts / Parallel Axis Theorem (Mechanics Map, annexe A2-8)",
+     "editeur": "Penn State University (J. Moore et al.)",
+     "url": "https://mechanicsmap.psu.edu/websites/A2_moment_intergrals/A2-8_parallel_axis_theorem/parallelaxistheorem.html",
+     "acces": "libre",
+     "passage": "I_xP = I_xC + A·r² ; on ne passe d'un axe à un autre qu'en passant par le centre de gravité",
+     "confirme": "Même formule de transport que _huygensCore, appliquée depuis le centre de chaque élément vers G (dy = yc − yG).",
+     "ecart": ""
+    },
+    {
+     "titre": "Torsion constant",
+     "editeur": "Wikipédia (en complément)",
+     "url": "https://en.wikipedia.org/wiki/Torsion_constant",
+     "acces": "libre",
+     "passage": "Cercle J = πr⁴/2 ; rectangle J ≈ β·a·b³ avec β = 0,141 (a/b = 1), 0,229 (2), 0,281 (4), 0,312 (10) ; profil ouvert mince J = U·t³/3",
+     "confirme": "Recoupement de _saintVenant (série de 100 termes) : β = 0,1406 ; 0,2287 ; 0,2808 ; 0,3123 pour a/c = 1, 2, 4, 10, égaux au tableau à l'arrondi près. Disque J = πD⁴/32 et parois minces ouvertes J ≈ Σ l·t³/3 : mêmes formules.",
+     "ecart": "La page ne donne pas la formule de Bredt (caisson mince J = 4·Am²·t/pm) utilisée pour le rectangle creux : non recoupée ici."
+    },
+    {
+     "titre": "Orange Book : IPE, Parallel flange I sections, dimensions and properties",
+     "editeur": "ArcelorMittal (catalogue officiel des profilés)",
+     "url": "https://orangebook.arcelormittal.com/fr/node/6",
+     "acces": "libre",
+     "passage": "Tableau IPE : IPE 300 (h 300, b 150, tw 7,1, tf 10,7, r 15 mm ; A 53,8 cm² ; Iy 8360 cm⁴ ; Wpl,y 628 cm³ ; It 19,9 cm⁴ ; Iw 0,126 dm⁶) et IPE 500 (A 116 cm² ; Iy 48 200 cm⁴ ; Wpl,y 2190 cm³ ; Iz 2140 cm⁴ ; It 89,1 cm⁴ ; Iw 1,25 dm⁶)",
+     "confirme": "Valeurs de référence de la méthode tabulée. La formule de Wpl,y avec congés de ec3Bending redonne 2194 cm³ pour l'IPE 500 (catalogue 2190 arrondi).",
+     "ecart": "La méthode analytique (formules fermées + Huygens) décompose un profilé en trois rectangles sans congés : IPE 500 → S = 111,7 cm² (−3,7 %), Iy = 46 207 cm⁴ (−4,1 %), J = 71,2 cm⁴ (−20 %) ; IPE 300 → Iy = 7999 cm⁴ (−4,3 %), J = 15,6 cm⁴ (−22 %). Écart attendu (congés de raccordement négligés, côté sécurité) mais à signaler à l'utilisateur quand il compare les méthodes."
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Formules fermées, Huygens et Saint-Venant recoupés numériquement. Non recoupés faute de source ouverte lue : formule de Bredt pour le rectangle creux et coefficients de cisaillement (shearFactors)."
+  },
+  "ser": {
+   "sources": [
+    {
+     "titre": "Thermal stresses and interference fits (guide PE Mechanical, Machine Design)",
+     "editeur": "Open Exam Prep",
+     "url": "https://open-exam-prep.com/study-guides/pe-mechanical-machine/mechanics-stability-multiaxial/thermal-stresses-interference",
+     "acces": "libre",
+     "passage": "p = δ / (d·[(1/Eo)·((do² + d²)/(do² − d²) + νo) + (1/Ei)·((d² + di²)/(d² − di²) − νi)]) avec δ serrage diamétral ; T = π·μ·p·d²·L/2 et Fax = μ·p·π·d·L.",
+     "confirme": "lameK et p = δ/(K·d), F = μ·p·π·d·L et le couple de pressFit : d = 40, D = 80, acier E = 210 GPa, ν = 0,3, δ = 30 µm donne p = 59,06 MPa (arbre plein) et 47,25 MPa (di = 20) dans MecaStruct comme avec la formule de la page ; μ = 0,15, L = 50 mm : F = 55,7 kN.",
+     "ecart": "Site de préparation d'examen, pas une référence normative : à prendre comme reprise de Shigley (§ 3-16)."
+    },
+    {
+     "titre": "Shaft-hub press fit subjected to couples and radial forces: analytical evaluation of the shaft-hub detachment loading (E. Bertocchi, L. Lanzoni, S. Mantovani, E. Radi, A. Strozzi)",
+     "editeur": "Journal of Mechanics of Materials and Structures, vol. 13 n° 3, 2018, p. 283-, doi 10.2140/jomms.2018.13.283",
+     "url": "https://msp.org/jomms/2018/13-3/jomms-v13-n3-p03-p.pdf",
+     "acces": "libre",
+     "passage": "§ 2, équation (1) : pression de frettage de Lamé pour un arbre plein et un moyeu du même matériau, p = E·δr·(1 − β²)/(2a), β = a/b, δr serrage radial.",
+     "confirme": "Cas particulier de lameK : arbre plein, même E et ν, d = 40, D = 80, δ = 30 µm (δr = 15 µm) : 59,06 MPa, identique à MecaStruct.",
+     "ecart": "L'article rappelle que la pression réelle présente des pics aux bords du moyeu (profil en dos de chameau) : la formule de Lamé ne donne que la pression centrale, hypothèse aussi de MecaStruct."
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Pression de Lamé recoupée par deux sources (formule générale avec alésage et cas plein) ; effort F = μ·p·π·d·L et couple par une seule source ouverte (Open Exam Prep), cohérente avec Shigley cité dans sources.py mais non ouvert. DIN 7190-1 est payante et n'a pas été consultée ; les valeurs de μ et le lissage ne sont pas recoupés ici. Les pages Autodesk Inventor (formules en images), Engineers Edge (403), core.ac.uk (403) et Firgelli (404) ont été écartées."
+  },
+  "ten": {
+   "sources": [
+    {
+     "titre": "16.001 Unified Engineering, Materials and Structures : Transformation of stress components, principal and maximum shear stresses, Mohr's circle (R. Radovitzky)",
+     "editeur": "MIT OpenCourseWare",
+     "url": "https://www.ocw.mit.edu/courses/16-001-unified-engineering-materials-and-structures-fall-2021/mit16_001_f21_lec11lec12.pdf",
+     "acces": "libre",
+     "passage": "Diapos 4-5 éq. (8) (σ'11 = (σ11+σ22)/2 + (σ11−σ22)/2·cos2θ + σ12·sin2θ, σ'12 = −(σ11−σ22)/2·sin2θ + σ12·cos2θ) ; diapos 8-9 éq. (11)-(14) (−λ³ + I1λ² − I2λ + I3 = 0)",
+     "confirme": "Invariants de principal() : I1 = trace, I2 = somme des mineurs principaux, I3 = det ; pour σ = [[50,30,0],[30,−20,10],[0,10,40]] MPa : I1 = 70, I2 = −800, I3 = −81 000, valeurs propres 61,68 / 40,64 / −32,32 MPa, identiques. Facette plane2D() (σ, τ en 2θ) : σxx = 80, σyy = −40, σxy = 30 MPa, θ = 25° donne σ = 81,55 et τ = −26,68 MPa des deux côtés.",
+     "ecart": ""
+    },
+    {
+     "titre": "Yield and Plastic Flow (MIT 3.11 Mechanics of Materials, D. Roylance)",
+     "editeur": "MIT OpenCourseWare",
+     "url": "https://ocw.mit.edu/courses/3-11-mechanics-of-materials-fall-1999/913c0305981479e7474e1a229f53d2d9_MIT3_11F99_yield.pdf",
+     "acces": "libre",
+     "passage": "p. 2 (Tresca τmax = k, k = Y/2) ; p. 4 éq. (1)-(2) (σM = (1/√2)·√((σ1−σ2)² + (σ1−σ3)² + (σ2−σ3)²)) ; p. 5 (k = Y/√3)",
+     "confirme": "σeq Von Mises et σeq Tresca = σI − σIII de criteria() ; en cisaillement pur [k, 0, −k], l'application donne σVM/k = 1,7321 = √3 et σTresca/k = 2, comme la source.",
+     "ecart": ""
+    },
+    {
+     "titre": "Yield criteria for metals (Stress Analysis and Mohr's Circle)",
+     "editeur": "DoITPoMS, University of Cambridge",
+     "url": "https://doitpoms.ac.uk/tlplib/metal-forming-1/yield_criteria.php",
+     "acces": "libre",
+     "passage": "Tresca σ1 − σ3 = Y = 2k ; von Mises (σ1−σ2)² + (σ2−σ3)² + (σ3−σ1)² = 2Y² ; cisaillement pur Y = k√3",
+     "confirme": "Même critère de von Mises (forme équivalente à σVM = Re) et de Tresca que criteria(), source indépendante du MIT.",
+     "ecart": ""
+    },
+    {
+     "titre": "Failure Theories (WebMoM, G. Miller)",
+     "editeur": "University of Washington",
+     "url": "https://faculty.washington.edu/gmiller/WebMoM/MoMpdf/FailureTheories.pdf",
+     "acces": "libre",
+     "passage": "Failure Theories p. 9-10 : Maximum Normal Stress Theory (W. Rankine)",
+     "confirme": "Critère de la contrainte normale maximale (Rankine) pour les matériaux fragiles : rupture quand la plus grande contrainte principale en valeur absolue atteint celle de l'essai de traction, comme max|σi| ≤ σR/s dans criteria().",
+     "ecart": "La source compare à la seule résistance en traction ; d'autres cours séparent traction (σ1 ≤ Rt) et compression (σ3 ≥ −Rc). L'application utilise une seule valeur σR pour |σi|."
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Le I2 de l'application (somme des mineurs principaux) a le même signe que MIT 16.001 ; le cours de Bordeaux cité dans services/sources.py utilise le signe opposé (déjà signalé). Mohr 3D, grandeurs octaédriques et lieux de plasticité non recoupés séparément."
+  },
+  "tor": {
+   "sources": [
+    {
+     "titre": "2.001 Mechanics and Materials I, Lecture #24 : Torsion (Prof. Carol Livermore, 12/4/2006)",
+     "editeur": "MIT OpenCourseWare",
+     "url": "https://www.ocw.mit.edu/courses/2-001-mechanics-materials-i-fall-2006/48c47be2a2e70576edc4678ec4c099af_lec22.pdf",
+     "acces": "libre",
+     "passage": "p. 3 (Mt = GJ·dφ/dx, τ = Mt·r/J), p. 4 (J = πR⁴/2 plein, J = π(R2⁴ − R1⁴)/2 creux), p. 6-7 (φ(L) = Mt·L/(GJ))",
+     "confirme": "Ix = π(D⁴ − d⁴)/32, τmax = Mt·(D/2)/Ix, θ = Mt/(G·Ix), φ = Mt·L/(G·Ix) de torsion(). Recoupement D = 65 mm, Mt = 2 kN·m, G = 80 GPa, L = 1 m : J = 1,7525e-6 m⁴, τmax = 37,09 MPa, φ = 0,014265 rad, identiques à l'application ; creux d = 40 mm : J = 1,5012e-6 m⁴, identique.",
+     "ecart": "Le fichier s'appelle lec22.pdf mais le document est titré Lecture #24. Notation : J dans la source, Ix dans l'application (même grandeur)."
+    },
+    {
+     "titre": "Virtual Labs, Real Data : Basic Theory of Torsion",
+     "editeur": "Cornell University (courses.cit.cornell.edu)",
+     "url": "https://courses.cit.cornell.edu/Courses/virtual_lab/chalktalks/theory/basictheory.pdf",
+     "acces": "libre",
+     "passage": "Diapo 5 (φ = TL/GJ, τ = Tρ/J), diapo 6 (J = πr⁴/2, J = π(ro⁴ − ri⁴)/2), diapo 7 (raideur k = GJ/L)",
+     "confirme": "Mêmes relations τ = Mt·r/Ix, φ = Mt·L/(G·Ix) et raideur de torsion K = G·Ix/L (Ktorsion de l'application : 140 198 N·m/rad dans l'exemple ci-dessus, identique à GJ/L).",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "La page Torsion ne traite que l'arbre circulaire plein ou creux (pas de section rectangulaire ou mince) : il n'y a donc rien d'autre à recouper. τe = Re/2 ou Re/√3 : voir cis."
+  },
+  "tra": {
+   "sources": [
+    {
+     "titre": "Chapter 2. Normal stress, extensional strain and material properties (ME 323 Mechanics of Materials)",
+     "editeur": "Purdue University, School of Mechanical Engineering",
+     "url": "https://www.purdue.edu/freeform/me323/wp-content/uploads/sites/2/2020/08/chapter02.pdf",
+     "acces": "libre",
+     "passage": "Chapter 2, p. 2 (contrainte moyenne) et p. 5 (Poisson's ratio, variation de volume)",
+     "confirme": "σ = N/S0 (contrainte moyenne = effort axial / aire), εyy = εzz = −ν·εxx et ΔV/V0 = (1 − 2ν)·εxx pour les petites déformations : mêmes formules que traction() (epsyy, dVsurV sans le terme thermique).",
+     "ecart": ""
+    },
+    {
+     "titre": "09 Thermal deformations (ME 323, lecture book)",
+     "editeur": "Purdue University, School of Mechanical Engineering",
+     "url": "https://www.purdue.edu/freeform/me323/wp-content/uploads/sites/2/2022/09/09_thermal_deformations.pdf",
+     "acces": "libre",
+     "passage": "Topic 7, p. 1 : allongement e = ∫0^L (P/EA + αΔT) dx, puis e = PL/EA + αΔT·L à P, E, A, ΔT constants",
+     "confirme": "ΔL = N·L0/(E·S0) + αΔT·L0 (méthode analytique) et la forme intégrale ∫(N/(E·S) + αΔT)dx (méthode intégrale) de traction(). Recoupement : N = 30 kN, S0 = 4000 mm², L0 = 6 m, E = 12 GPa, α = 12e-6, ΔT = 50 °C donne 7,35 mm, identique à l'application.",
+     "ecart": ""
+    },
+    {
+     "titre": "Strength of Materials, chapitre 5 Axial Loading (sections 5.3 et 5.6)",
+     "editeur": "Engineering LibreTexts (J. K. Lord, A. Richardson, S. Davison, D. A. Dillard)",
+     "url": "https://eng.libretexts.org/Bookshelves/Mechanical_Engineering/Strength_of_Materials/05%3A_Axial_Loading",
+     "acces": "libre",
+     "passage": "5.3 Axial Deformation (ΔL = FL/AE, exemple 5.3) ; 5.6 Thermal Deformation (ΔL = αΔT·L)",
+     "confirme": "Exemple 5.3 : poutre bois 50 × 80 mm, L = 6 m, E = 12 GPa, 30 kN donne 3,75 mm ; traction() avec les mêmes données donne ΔL = 3,75 mm par les trois méthodes et σ = 7,5 MPa.",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Les deux documents Purdue viennent du même cours : la source indépendante est LibreTexts. σadm = Re/s, σmax = Kt·σ, la raideur K = E·S0/L0 et la méthode énergétique (Castigliano) ne sont pas recoupées ici : ce sont des définitions ou des conséquences directes de ΔL = NL/(ES)."
+  },
+  "trn": {
+   "sources": [
+    {
+     "titre": "Gear Trains and Epicyclic (Planetary) Gears",
+     "editeur": "MechCodex",
+     "url": "https://mechcodex.com/learn/strength-of-materials/gear-trains-epicyclic",
+     "acces": "libre",
+     "passage": "Rapport d'un train composé = produit des dents menantes / produit des dents menées ; le sens s'inverse à chaque engrènement extérieur, (−1)^(n−1) ; P = τ·ω, les pertes réduisent la sortie.",
+     "confirme": "gearTrain : N_sortie = N·Π(−Z menant/Z mené), P·η^k, C = P/ω.",
+     "ecart": "L'exemple chiffré de la page divise le couple par η au lieu de le multiplier (erreur de la page) ; la règle de l'application (P·η) est la bonne."
+    },
+    {
+     "titre": "Calculation of Gear Dimensions (Gear Technical Reference)",
+     "editeur": "KHK Gears",
+     "url": "https://khkgears.net/new/gear_knowledge/gear_technical_reference/calculation_gear_dimensions.html",
+     "acces": "libre",
+     "passage": "Rapport de transmission i = z2/z1 (exemple 12/24 : i = 2).",
+     "confirme": "ratio(Z1, Z2) = −Z1/Z2 est l'inverse signé de i (rapport des vitesses menée/menante).",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Convention : l'application donne ω mené/ω menant (signé), KHK donne i = z2/z1 (réduction) ; même relation, sens inverse."
+  },
+  "truss": {
+   "sources": [
+    {
+     "titre": "The Matrix Stiffness Method for 2D Trusses (CEE 421L)",
+     "editeur": "Duke University (H. P. Gavin)",
+     "url": "https://people.duke.edu/~hpgavin/cee421/truss-method.pdf",
+     "acces": "libre",
+     "passage": "Étape 5 (K = EA/L·[c², cs, −c², −cs ; …], c = (x2 − x1)/L, s = (y2 − y1)/L), étape 8 (T = EA/L·[(v3 − v1)c + (v4 − v2)s]) et exemple numérique (treillis de 8 barres, E = 30 000 ksi, A = 10 in², charges 100 k et 50 k)",
+     "confirme": "Recoupement exact avec solveTruss sur l'exemple (nœuds (0,0), (192,0), (192,144), (384,144), (384,0) en pouces, appuis doubles aux deux extrémités) : déplacements 0,0146067 ; −0,1046404 ; 0,0027214 ; −0,0730729 ; 0,0055080 ; −0,0164325 in, contre 0,0146067 ; −0,1046405 ; 0,0027214 ; −0,0730729 ; 0,0055080 ; −0,0164325 in dans la source. L'application utilise la méthode des rigidités (h = 2, hyperstatique).",
+     "ecart": ""
+    },
+    {
+     "titre": "3D Truss Analysis (CEE 421L)",
+     "editeur": "Duke University (H. P. Gavin)",
+     "url": "https://people.duke.edu/~hpgavin/cee421/truss-3d.pdf",
+     "acces": "libre",
+     "passage": "§3 (matrice globale 6 × 6 EA/L avec les cosinus directeurs cx, cy, cz) et §5 (T = EA/L·[cx(v4 − v1) + cy(v5 − v2) + cz(v6 − v3)])",
+     "confirme": "Même matrice kb·(e ⊗ e) et même effort Nst = kb·e·(Uj − Ui) que solveTruss en 3D.",
+     "ecart": ""
+    },
+    {
+     "titre": "Analysis of Statically Determinate Trusses (ENCE 353, tutoriel)",
+     "editeur": "University of Maryland (cours de M. Austin)",
+     "url": "https://terpconnect.umd.edu/~austin/ence353.d/lecture-material2020/TrussAnalysis-Tutorial2011.pdf",
+     "acces": "libre",
+     "passage": "« Determinacy » : b + r = 2j isostatique, b + r > 2j hyperstatique de degré (b + r) − 2j, b + r < 2j instable ; « Space Trusses » : même règle avec 3j ; « The Method of Joints » : ΣFx = 0, ΣFy = 0 à chaque nœud",
+     "confirme": "Même critère que solveTruss : h = m + r − dim·n (h = 0 → méthode des nœuds, h > 0 → méthode des rigidités), complété dans l'application par le rang de [A] pour détecter les mécanismes, comme le tutoriel qui demande de vérifier la stabilité en plus du comptage.",
+     "ecart": ""
+    },
+    {
+     "titre": "Trusses, Frames and Machines : Analysis of Statically Determinate Trusses, Method of Joints",
+     "editeur": "Mississippi State University, Aerospace Engineering (Virtual Laboratory for Statics and Mechanics)",
+     "url": "https://ae.msstate.edu/vlsm/truss/analysis_of_statdet_trusses/mojoints.htm",
+     "acces": "libre",
+     "passage": "Méthode des nœuds : toutes les barres supposées tendues, ΣFx = 0 et ΣFy = 0 écrites avec les cosinus directeurs, un résultat négatif signifie une compression",
+     "confirme": "Même convention que solveTruss (N > 0 en traction, colonnes de [A] formées des cosinus directeurs e de chaque barre, système [A]{N, R} = {−F}).",
+     "ecart": ""
+    }
+   ],
+   "niveau": "recoupe_2_sources",
+   "remarque": "Méthode des rigidités recoupée numériquement à 10⁻⁷ près sur l'exemple de Gavin ; méthode des nœuds et comptage recoupés par UMD et Mississippi State (les deux documents de Gavin comptent pour une seule source)."
+  }
+ }
 }
