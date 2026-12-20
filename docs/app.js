@@ -1,14 +1,16 @@
 "use strict";
-// Socle du site MecaStruct : démarrage de Pyodide, menu à cinq familles, adresses par page, outils d'affichage.
+// Socle du site MecaStruct : démarrage du moteur de calcul, menu à cinq familles, adresses par page, outils d'affichage.
 // Le calcul est le Python de l'application de bureau (application/mecastruct), exécuté dans le navigateur par
-// mecastruct.pont ; ici, seulement l'affichage. Chaque genre de page (js/*.js) s'enregistre avec App.genre(nom, rendu).
+// mecastruct.pont, dans un fil à part (moteur.js, Web Worker) : la page ne se fige pas ; ici, seulement l'affichage. Chaque genre de page (js/*.js) s'enregistre avec App.genre(nom, rendu).
 
 const App = (() => {
   const $ = (id) => document.getElementById(id);
   const VERSION = "1.7.0";
   const DEPOT = "https://github.com/theo33-oss/MecaStruct";
-  let pont = null;
+  let pont = null; // vrai quand le moteur (moteur.js) a chargé Python et le calcul
   const genres = {};
+  // pyodide.js : lu par le moteur avec cette empreinte (fetch avec integrity), la version nomme le cache des CDN (sw.js)
+  const PYODIDE = { src: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js", integrity: "sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo" };
   const mesures = {}; // durées du démarrage (ms), lisibles dans la console : App.mesures
 
   // ---------- pages : une seule liste, qui donne le menu, les adresses et l'accueil ----------
@@ -729,18 +731,60 @@ const App = (() => {
       }
     } finally { fileOccupee = false; }
   }
-  // Exécute une demande de la file : {ok, sortie} ou {ok: false, erreur} ; « charger » rend {ok}.
+  // Exécute une demande de la file dans le moteur : {ok, sortie} ou {ok: false, erreur} ; « charger » rend {ok}.
   async function executer(d) {
     if (!(await calculPret) || !pont) return { ok: false, erreur: arret || "Le calcul n'a pas pu se charger. Vérifiez la connexion Internet, puis rechargez la page." };
     if (arret) return { ok: false, erreur: arret };
     try {
-      if (d.type === "charger") { pont.charger(d.famille); return { ok: true }; }
-      return JSON.parse(pont.appeler(d.ident, d.texte));
+      if (d.type === "charger") { await versMoteur("charger", { famille: d.famille }); return { ok: true }; }
+      return JSON.parse(await versMoteur("appel", { ident: d.ident, texte: d.texte }));
     } catch (e) {
-      if (/pyodide_fatal_error|fatal error/i.test(String(e && (e.message || e)))) return moteurArrete();
+      if (e && e.fatal) return moteurArrete();
       return { ok: false, erreur: "Erreur inattendue du calcul : " + (e && e.message ? e.message : e) };
     }
   }
+
+  // ---------- moteur de calcul (moteur.js, fil à part) ----------
+  // versMoteur(type, données) : promesse de la réponse ; une erreur du moteur la rejette ({ fatal } si Python s'est arrêté).
+  let moteur = null, numeroDemande = 0, panneMoteur = null;
+  const attentes = new Map(); // demande partie → { ok, ko }
+  function versMoteur(type, donnees = {}) {
+    if (panneMoteur) return Promise.reject(panneMoteur);
+    if (!moteur) return Promise.reject(new Error("moteur de calcul absent"));
+    return new Promise((ok, ko) => {
+      const id = ++numeroDemande;
+      attentes.set(id, { ok, ko });
+      moteur.postMessage({ id, type, ...donnees });
+    });
+  }
+  function creerMoteur(adresse) {
+    moteur = new Worker(adresse, { type: "module" }); // Pyodide n'accepte que les fils « module »
+    moteur.onmessage = (e) => {
+      const d = e.data;
+      if (d.etat) return avancement(d.etat);
+      const a = attentes.get(d.id);
+      if (!a) return;
+      attentes.delete(d.id);
+      if (d.erreur) a.ko(Object.assign(new Error(d.erreur.message), { name: d.erreur.nom, fatal: !!d.erreur.fatal }));
+      else a.ok(d.valeur);
+    };
+    // script introuvable ou fil arrêté : toute demande, en cours ou à venir, reçoit l'erreur (bandeau « Recharger » si le calcul était prêt)
+    moteur.onerror = (e) => {
+      e.preventDefault();
+      panneMoteur = Object.assign(new Error("le moteur de calcul s'est arrêté" + (e.message ? " (" + e.message + ")" : "")), { fatal: true });
+      for (const a of attentes.values()) a.ko(panneMoteur);
+      attentes.clear();
+      if (pont) moteurArrete();
+    };
+  }
+  // Avancement du chargement envoyé par le moteur (étapes 2 à 4).
+  function avancement(pas) {
+    if (pont || echec !== null) return;
+    if (pas === 3) { etat("Préparation 2/4 : bibliothèques de calcul (numpy, pandas)…", 2); etat("Préparation 3/4 : graphiques (plotly)…", 3); }
+    if (pas === 4) etat("Préparation 4/4 : calculs MecaStruct, tables ISO 286, matériaux…", 4);
+  }
+  // Code Python exécuté dans le moteur (essais, console) : await App.python("1 + 1").
+  const python = (code) => versMoteur("python", { code });
   // Ajouts de l'utilisateur dans la base (matériaux, profilés) : les listes gardées (profilés d'une famille…) sont refaites.
   const MODIFIE_BASE = /^base\.(ajouter|supprimer|importer|restaurer)/;
   function calculer(ident, saisie = {}, opts = {}) {
@@ -816,24 +860,19 @@ const App = (() => {
   const charges = new Set();
 
   // Charge des paquets Pyodide (une fois) ; vrai si c'est fait.
+  // Le moteur les charge (paquet en pur Python absent de Pyodide : pris sur PyPI par micropip).
   async function paquets(noms) {
     const manquants = noms.filter((n) => !charges.has(n));
     if (!manquants.length) return true;
-    for (const nom of manquants) {
-      try {
-        await App.pyodide.loadPackage([nom]);
-        if (nom === "openpyxl") App.pyodide.pyimport("openpyxl"); // absent de la distribution : erreur ici
-      } catch (e) {
-        try { // paquet en pur Python absent de Pyodide : pris sur PyPI
-          await App.pyodide.loadPackage("micropip");
-          await App.pyodide.pyimport("micropip").install(nom);
-        } catch (e2) {
-          console.error(e2);
-          return false;
-        }
-      }
-      charges.add(nom);
+    if (!(await calculPret)) return false;
+    try {
+      await versMoteur("paquets", { noms: manquants });
+    } catch (e) {
+      console.error(e);
+      if (e && e.fatal) moteurArrete();
+      return false;
     }
+    for (const nom of manquants) charges.add(nom);
     return true;
   }
 
@@ -858,9 +897,9 @@ const App = (() => {
   };
   // Adresses des roues (paquets Pyodide et leurs dépendances non encore chargées), d'après pyodide-lock.json.
   async function adressesRoues(noms) {
-    const base = new URL(".", $("script-pyodide").src).href;
+    const base = new URL(".", PYODIDE.src).href;
     const lock = await (await fetch(base + "pyodide-lock.json")).json();
-    const deja = new Set(Object.keys(App.pyodide.loadedPackages || {}).map((n) => n.toLowerCase()));
+    const deja = new Set((await versMoteur("charges")).map((n) => n.toLowerCase()));
     const vus = new Set(), adresses = [];
     const pile = [...noms];
     while (pile.length) {
@@ -1145,13 +1184,6 @@ const App = (() => {
     if (!texte) arreterMinuteur();
   }
 
-  async function chronometre(nom, travail) {
-    const t = performance.now();
-    const r = await travail();
-    mesures[nom] = Math.round(performance.now() - t);
-    return r;
-  }
-
   // Actualisation complète : efface le service worker et les copies du site, puis recharge la page.
   // Partager le site et le projet : feuille de partage du téléphone (Messages, WhatsApp, Mail, AirDrop…) ; sur ordinateur les liens sont copiés.
   async function partagerSite() {
@@ -1165,7 +1197,7 @@ const App = (() => {
   }
 
   // Version de Pyodide chargée par index.html : elle nomme le cache des bibliothèques (mecastruct-cdn-<version>, voir sw.js).
-  const versionPyodide = () => (($("script-pyodide") || {}).src || "").match(/pyodide\/v([0-9.]+)\//)?.[1] || "";
+  const versionPyodide = () => PYODIDE.src.match(/pyodide\/v([0-9.]+)\//)?.[1] || "";
 
   async function actualiserSite() {
     try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* pas de service worker */ }
@@ -1176,6 +1208,8 @@ const App = (() => {
 
   // Hors ligne dès la première visite : le service worker garde la page, ses scripts et ce que le navigateur a déjà
   // téléchargé (Pyodide, ses paquets, plotly, KaTeX, le calcul), sans rien retélécharger. Appelé une fois « prêt ».
+  // Le moteur (fil à part) a fait ses propres téléchargements : il en donne la liste, et son script en fait partie.
+  let adresseMoteur = "";
   async function preparerHorsLigne(build) {
     if (!("serviceWorker" in navigator) || !window.isSecureContext) return;
     const reg = await navigator.serviceWorker.register("sw.js");
@@ -1189,6 +1223,7 @@ const App = (() => {
     const page = new URL(location.pathname, location.href).href;
     const balises = document.querySelectorAll("script[src], link[rel~=stylesheet], link[rel~=icon], link[rel=manifest], link[rel=apple-touch-icon]");
     const vues = performance.getEntriesByType("resource").map((r) => r.name);
+    vues.push(adresseMoteur, ...(await versMoteur("adresses").catch(() => [])));
     actif.postMessage({ type: "precache", page, build, adresses: [...new Set([page, ...[...balises].map((b) => b.src || b.href), ...vues])] });
   }
 
@@ -1206,38 +1241,9 @@ const App = (() => {
     } catch (e) { /* hors ligne : rien à comparer */ }
   }
 
-  // Une page d'erreur (404, 503) n'est pas une archive : la réponse doit être « ok » avant d'être lue.
-  const lire = (r, quoi) => { if (!r.ok) throw new Error(quoi + " : réponse " + r.status); return r; };
-
-  // Python compilé (.pyc) gardé par ce navigateur : Pyodide n'en écrit pas, et recompiler plotly, pandas et le calcul coûte
-  // plusieurs secondes à chaque visite. La clé change avec Pyodide, le calcul ou plotly. Facultatif : sans cache (navigation
-  // privée, stockage plein), Python compile comme avant. Compilé après le premier aperçu, par petits morceaux.
+  // Python compilé (.pyc) gardé par ce navigateur : le moteur le lit au démarrage et l'écrit après la première visite
+  // (moteur.js). La clé change avec Pyodide, le calcul ou plotly.
   const CACHE_PYC = "mecastruct-pyc"; // jamais effacé par le service worker
-  const COMPILER = `
-import asyncio, io, py_compile, sys, zipfile
-BIBLIOS = ("plotly", "numpy", "pandas", "narwhals", "packaging", "dateutil", "pytz", "six")
-async def compiler():
-    tampon = io.BytesIO()
-    fichiers = sorted({f for m in list(sys.modules.values()) if (f := getattr(m, "__file__", None)) and f.endswith(".py") and (f.startswith("/app/") or any(f"/site-packages/{b}/" in f or f.endswith(f"/site-packages/{b}.py") for b in BIBLIOS))})
-    with zipfile.ZipFile(tampon, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
-        for i, f in enumerate(fichiers):
-            c = py_compile.compile(f, doraise=True, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
-            z.write(c, c.lstrip("/"))
-            if i % 5 == 4:
-                await asyncio.sleep(0)  # le navigateur et un calcul demandé entre-temps passent sans attendre la fin
-    return tampon.getvalue()
-await compiler()
-`;
-  async function garderPyc(pyodide, cle) {
-    const cache = await caches.open(CACHE_PYC);
-    const globales = pyodide.toPy({});
-    const resultat = await pyodide.runPythonAsync(COMPILER, { globals: globales });
-    const octets = resultat.toJs();
-    resultat.destroy();
-    globales.destroy();
-    for (const ancien of await cache.keys()) await cache.delete(ancien);
-    await cache.put(cle, new Response(octets));
-  }
 
   // Message d'échec du chargement avec « Réessayer » (un seul bouton, même si le message change).
   function messageChargement(texte) {
@@ -1282,47 +1288,36 @@ await compiler()
     majDuree(debut);
     dernierPas = performance.now();
     minuteur = setInterval(() => { majDuree(debut); surveillerChargement(); }, 1000);
-    const empreinteZip = document.querySelector('meta[name="zip"]')?.content || Date.now();
-    // les deux archives (calcul, plotly allégé) partent tout de suite, en parallèle de Pyodide ; lues plus tard, déjà arrivées
-    const archiveZip = fetch("mecastruct.zip?v=" + empreinteZip).then((r) => lire(r, "mecastruct.zip").arrayBuffer());
-    const adressePlotly = document.querySelector('meta[name="plotly"]')?.content;
-    const archivePlotly = fetch(adressePlotly).then((r) => lire(r, "plotly").arrayBuffer());
-    for (const p of [archiveZip, archivePlotly]) p.catch(() => {}); // l'erreur est traitée à l'attente, plus bas
+    const meta = (nom) => document.querySelector(`meta[name="${nom}"]`)?.content;
+    const empreinteZip = meta("zip") || Date.now();
+    const adressePlotly = meta("plotly");
     const clePyc = new URL("pyc?" + encodeURIComponent([versionPyodide(), empreinteZip, adressePlotly].join(" ")), location.href).href;
-    const pyc = (async () => (await (await caches.open(CACHE_PYC)).match(clePyc))?.arrayBuffer())().catch(() => undefined); // undefined : on compile
+    // adresses propres à chaque contenu (?v=empreinte, posée par construire_web.py) : jamais un ancien moteur ni un ancien calcul
+    adresseMoteur = new URL("moteur.js?v=" + (meta("moteur") || Date.now()), location.href).href;
     let compile = false;
     try {
-      // numpy, pandas (et narwhals, packaging que plotly demande) chargés avec Pyodide : un seul passage, sans micropip
-      const pyodide = await chronometre("python", async () => { await bibliotheque("pyodide", () => typeof window.loadPyodide === "function"); return window.loadPyodide({ packages: ["numpy", "pandas", "narwhals", "packaging"] }); });
-      etat("Préparation 2/4 : bibliothèques de calcul (numpy, pandas)…", 2);
-      etat("Préparation 3/4 : graphiques (plotly)…", 3);
-      await chronometre("plotly", async () => {
-        const dossier = pyodide.runPython("import site; site.getsitepackages()[0]");
-        pyodide.unpackArchive(await archivePlotly, "zip", { extractDir: dossier });
-        pyodide.runPython("import importlib; importlib.invalidate_caches()");
+      // Python, plotly allégé, le calcul et les .pyc gardés : tout est chargé par le moteur, la page reste utilisable
+      creerMoteur(adresseMoteur);
+      const u = memoire.lire("utilisateur", null); // ajouts de l'utilisateur (matériaux, profilés) : rejoués avant tout calcul
+      const r = await versMoteur("demarrer", {
+        pyodideJs: { adresse: PYODIDE.src, integrity: PYODIDE.integrity },
+        paquets: ["numpy", "pandas", "narwhals", "packaging"], // un seul passage, sans micropip
+        zip: new URL("mecastruct.zip?v=" + empreinteZip, location.href).href,
+        plotly: new URL(adressePlotly, location.href).href,
+        clePyc,
+        utilisateur: u && typeof u === "object" && !Array.isArray(u) ? JSON.stringify({ utilisateur: u }) : null,
       });
-      etat("Préparation 4/4 : calculs MecaStruct, tables ISO 286, matériaux…", 4);
-      await chronometre("mecastruct", async () => {
-        const archive = await archiveZip;
-        pyodide.unpackArchive(archive, "zip", { extractDir: "/app" });
-        pyodide.runPython("import sys; sys.path.insert(0, '/app')");
-        const gardes = await pyc;
-        if (gardes) pyodide.unpackArchive(gardes, "zip", { extractDir: "/" });
-        compile = !gardes && !!window.caches;
-        pont = pyodide.pyimport("mecastruct.pont");
-        // ajouts de l'utilisateur (matériaux, profilés) gardés dans ce navigateur : rejoués avant tout calcul
-        const u = memoire.lire("utilisateur", null);
-        if (u && typeof u === "object" && !Array.isArray(u)) pont.appeler("base.restaurer", JSON.stringify({ utilisateur: u }));
-        const f = JSON.parse(pont.appeler("formulaires")); // premier appel : charge les modules de calcul
-        if (f.ok) formulairesGardes = f.sortie;
-      });
-      App.pyodide = pyodide;
+      Object.assign(mesures, r.mesures); // python, plotly, mecastruct : durées mesurées dans le moteur
+      const f = JSON.parse(r.formulaires);
+      if (f.ok) formulairesGardes = f.sortie;
+      compile = r.compile;
+      pont = true;
       signalerPret(true);
     } catch (e) {
       try { await caches.delete(CACHE_PYC); } catch (x) { /* pas de cache */ } // « Réessayer » repart sans .pyc gardés
       pont = null;
       signalerPret(false); // les demandes en attente rendent l'erreur
-      echec = String(e);
+      echec = String(e && e.message ? e.message : e);
       console.error(e);
       arreterMinuteur();
       $("etat-duree").hidden = true;
@@ -1336,7 +1331,7 @@ await compiler()
     mesures.pret = Math.round(performance.now()); // depuis l'ouverture de la page
     await bibliotheque("katex", () => !!window.katex).catch(() => {}); // formules : sans KaTeX elles s'affichent en texte brut
     // première visite : Python compilé après le premier aperçu, sans retarder l'affichage
-    if (compile) setTimeout(() => garderPyc(App.pyodide, clePyc).catch((e) => console.warn("Python compilé non gardé :", e)), 4000);
+    if (compile) setTimeout(() => versMoteur("pyc", { cle: clePyc }).catch((e) => console.warn("Python compilé non gardé :", e)), 4000);
     preparerHorsLigne(build).catch((e) => console.warn("Hors ligne indisponible :", e));
     console.info("MecaStruct prêt", mesures);
     etat("");
@@ -1351,5 +1346,5 @@ await compiler()
     genres[nom] = rendu;
   }
 
-  return { $, el, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, tracer, moteurPlotly, figure, onglets, calculer, formulaires, lireFormulaires, options, optionsPromesse, genre, demarrer, attente, exemple, bibliotheque, messageEchec, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
+  return { $, el, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, tracer, moteurPlotly, figure, onglets, calculer, formulaires, lireFormulaires, options, optionsPromesse, python, genre, demarrer, attente, exemple, bibliotheque, messageEchec, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
 })();

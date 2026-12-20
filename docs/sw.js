@@ -7,10 +7,13 @@
 // d'une version du site à l'autre ; le cache des CDN porte la version de Pyodide, les autres sont effacés.
 // Première visite : ce qui est chargé avant l'installation ne passe pas par ici ; la page envoie ensuite la liste des adresses
 // (message « precache », après « prêt »), prises dans le cache HTTP du navigateur sans nouveau téléchargement.
-// Le numéro VERSION change avec construire_web.py (même empreinte que le build : zip, plotly, scripts, style.css) : les
-// anciennes copies sont effacées. Le cache du Python compilé (mecastruct-pyc, tenu par la page) n'est jamais effacé ici.
+// Le moteur de calcul (moteur.js?v=…, fil à part) passe aussi par ici : ses demandes (Pyodide, archives, paquets) suivent
+// les mêmes règles, et la page envoie aussi la liste de ce qu'il a téléchargé.
+// Le numéro VERSION change avec construire_web.py (même empreinte que le build : zip, plotly, scripts dont moteur.js,
+// style.css) : les anciennes copies sont effacées. Le cache du Python compilé (mecastruct-pyc, tenu par le moteur) n'est
+// jamais effacé ici.
 
-const VERSION = "mecastruct-1.7.0-a2e713b1";
+const VERSION = "mecastruct-1.7.0-6bebfb2b";
 const CDN_CACHE = "mecastruct-cdn-314.0.8"; // posé par construire_web.py : version de Pyodide ; adresses à version figée
 const CDN = ["https://cdn.jsdelivr.net/", "https://cdnjs.cloudflare.com/", "https://unpkg.com/", "https://files.pythonhosted.org/", "https://pypi.org/"];
 

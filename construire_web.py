@@ -173,13 +173,13 @@ def empreinte(chemin: str) -> str:
 
 # numéro de build : change dès qu'un fichier du site change (le site affiche le sien et le compare à celui en ligne)
 build = hashlib.sha1(b"".join(octets(f) for f in sorted(
-    ["mecastruct.zip", plotly, "app.js", "style.css", *[str(p.relative_to(docs)).replace("\\", "/") for p in (docs / "js").glob("*.js")]]))).hexdigest()[:8]
+    ["mecastruct.zip", plotly, "app.js", "moteur.js", "style.css", *[str(p.relative_to(docs)).replace("\\", "/") for p in (docs / "js").glob("*.js")]]))).hexdigest()[:8]
 
-# service worker : un nom de cache par version du site (même empreinte que le build : le zip, plotly, app.js, style.css et
-# js/*.js), les anciennes copies sont effacées ; le cache des CDN porte la version de Pyodide (lue dans index.html)
+# service worker : un nom de cache par version du site (même empreinte que le build : le zip, plotly, app.js, moteur.js,
+# style.css et js/*.js), les anciennes copies sont effacées ; le cache des CDN porte la version de Pyodide (lue dans app.js)
 sw = docs / "sw.js"
 texte_sw = sw.read_text(encoding="utf-8")
-version_pyodide = re.search(r"pyodide/v([0-9.]+)/full/pyodide\.js", (docs / "index.html").read_text(encoding="utf-8")).group(1)
+version_pyodide = re.search(r"pyodide/v([0-9.]+)/full/pyodide\.js", (docs / "app.js").read_text(encoding="utf-8")).group(1)
 nouveau_sw = re.sub(r'const VERSION = "[^"]*";', f'const VERSION = "mecastruct-{version}-{build}";', texte_sw)
 nouveau_sw = re.sub(r'const CDN_CACHE = "[^"]*";', f'const CDN_CACHE = "mecastruct-cdn-{version_pyodide}";', nouveau_sw)
 if nouveau_sw != texte_sw:
@@ -197,6 +197,8 @@ motif = r'(src|href)="((?:app\.js|style\.css|mecastruct\.zip|js/[a-z0-9_]+\.js))
 nouvelle = re.sub(motif, versionner, page)
 # le zip est lu par app.js : son empreinte est posée dans une balise <meta> que le script relit
 nouvelle = re.sub(r'(<meta name="zip" content=")[^"]*(")', rf'\g<1>{empreinte("mecastruct.zip")}\g<2>', nouvelle)
+# le moteur de calcul (moteur.js, lancé par app.js dans un fil à part) : même principe
+nouvelle = re.sub(r'(<meta name="moteur" content=")[^"]*(")', rf'\g<1>{empreinte("moteur.js")}\g<2>', nouvelle)
 nouvelle = re.sub(r'(<meta name="plotly" content=")[^"]*(")', rf'\g<1>{plotly}\g<2>', nouvelle)
 nouvelle = re.sub(r'(<meta name="build" content=")[^"]*(")', rf'\g<1>{build}\g<2>', nouvelle)
 # texte de départ du pied de page (app.js le complète avec le build) : pas de « · · » vide si le script ne charge pas
