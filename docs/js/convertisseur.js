@@ -15,7 +15,18 @@
     if (!rc.ok) return contenu.append(App.message("erreur", rc.erreur));
     const cat = rc.sortie;
     const lue = App.memoire.lire("conv", {});
-    const garde = lue && typeof lue === "object" && !Array.isArray(lue) ? lue : {}; // jamais « null » ni un tableau
+    let garde = lue && typeof lue === "object" && !Array.isArray(lue) ? lue : {}; // jamais « null » ni un tableau
+    // Demande de la recherche ou de l'accueil (« 200 MPa psi ») : posée si la grandeur et les deux unités existent, sinon ignorée
+    const demande = App.prendrePreRemplissage("conv");
+    const avant = { ...garde };
+    let compris = null;
+    if (demande) {
+      const v = demande.valeurs, g = cat.grandeurs.find((x) => x.nom === v.grandeur);
+      if (g && g.unites.includes(v.de) && g.unites.includes(v.vers) && typeof v.valeur === "number" && Number.isFinite(v.valeur)) {
+        garde = { grandeur: g.nom, valeur: v.valeur, de: v.de, vers: v.vers };
+        compris = demande.compris;
+      }
+    }
     const grandeur = el("select", {}, cat.grandeurs.map((g) => el("option", { value: g.nom, texte: g.nom })));
     const valeur = el("input", { type: "text", inputmode: "text" }); // températures : valeur négative possible, le clavier « decimal » de l'iPhone n'a pas de signe moins
     const de = el("select"), vers = el("select");
@@ -52,9 +63,40 @@
     };
     grandeur.addEventListener("change", () => { remplirUnites(cat.grandeurs.find((g) => g.nom === grandeur.value)); convertir(); });
     for (const x of [valeur, de, vers]) x.addEventListener(x === valeur ? "input" : "change", convertir);
+    // Champ en une ligne (« 200 MPa en psi ») : la grandeur se déduit des deux unités (même lecture que la recherche)
+    const poser = (x) => {
+      const g = cat.grandeurs.find((y) => y.nom === x.grandeur);
+      grandeur.value = g.nom;
+      remplirUnites(g, x.de, x.vers);
+      valeur.value = App.fr(x.valeur);
+      convertir();
+    };
+    const ligne = el("input", { type: "text", id: "conv-ligne", autocomplete: "off", spellcheck: "false", maxlength: "60", placeholder: "ex. 200 MPa en psi", "aria-describedby": "conv-ligne-aide" });
+    const aideLigne = el("span", { id: "conv-ligne-aide", class: "legende", role: "status", texte: "Nombre, unité de départ, unité d'arrivée : les listes ci-dessous suivent." });
+    const lireLigne = (final) => {
+      const x = App.recherche && App.recherche.lireConversion(ligne.value, cat.grandeurs);
+      ligne.classList.toggle("invalide", !!final && !!ligne.value.trim() && !x);
+      if (x) { poser(x.valeurs); aideLigne.textContent = "Compris : " + x.compris + "."; }
+      else if (final && ligne.value.trim()) aideLigne.textContent = "Non compris : écrivez par exemple « 200 MPa en psi » ou « 10 kN·m en lbf·ft » (unités des listes ci-dessous).";
+    };
+    ligne.addEventListener("input", () => lireLigne(false));
+    ligne.addEventListener("change", () => lireLigne(true));
+    ligne.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); lireLigne(true); } });
+    const zoneCompris = el("div");
+    if (compris) {
+      const annuler = el("button", { type: "button", class: "secondaire petit", texte: "Annuler", aide: "Remet la conversion d'avant.",
+        onclick: () => {
+          zoneCompris.replaceChildren();
+          const g = cat.grandeurs.find((x) => x.nom === avant.grandeur) || cat.grandeurs[0];
+          poser({ grandeur: g.nom, valeur: typeof avant.valeur === "number" ? avant.valeur : 1, de: avant.de, vers: avant.vers });
+        } });
+      zoneCompris.append(el("p", { class: "message info compris", role: "status" }, el("strong", { texte: "Compris : " }), compris, ". ", annuler));
+    }
     const inverser = el("button", { type: "button", class: "secondaire", texte: "Inverser", onclick: () => { [de.value, vers.value] = [vers.value, de.value]; convertir(); } });
 
     contenu.append(
+      zoneCompris,
+      el("label", { class: "conv-ligne", for: "conv-ligne" }, "Conversion en une ligne", ligne, aideLigne),
       el("div", { class: "grille conv" }, el("label", {}, "Grandeur", grandeur), el("label", {}, "Valeur", valeur),
         el("label", {}, "De", de), el("label", {}, "Vers", vers), el("div", { class: "bas" }, inverser)),
       resultat,

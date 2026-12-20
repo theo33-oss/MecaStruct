@@ -586,6 +586,7 @@
     const zoneSchema = el("div", { class: "schema" });
     let ctlSchema = null; // pages à schéma : bloc « Représentation » (voir blocSchema)
     const zoneMessage = el("div");
+    const zoneCompris = el("div", { class: "zone-compris" }); // « Compris : … · Annuler » ou « Vos dernières valeurs · Revenir à l'exemple »
     const zoneResultat = el("div", { class: "resultat" });
     // Tête de résultat « Décision » : hors de zoneResultat, que les calculs en cours ou les erreurs vident ; elle garde donc
     // le résultat précédent (marqué « résultat précédent ») pendant un calcul, un résultat daté ou grisé.
@@ -738,6 +739,7 @@
     }
     // État d'avant une action qui remplace la saisie (exemple chargé…) : rend la fonction qui le remet.
     function memoriser() {
+      zoneCompris.replaceChildren(); // la saisie est remplacée : « Compris » ou « Vos dernières valeurs » ne disent plus vrai
       const avant = { saisie: copie(saisie), invalides: new Set(invalides), brut: new Map(brutInvalide), exemple: App.memoire.lire("exemple." + ident) };
       return () => {
         saisie = avant.saisie;
@@ -857,7 +859,7 @@
       // invisible, il n'est plus compté (sinon le calcul resterait bloqué sans aucun champ rouge)
       const visibles = new Set(f.groupes.flatMap((g) => g.champs.filter(visible).map((c) => c.id)));
       for (const id of [...invalides]) if (!visibles.has(id) || !brutInvalide.has(id)) oublierInvalide(id);
-      formulaire.replaceChildren(haut, zoneMessage, ...f.groupes.filter((g) => g.champs.some(visible)).map((g) => {
+      formulaire.replaceChildren(haut, zoneCompris, zoneMessage, ...f.groupes.filter((g) => g.champs.some(visible)).map((g) => {
         const champs = g.champs.filter(visible).map((c) => champ(c, saisie, changer, outils));
         const d = el("details", { class: "groupe", open: g.titre in ouverts ? ouverts[g.titre] : g.ouvert !== false }, el("summary", { texte: g.titre }),
           el("div", { class: g.ligne ? "grille ligne-champs" : "grille" }, champs),
@@ -1503,7 +1505,56 @@
     const titreResultat = App.titreImage("Résultat", () => zoneResultat.querySelector(".bilan, .verdict"), "resultat.png", "titre-resultat");
     // Saisie gardée dans le navigateur : chaque champ repasse par la validation, comme à l'ouverture d'une étude (bornes
     // d'une version précédente, valeur modifiée à la main) ; un champ refusé est marqué en rouge et le calcul attend sa correction.
-    outils.controle = App.memoire.lire("saisie." + ident, null) !== null;
+    let controleDepart = App.memoire.lire("saisie." + ident, null) !== null;
+    // Pré-remplissage demandé par la recherche (« H7/g6 30 ») ou une tâche courante de l'accueil (App.preRemplir) : posé sur
+    // l'exemple de départ (tâches) ou sur la saisie courante, puis validé comme une étude ouverte (bornes des nombres, choix
+    // des listes) ; la ligne « Compris : … » le dit, avec « Annuler » qui remet la saisie d'avant.
+    const lienIci = App.lienEtude();
+    const demande = App.pret && !(lienIci && lienIci.calcul === ident) ? App.prendrePreRemplissage(ident) : null;
+    if (demande) {
+      const avant = { saisie: copie(saisie), gardee: App.memoire.lire("saisie." + ident, null) };
+      if (demande.exemple) saisie = copie(f.defaut);
+      const nonRepris = [];
+      for (const [k, v] of Object.entries(demande.valeurs)) {
+        const c = tousChamps.find((x) => x.id === k);
+        const choix = c && c.type === "liste" && !c.options_de ? c.options : null;
+        const bon = choix ? choix.find((o) => String(o) === String(v)) : (c && typeof v === "number" && Number.isFinite(v) ? v : undefined);
+        if (bon === undefined) { nonRepris.push(c ? c.libelle : k); continue; }
+        saisie[k] = bon;
+      }
+      enregistrer();
+      controleDepart = true;
+      const annuler = el("button", { type: "button", class: "secondaire petit", texte: "Annuler", aide: "Remet la saisie d'avant ce pré-remplissage.",
+        onclick: () => {
+          saisie = avant.saisie;
+          viderInvalides();
+          if (avant.gardee === null) App.memoire.oublier("saisie." + ident); else enregistrer();
+          zoneCompris.replaceChildren();
+          outils.controle = true;
+          try { dessinerChamps(); } finally { outils.controle = false; }
+          relancer();
+          signaler("info", "Saisie d'avant remise.");
+        } });
+      zoneCompris.replaceChildren(el("p", { class: "message info compris", role: "status" },
+        el("strong", { texte: "Compris : " }), demande.compris,
+        nonRepris.length ? ` (non repris : ${nonRepris.join(", ")})` : "", ". ", annuler));
+    } else if (controleDepart && !(lienIci && lienIci.calcul === ident) && JSON.stringify(saisie) !== JSON.stringify(f.defaut)) {
+      // Saisie gardée d'une visite précédente, différente de l'exemple : on le dit, pour qu'elle ne soit pas lue comme l'exemple
+      const revenir = el("button", { type: "button", class: "secondaire petit", texte: "Revenir à l'exemple",
+        aide: "Remet les valeurs de l'exemple de départ ; « Annuler » dans le message remet ensuite vos valeurs.",
+        onclick: () => {
+          const retablir = memoriser();
+          saisie = copie(f.defaut);
+          viderInvalides();
+          App.memoire.oublier("saisie." + ident);
+          App.memoire.oublier("exemple." + ident);
+          dessinerChamps();
+          relancer();
+          signaler("succes", "Exemple de départ remis : vos valeurs sont remplacées.", retablir);
+        } });
+      zoneCompris.replaceChildren(el("p", { class: "legende vos-valeurs" }, "Vos dernières valeurs sont reprises (elles diffèrent de l'exemple). ", revenir));
+    }
+    outils.controle = controleDepart;
     try { dessinerChamps(); } finally { outils.controle = false; }
     // Pages à schéma : AVANT le premier calcul, le schéma est affiché à droite des champs (au-dessus d'eux sous 1100 px).
     // APRÈS un calcul réussi, la colonne de droite ne montre que les résultats : le schéma devient un bloc compact repliable

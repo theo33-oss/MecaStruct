@@ -226,6 +226,72 @@
     return res;
   }
 
+  // ---------- requête qui remplit les champs (« H7/g6 30 », « 200 MPa psi ») ----------
+  // Grammaire volontairement étroite : une requête qui n'a pas exactement cette forme garde la recherche habituelle. Les valeurs
+  // comprises sont posées par la page visée (App.preRemplir), validées comme une saisie, et la page dit « Compris : … ».
+
+  // « H7/g6 30 », « Ø30 H7/g6 », « ajustement H7/g6 pour d = 30 mm » ; sans diamètre, celui de la saisie reste.
+  function lireAjustement(texte) {
+    const t = String(texte).replace(/[Øø⌀]/g, " ").replace(/(\d),(\d)/g, "$1.$2").replace(/\s+/g, " ").trim();
+    const d = "(?:(?:d|diam|diametre|diamètre) ?=? ?)?(\\d+(?:\\.\\d+)?)? ?(?:mm)?";
+    const m = t.match(new RegExp("^(?:ajustement )?" + d + " ?([a-z]{1,2})(\\d{1,2}) ?/ ?([a-z]{1,2})(\\d{1,2}) ?(?:(?:pour|au|de|en|à|a) )?" + d + "$", "i"));
+    if (!m || (m[1] && m[6])) return null;
+    const diam = m[1] || m[6];
+    const alesage = m[2].toUpperCase(), arbre = m[4].toLowerCase();
+    const valeurs = { alesage, qa: Number(m[3]), arbre, qb: Number(m[5]) };
+    if (diam) valeurs.d = Number(diam);
+    const fit = `${alesage}${m[3]}/${arbre}${m[5]}`;
+    return { page: "ajustements", calc: "aju", valeurs,
+      etiquette: fit + (diam ? " Ø" + App.fr(Number(diam)) : ""),
+      compris: (diam ? `Ø${App.fr(Number(diam))} mm, ` : "") + `alésage ${alesage}${m[3]}, arbre ${arbre}${m[5]}` + (diam ? "" : " (diamètre de la saisie actuelle)") };
+  }
+
+  // Unité tapée → écriture du convertisseur : « N.m » ou « Nm » → « N·m », « mm2 » → « mm² », « degC » → « °C », « um » → « µm ».
+  const EXPOSANTS = { 2: "²", 3: "³", 4: "⁴" };
+  function uniteTapee(brut) {
+    let u = String(brut).trim();
+    if (/^(?:deg|°)c$/i.test(u)) return "°C";
+    if (/^(?:deg|°)f$/i.test(u)) return "°F";
+    if (/^(?:deg|degres?|degrés?)$/i.test(u)) return "°";
+    u = u.replace(/([a-zA-Zµ])[.*-]([a-zA-Z])/g, "$1·$2").replace(/([a-zA-Z])([234])$/, (_, l, c) => l + EXPOSANTS[c]).replace(/^u(?=m$|déf$|def$)/, "µ");
+    return u;
+  }
+  function uniteDans(g, u) {
+    if (g.unites.includes(u)) return u;
+    const simple = (x) => x.replace(/·/g, "").toLowerCase();
+    const l = g.unites.filter((x) => simple(x) === simple(u));
+    return l.length === 1 ? l[0] : null;
+  }
+  // « 200 MPa psi », « 200 MPa en psi », « 1,5 kN·m → N·m » : nombre, unité de départ, unité d'arrivée d'une même grandeur.
+  function lireConversion(texte, grandeurs) {
+    if (!grandeurs) return null;
+    const m = String(texte).trim().match(/^(?:convertir )?([-+−]?\d+(?:[.,]\d+)?(?:e[-+]?\d+)?) ?([^\s\d][^\s]*) +(?:(?:en|vers|to|in|->|→|=>|=) *)?([^\s\d][^\s]*)$/i);
+    if (!m) return null;
+    const valeur = App.nombre(m[1].replace("−", "-"));
+    if (typeof valeur !== "number" || !Number.isFinite(valeur)) return null;
+    const de0 = uniteTapee(m[2]), vers0 = uniteTapee(m[3]);
+    // °C et °F sont dans deux grandeurs : une température se convertit d'abord en température absolue
+    const ordre = [...grandeurs].sort((a, b) => (b.nom === "Température absolue") - (a.nom === "Température absolue"));
+    for (const g of ordre) {
+      const de = uniteDans(g, de0), vers = uniteDans(g, vers0);
+      if (de && vers && de !== vers) return { page: "convertisseur", calc: "conv", valeurs: { grandeur: g.nom, valeur, de, vers },
+        etiquette: `${App.fr(valeur)} ${de} → ${vers}`, compris: `${App.fr(valeur)} ${de} en ${vers} (${g.nom.toLowerCase()})` };
+    }
+    return null;
+  }
+
+  // Grandeurs du convertisseur, lues une fois que le calcul est prêt (à la première ouverture de la recherche).
+  let grandeursConv = null, lectureConv = false;
+  function lireGrandeurs() {
+    if (grandeursConv || lectureConv || !App.pret) return;
+    lectureConv = true;
+    App.calculer("conv.catalogue").then((r) => {
+      lectureConv = false;
+      if (r.ok) { grandeursConv = r.sortie.grandeurs; if (panneau && !panneau.hidden) majResultats(); }
+    });
+  }
+  const requete = (texte) => lireAjustement(texte) || lireConversion(texte, grandeursConv);
+
   // ---------- interface ----------
 
   const LIBELLE = "Rechercher un calcul, une grandeur, une norme";
@@ -277,10 +343,11 @@
   }
 
   function texteAide(texte) {
-    aide.textContent = texte || "Exemples : flèche, H7, von mises, roulement 6205, IPE 200, ISO 286, Eurocode 3. Flèches haut et bas pour choisir, Entrée pour ouvrir, Échap pour fermer.";
+    aide.textContent = texte || "Exemples : flèche, H7/g6 30, 200 MPa psi, von mises, IPE 200, ISO 286, Eurocode 3. Flèches haut et bas pour choisir, Entrée pour ouvrir, Échap pour fermer.";
   }
 
   function ouvrir() {
+    lireGrandeurs();
     panneau.hidden = false;
     bouton.setAttribute("aria-expanded", "true");
     champ.focus();
@@ -301,6 +368,12 @@
     const texte = champ.value;
     resultats = chercher(texte);
     const manque = absent(texte);
+    const pre = requete(texte);
+    if (pre && App.page(pre.page)) { // la requête remplit les champs : ce choix vient en tête, la recherche habituelle suit
+      const p = App.page(pre.page);
+      resultats = [{ page: pre.page, calc: pre.calc, titre: p.titre, etiquette: pre.etiquette, raison: "Ouvre la page avec ces valeurs : " + pre.compris + ".", pre },
+        ...resultats.filter((e) => e.page !== pre.page)].slice(0, 8);
+    }
     if (manque) { // les pages proches d'abord, puis ce que la table a trouvé d'autre
       const proches = manque.proches.map(([page, calc]) => entrees.find((e) => e.page === page && e.calc === calc)).filter(Boolean);
       resultats = [...proches, ...resultats.filter((e) => !proches.includes(e))].slice(0, 8);
@@ -348,11 +421,13 @@
     const r = resultats[i];
     if (!r) return;
     fermer(false);
-    if (r.calc) App.memoire.ecrire("onglet.page." + r.page, r.calc); // ouvre l'onglet du calcul cherché (réglage d'affichage seulement)
+    if (r.pre) App.preRemplir(r.page, r.calc, r.pre.valeurs, r.pre.compris); // la page pose et valide les valeurs comprises
+    else if (r.calc) App.memoire.ecrire("onglet.page." + r.page, r.calc); // ouvre l'onglet du calcul cherché (réglage d'affichage seulement)
     const fam = familleProfil(norme(champ.value).replace(/\b(ipe|ipn|hea|heb|hem|upn)(\d+)\b/g, "$1 $2"));
     if (fam && r.page === "base" && r.calc === "pro") App.memoire.ecrire("base.famille", fam); // le tableau s'ouvre sur cette famille (js/base.js)
     const cible = "#/" + r.page;
-    if (location.hash === cible) window.dispatchEvent(new HashChangeEvent("hashchange")); // même page : on la redessine sur le bon onglet
+    if (r.pre) { /* App.preRemplir a déjà changé de page */ }
+    else if (location.hash === cible) window.dispatchEvent(new HashChangeEvent("hashchange")); // même page : on la redessine sur le bon onglet
     else location.hash = cible;
     // le routeur place déjà le focus sur le titre quand la page change ; ce contrôle couvre « même page » et les rendus tardifs
     setTimeout(() => {
@@ -361,6 +436,6 @@
     }, 80);
   }
 
-  App.recherche = { ouvrir: () => ouvrir(), chercher, monter, norme, familleProfil };
+  App.recherche = { ouvrir: () => ouvrir(), chercher, monter, norme, familleProfil, requete, lireAjustement, lireConversion };
   monter();
 })();

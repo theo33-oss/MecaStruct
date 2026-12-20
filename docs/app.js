@@ -877,6 +877,27 @@ const App = (() => {
     memoire.ecrire("saisie." + ident, saisie);
   }
 
+  // ---------- pré-remplissage (recherche « H7/g6 30 », « 200 MPa psi », tâches courantes de l'accueil) ----------
+  // Une seule demande en attente : la page visée la prend à son dessin (js/machine.js, js/convertisseur.js, js/glossaire.js),
+  // pose les valeurs, les fait passer par la validation normale des champs et dit ce qui a été compris, avec « Annuler ».
+  // Une demande qui n'est pas prise (autre page ouverte entre-temps, plus de 2 min) est oubliée : rien ne change ailleurs.
+  let preRemplissage = null; // { page, calcul, valeurs, compris, exemple, quand }
+  function preRemplir(pageId, calcul, valeurs, compris, opts = {}) {
+    const p = page(pageId);
+    if (!p) return;
+    preRemplissage = { page: pageId, calcul, valeurs: valeurs || {}, compris: compris || "", exemple: !!opts.exemple, quand: Date.now() };
+    if (calcul && (p.calculs || []).length > 1) memoire.ecrire("onglet.page." + pageId, calcul); // ouvre l'onglet du calcul visé
+    const cible = "#/" + pageId;
+    if (location.hash === cible) window.dispatchEvent(new HashChangeEvent("hashchange")); // même page : redessinée avec la demande
+    else location.hash = cible;
+  }
+  function prendrePreRemplissage(calcul) {
+    const d = preRemplissage;
+    if (!d || d.calcul !== calcul) return null;
+    preRemplissage = null;
+    return Date.now() - d.quand > 120000 ? null : d;
+  }
+
   // ---------- bibliothèques chargées à la demande ----------
 
   const PAQUETS_PONT = { structures: ["scipy", "shapely", "jinja2"] }; // famille du pont → bibliothèques Pyodide
@@ -1163,6 +1184,8 @@ const App = (() => {
     courante = p;
     const numero = ++numeroRendu;
     if (p.famille) memoire.ecrire("derniere." + p.famille, p.id); // le menu rouvre la dernière page de la famille
+    if (p.id !== "accueil") memoire.ecrire("derniere.page", p.id); // « Reprendre » de l'accueil (js/accueil.js)
+    if (preRemplissage && preRemplissage.page !== p.id) preRemplissage = null; // autre page ouverte : la demande est oubliée
     majMenu(p);
     indiceDefilement($("menu"));
     indiceDefilement($("sous"));
@@ -1369,5 +1392,5 @@ const App = (() => {
     genres[nom] = rendu;
   }
 
-  return { $, el, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, tracer, moteurPlotly, figure, onglets, calculer, formulaires, lireFormulaires, options, optionsPromesse, python, genre, demarrer, attente, exemple, bibliotheque, messageEchec, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, saisieGardee, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
+  return { $, el, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, tracer, moteurPlotly, figure, onglets, calculer, formulaires, lireFormulaires, options, optionsPromesse, python, genre, demarrer, attente, exemple, bibliotheque, messageEchec, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, saisieGardee, preRemplir, prendrePreRemplissage, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
 })();

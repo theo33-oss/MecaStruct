@@ -668,3 +668,17 @@ table.glossaire td.unite { white-space: nowrap; }
   html { font-size: 131.25%; }
   .schema-corps .schema-figure { min-height: 560px; }
 }
+
+/* accueil : « Reprendre » et tâches courantes (question → page pré-remplie) */
+.reprendre { margin: 12px 0 0; }
+.taches { margin-top: 16px; }
+.taches h2 { margin-top: 0; }
+.taches-liste { margin: 8px 0 0; padding-left: 1.4em; display: grid; gap: 10px; }
+@media (min-width: 900px) { .taches-liste { grid-template-columns: 1fr 1fr; column-gap: 32px; } }
+.tache-question { font-weight: 600; }
+.tache-reponse { display: block; }
+/* « Compris : … · Annuler » (requête ou tâche qui remplit les champs) et « Vos dernières valeurs · Revenir à l'exemple » */
+.message.compris button, .vos-valeurs button { margin-left: 4px; }
+.vos-valeurs { margin: 6px 0; }
+.conv-ligne { display: grid; gap: 4px; max-width: 32rem; margin: 8px 0 12px; }
+

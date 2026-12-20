@@ -29,26 +29,40 @@
     return liens;
   };
 
+  // Glossaire gardé après la première ouverture (lignes déjà dessinées, KaTeX compris) : les visites suivantes ne le recalculent
+  // pas. Le filtre et la position de lecture sont gardés dans le navigateur (« glossaire.filtre », « glossaire.y »).
+  let garde = null; // { entrees, lignes }
+  let suivreDefilement = false;
+  window.addEventListener("scroll", () => {
+    if (!suivreDefilement) return;
+    if (App.pageCourante()?.id !== "glossaire") { suivreDefilement = false; return; }
+    clearTimeout(suivreDefilement.minuterie);
+    suivreDefilement = { minuterie: setTimeout(() => App.memoire.ecrire("glossaire.y", Math.round(window.scrollY)), 200) };
+  }, { passive: true });
+
   App.genre("glossaire", async (contenu, page, { pret, perime = () => false }) => {
     contenu.append(el("h1", { texte: page.titre }), el("p", { class: "intro", texte: page.texte }));
     if (!pret) return contenu.append(App.attente("Le calcul se charge : le glossaire apparaîtra dans quelques secondes.", page));
-    const attente = App.message("info", "Chargement des formulaires (scipy, shapely)… quelques secondes la première fois.");
-    contenu.append(attente);
-    const prete = await App.preparer(page);
-    if (perime()) return;
-    if (!prete) return attente.replaceWith(App.messageEchec("Les bibliothèques de cette page n'ont pas pu se charger. Vérifiez la connexion Internet, puis réessayez."));
-    attente.remove();
-    const r = await App.calculer("glossaire");
-    if (perime()) return;
-    if (!r.ok) return contenu.append(App.message("erreur", r.erreur));
-    const entrees = r.sortie.entrees;
+    if (!garde) {
+      const attente = App.message("info", "Chargement des formulaires (scipy, shapely)… quelques secondes la première fois.");
+      contenu.append(attente);
+      const prete = await App.preparer(page);
+      if (perime()) return;
+      if (!prete) return attente.replaceWith(App.messageEchec("Les bibliothèques de cette page n'ont pas pu se charger. Vérifiez la connexion Internet, puis réessayez."));
+      attente.remove();
+      const r = await App.calculer("glossaire");
+      if (perime()) return;
+      if (!r.ok) return contenu.append(App.message("erreur", r.erreur));
+      garde = { entrees: r.sortie.entrees, lignes: null };
+    }
+    const entrees = garde.entrees;
 
     const champ = el("input", { type: "search", id: "glossaire-filtre", autocomplete: "off", placeholder: "Symbole, nom, unité ou page (ex. : σ, module, MPa, roulements)" });
     const etat = el("p", { class: "legende", role: "status", "aria-live": "polite" });
     const vide = App.message("info", "Aucun symbole ne correspond à ce filtre.");
     vide.hidden = true;
 
-    const lignes = entrees.map((e) => {
+    const lignes = garde.lignes || (garde.lignes = entrees.map((e) => {
       const titres = e.pages.map((id) => (App.page(id) || {}).titre || id);
       const tr = el("tr", {},
         el("th", { scope: "row" }, symbole(e)),
@@ -56,7 +70,7 @@
         el("td", { class: "unite", texte: e.unite || "–" }),
         el("td", {}, lignePages(e.pages)));
       return { tr, texte: norme([e.symbole, e.nom, e.unite, e.aide, ...titres].join(" ")) };
-    });
+    }));
 
     const filtrer = () => {
       const mots = norme(champ.value).split(" ").filter(Boolean);
@@ -69,7 +83,12 @@
       vide.hidden = n > 0;
       etat.textContent = mots.length ? `${n} symbole${n > 1 ? "s" : ""} sur ${lignes.length}` : `${lignes.length} symboles`;
     };
-    champ.addEventListener("input", filtrer);
+    champ.addEventListener("input", () => { filtrer(); App.memoire.ecrire("glossaire.filtre", champ.value); });
+    // filtre demandé par l'accueil (« Que veut dire Lcr ? »), sinon celui de la dernière visite
+    const demande = App.prendrePreRemplissage("glossaire");
+    const filtreDemande = demande && typeof demande.valeurs.filtre === "string" ? demande.valeurs.filtre.slice(0, 80) : null;
+    champ.value = filtreDemande ?? String(App.memoire.lire("glossaire.filtre", "") || "").slice(0, 80);
+    if (filtreDemande !== null) App.memoire.ecrire("glossaire.filtre", filtreDemande);
 
     contenu.append(
       el("p", { class: "legende", texte: "Chaque entrée est lue dans les libellés, les unités et les aides des champs de l'application, et dans les variables du « Formulaire rapide ». Une entrée par sens : un même symbole peut désigner deux grandeurs selon la page. L'unité est celle des champs de saisie ; les formules du « Formulaire rapide » sont en unités du Système international." }),
@@ -80,5 +99,10 @@
         el("tbody", {}, lignes.map((l) => l.tr)))),
       vide);
     filtrer();
+    // position de lecture de la dernière visite (pas après un filtre demandé : la liste filtrée se lit depuis le haut)
+    const y = Number(App.memoire.lire("glossaire.y", 0));
+    if (filtreDemande === null && y > 0) requestAnimationFrame(() => window.scrollTo(0, y));
+    else App.memoire.ecrire("glossaire.y", 0);
+    setTimeout(() => { if (!perime()) suivreDefilement = true; }, 300);
   });
 })();

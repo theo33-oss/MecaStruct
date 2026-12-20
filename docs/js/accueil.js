@@ -1,5 +1,6 @@
 "use strict";
-// Accueil : ce que fait l'outil en une phrase, les cinq familles et leurs pages, les deux façons de l'utiliser.
+// Accueil : ce que fait l'outil en une phrase, « Reprendre » la dernière page, les tâches courantes, les cinq familles et leurs pages,
+// les deux façons de l'utiliser.
 
 (() => {
   const { el } = App;
@@ -60,6 +61,51 @@
     return carte;
   }
 
+  // Tâches courantes : la question, puis où se lit la réponse. Le lien ouvre la page sur l'exemple de départ, avec les valeurs de
+  // la question posées et validées comme une saisie (App.preRemplir) ; la page dit « Compris : … » et propose « Annuler ».
+  // [question, réponse, page, calcul (onglet), valeurs, compris]
+  const TACHES = [
+    ["Quel couple de serrage pour une vis M10 8.8 ?", "Filetage et sertissage : couple MA et précharge (VDI 2230).",
+      "filetage", "fil", { filetage: "M10", classe: "8.8" }, "vis M10, classe 8.8, le reste de l'exemple de la page"],
+    ["Quel jeu pour un ajustement H7/g6 au Ø30 ?", "Ajustements ISO 286 : écarts, cotes limites, jeu mini et maxi.",
+      "ajustements", "aju", { d: 30, alesage: "H", qa: 7, arbre: "g", qb: 6 }, "Ø30 mm, alésage H7, arbre g6"],
+    ["Quelle durée de vie pour un roulement à billes, Fr = 2 kN à 1 500 tr/min ?", "Roulements : L10 en heures (ISO 281). Remplacez C et C0 par ceux de votre catalogue.",
+      "roulements", "rlt", { Fr: 2000, Fa: 0, N: 1500 }, "Fr = 2 000 N, Fa = 0, 1 500 tr/min ; C et C0 sont ceux de l'exemple, à remplacer par ceux du catalogue"],
+    ["Quelle flèche et quelle contrainte pour une poutre IPE ?", "Poutres : flèche maximale, contrainte et verdict (exemple en IPE, à adapter).",
+      "poutres", "beam", {}, "exemple de départ de la page, à adapter (portée, profilé, charges)"],
+    ["Quelle charge critique de flambement pour un poteau ?", "Flambage : charge critique d'Euler et courbes de l'Eurocode 3.",
+      "flambage", "fla", {}, "exemple de départ de la page, à adapter"],
+    ["Combien font 200 MPa en psi ?", "Convertisseur : la valeur dans l'unité voulue et dans toutes les autres.",
+      "convertisseur", "conv", { grandeur: "Contrainte et pression", valeur: 200, de: "MPa", vers: "psi" }, "200 MPa en psi (contrainte et pression)"],
+    ["Quels E et Re pour l'acier S355 ?", "Matériaux et profilés : module d'Young, limite élastique, masse volumique.",
+      "base", "mat", null, ""],
+    ["Que veut dire Lcr ?", "Glossaire : nom, unité et pages de chaque symbole.",
+      "glossaire", "glossaire", { filtre: "Lcr" }, "filtre « Lcr »"],
+  ];
+  function taches() {
+    const liste = el("ol", { class: "taches-liste" }, TACHES.map(([question, reponse, pageId, calcul, valeurs, compris]) => {
+      const lien = el("a", { href: "#/" + pageId, class: "tache-question", texte: question });
+      lien.addEventListener("click", (e) => {
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // nouvel onglet : simple lien
+        e.preventDefault();
+        if (valeurs) App.preRemplir(pageId, calcul, valeurs, compris, { exemple: true });
+        else { App.memoire.ecrire("onglet.page." + pageId, calcul); location.hash = "#/" + pageId; }
+      });
+      return el("li", {}, lien, el("span", { class: "legende tache-reponse", texte: reponse }));
+    }));
+    return el("section", { class: "carte taches", "aria-labelledby": "taches-titre" },
+      el("h2", { id: "taches-titre", texte: "Tâches courantes" }),
+      el("p", { class: "legende", texte: "Un clic ouvre la page avec les valeurs de la question. Pour autre chose, tapez « / » et cherchez (« H7/g6 30 », « 200 MPa en psi »)." }),
+      liste);
+  }
+
+  // « Reprendre » : la dernière page ouverte (App.memoire « derniere.page », posé par le routeur)
+  function reprendre() {
+    const p = App.page(String(App.memoire.lire("derniere.page", "")));
+    if (!p || p.id === "accueil") return null;
+    return el("p", { class: "reprendre" }, el("a", { class: "bouton secondaire", href: "#/" + p.id, texte: "Reprendre : " + p.titre }));
+  }
+
   App.genre("accueil", (contenu) => {
     const familles = App.FAMILLES.map((f) => {
       const pages = App.PAGES.filter((p) => p.famille === f.id);
@@ -87,6 +133,8 @@
             el("dt", { texte: "Sur le bureau Windows" }),
             el("dd", {}, "Démarrage immédiat, hors ligne, dossiers de validation PDF et Word. ",
               el("a", { href: App.DEPOT + "/releases/latest", texte: "Télécharger l'installateur" }), ".")))),
+      reprendre() || "",
+      taches(),
       App.exemple(App.page("accueil")) || "",
       el("div", { class: "cartes" }, familles),
     );
