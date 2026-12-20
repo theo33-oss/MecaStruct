@@ -889,7 +889,7 @@ def _formulaires_rdm() -> dict:
             ],
         },
         "tra": {
-            **commun, "titre": "Traction", "defaut": loadExample("Tra"), "exemples": exampleNames("Tra"),
+            **commun, "auto": True, "titre": "Traction", "defaut": loadExample("Tra"), "exemples": exampleNames("Tra"),
             "suites": {"mat": {"calcul": "materiau", "champs": ["E", "nu", "alpha", "Re"]}},
             "groupes": [
                 groupe("Barre et chargement", nb("N", "N (> 0 traction)", "kN"), nb("S0", "S0", "mm²", 0.0), nb("L0", "L0", "m", 0.0),
@@ -919,7 +919,7 @@ def _formulaires_rdm() -> dict:
             ],
         },
         "tor": {
-            **commun, "titre": "Torsion", "defaut": {**loadExample("Tor"), "D": 65.0},  # exemple du site : admissible
+            **commun, "auto": True, "titre": "Torsion", "defaut": {**loadExample("Tor"), "D": 65.0},  # exemple du site : admissible
             "suites": {"mat": {"calcul": "materiau", "champs": ["G", "Re"]}},
             "groupes": [groupe("Arbre circulaire", nb("Mt", "Mt", "kN·m"), nb("D", "D", "mm", 0.0), nb("d", "d, alésage (0 = plein)", "mm", 0.0),
                                nb("L", "L", "m", 0.0), liste("mat", "Matériau", noms), nb("G", "G", "GPa"), nb("Re", "Re", "MPa"),
@@ -943,7 +943,7 @@ def _formulaires_rdm() -> dict:
             ],
         },
         "fla": {
-            **commun, "titre": "Flambage", "defaut": loadExample("Fla"), "exemples": exampleNames("Fla"),
+            **commun, "auto": True, "titre": "Flambage", "defaut": loadExample("Fla"), "exemples": exampleNames("Fla"),
             "suites": {"mat": {"calcul": "materiau", "champs": ["E", "Re"]}},
             "groupes": [
                 groupe("Section", liste("fam", "Famille de profilé", familles),
@@ -969,7 +969,7 @@ def _formulaires_rdm() -> dict:
             ],
         },
         "ten": {
-            **commun, "titre": "Tenseurs", "defaut": loadExample("Ten"),
+            **commun, "auto": True, "titre": "Tenseurs", "defaut": loadExample("Ten"),
             "suites": {"mat": {"calcul": "materiau", "champs": ["Re", "Rm"]}},
             "groupes": [
                 groupe("Tenseur des contraintes σ (MPa)", {"id": "sig", "type": "matrice", "libelle": "σ (MPa)", "noms": ["x", "y", "z"], "symetrique": True,
@@ -985,7 +985,7 @@ def _formulaires_rdm() -> dict:
             ],
         },
         "hoo": {
-            **commun, "titre": "Loi de Hooke", "defaut": loadExample("Hoo"), "exemples": exampleNames("Hoo"),
+            **commun, "auto": True, "titre": "Loi de Hooke", "defaut": loadExample("Hoo"), "exemples": exampleNames("Hoo"),
             "suites": {"mat": {"calcul": "materiau", "champs": ["E", "nu", "alpha"]}},
             "groupes": [
                 groupe("Loi", liste("mode", "Loi", ["iso3D", "planeStress", "planeStrain", "ortho"],
@@ -1005,7 +1005,7 @@ def _formulaires_rdm() -> dict:
             ],
         },
         "jau": {
-            **commun, "titre": "Jauges et rosettes", "defaut": loadExample("Jau"),
+            **commun, "auto": True, "titre": "Jauges et rosettes", "defaut": loadExample("Jau"),
             "suites": {"mat": {"calcul": "materiau", "champs": ["E", "nu"]}},
             "groupes": [
                 groupe("Jauge (loi de Bridgman)", nb("K", "Facteur de jauge K", ""), nb("eps", "ε", "µdéf"), nb("R0", "R0", "Ω")),
