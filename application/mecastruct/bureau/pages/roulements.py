@@ -49,7 +49,7 @@ class DureeDeVie(PageMachine):
         z.legende(
             "Table du cours : e, X et Y pour les billes à contact radial, interpolés linéairement en Fa/C0. "
             "Pour les autres roulements, saisir e, X et Y du constructeur. Fa/Fr ≤ e : P = Fr ; sinon P = X·Fr + Y·Fa. "
-            "Un roulement de butée ne reçoit que Fa (Fr = 0)."
+            "Fr = 0 : P = Y·Fa (table) ; pour une butée à billes, décochez la table et saisissez Y = 1 (P = Fa)."
         )
 
     def apercu(self, z: Zone, s: dict) -> None:

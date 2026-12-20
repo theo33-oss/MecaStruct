@@ -157,6 +157,19 @@ Cours « Calcul sur les roulements » (IUT de Bordeaux), p. 18 et 19, relu page 
   roulement de C = 61,8 kN. L'application interpole e et Y (P = 10 623 N, L10 = 38,3 M tours).
 - Formule de l'ensemble iso-fiable (p. 12) : « 25000 » imprimé pour 15000 ; le résultat 23 811 h est juste.
 
+Écarts avec les sources en ligne (relevés en décembre 2026, tous du côté prudent) :
+
+- **Table e, X, Y indexée par Fa/C0** : le catalogue NTN (2203E, roulements rigides à billes, p. B-2 à B-8) l'indexe par
+  f0·Fa/C0. La table de l'application est celle de NTN divisée par f0 ≈ 12,3 : elle n'est exacte que pour ce f0. Pour un
+  roulement de f0 plus grand (6205 : f0 = 13,9), l'application prend e un peu plus petit et Y un peu plus grand : P
+  légèrement surestimée.
+- **Facteur de fiabilité a1** : l'application suit la loi de Weibull de pente 1,5 (ancien tableau : 0,62 / 0,53 /
+  0,44 / 0,33 / 0,21 à 95 / 96 / 97 / 98 / 99 %) ; l'ISO 281:2007 donne 0,64 / 0,55 / 0,47 / 0,37 / 0,25 (Schaeffler,
+  « Load carrying capacity and life »). Durée Lnh plus courte de 3 à 19 %. Le facteur n'est défini que de 90 à 99 % :
+  le bloc Décision prévient hors de cette plage (saisie acceptée de 1 à 99,9 %).
+- **Aucun catalogue de roulements** n'est intégré : les charges de base C d'un même roulement varient de 10 à 20 %
+  d'un fabricant à l'autre ; saisir celles du fabricant retenu.
+
 ## Ce qui n'a pas pu être comparé aux cours
 
 Le « Guide du calcul mécanique » (scan de 257 pages sans texte) : flambage (λlim, Rankine), cisaillement de Jourawski et

@@ -103,9 +103,14 @@
       if (alpha !== null && alpha !== 20) textes.push("α ≠ 20° : la contrainte en pied de dent reste calculée pour un profil à 20°.");
       return textes.join(" ");
     },
-    rlt: (s) => (s.Fr === 0 && nombreOuNull(s.Fa) !== null && s.Fa > 0
-      ? "Charge purement axiale (Fr = 0) : P = Y·Fa, comme pour un roulement radial (ISO 281). "
-        + "Pour une butée à billes, décochez la table et saisissez Y = 1 (P = Fa)." : null),
+    rlt: (s) => {
+      const textes = [], F = nombreOuNull(s.F);
+      if (s.Fr === 0 && nombreOuNull(s.Fa) !== null && s.Fa > 0) textes.push("Charge purement axiale (Fr = 0) : P = Y·Fa, comme "
+        + "pour un roulement radial (ISO 281). Pour une butée à billes, décochez la table et saisissez Y = 1 (P = Fa).");
+      if (F !== null && !(F >= 90 && F <= 99)) textes.push(`Fiabilité ${nf3(F)} % hors de 90 à 99 % : le facteur a1 (loi de `
+        + "Weibull, ISO 281) n'est donné que dans cette plage ; Lnh est extrapolée.");
+      return textes.length ? textes.join(" ") : null;
+    },
     beam: (s) => { // appui mal placé, puis charges non pondérées quand une combinaison a un γ > 1 (services/decision.py)
       const pondere = Array.isArray(s.combo) && s.combo.some((c) => c && ["gG", "gQ", "gW", "gS"].some((k) => { const g = nombreOuNull(c[k]); return g !== null && g > 1; }));
       const textes = [appuiPoutre(s), pondere ? CHARGES_NON_PONDEREES : null].filter(Boolean);

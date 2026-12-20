@@ -260,4 +260,8 @@ def test_poutre_charges_non_ponderees_indicatif():
 def test_avertissement_roulement_charge_purement_axiale():
     assert "P = Y·Fa" in avertissement("rlt", {"Fr": 0.0, "Fa": 4000.0})
     assert avertissement("rlt", {"Fr": 10000.0, "Fa": 4000.0}) is None
+    assert avertissement("rlt", {"Fr": 10000.0, "Fa": 4000.0, "F": 90.0}) is None
+    assert avertissement("rlt", {"Fr": 10000.0, "Fa": 4000.0, "F": 99.0}) is None
+    assert "Fiabilité 99,5 % hors de 90 à 99 %" in avertissement("rlt", {"Fr": 10000.0, "Fa": 4000.0, "F": 99.5})
+    assert "Fiabilité 50 %" in avertissement("rlt", {"Fr": 1.0, "Fa": 0.0, "F": 50.0})
     assert avertissement("rlt", {"Fr": 0.0, "Fa": 0.0}) is None

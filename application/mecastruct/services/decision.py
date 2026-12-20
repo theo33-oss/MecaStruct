@@ -95,11 +95,15 @@ def _avert_engrenage(s: dict, _crit=None) -> str | None:
 
 def _avert_roulement(s: dict, _crit=None) -> str | None:
     """Charge purement axiale : P = Y·Fa (roulement radial, ISO 281) ; une butée demande Y = 1, saisi à la main."""
-    Fr, Fa = _nombre_ou_none(s.get("Fr")), _nombre_ou_none(s.get("Fa"))
+    Fr, Fa, F = (_nombre_ou_none(s.get(k)) for k in ("Fr", "Fa", "F"))
+    textes = []
     if Fr == 0 and Fa is not None and Fa > 0:
-        return ("Charge purement axiale (Fr = 0) : P = Y·Fa, comme pour un roulement radial (ISO 281). "
-                "Pour une butée à billes, décochez la table et saisissez Y = 1 (P = Fa).")
-    return None
+        textes.append("Charge purement axiale (Fr = 0) : P = Y·Fa, comme pour un roulement radial (ISO 281). "
+                      "Pour une butée à billes, décochez la table et saisissez Y = 1 (P = Fa).")
+    if F is not None and not 90 <= F <= 99:
+        textes.append(f"Fiabilité {nf(F)} % hors de 90 à 99 % : le facteur a1 (loi de Weibull, ISO 281) n'est donné "
+                      "que dans cette plage ; Lnh est extrapolée.")
+    return " ".join(textes) or None
 
 
 CHARGES_NON_PONDEREES = ("Charges non pondérées, indicatif : le calcul principal prend tous les cas avec le coefficient 1. "
