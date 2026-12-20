@@ -169,3 +169,9 @@ def test_les_causes_designent_des_champs_ou_groupes_du_site():
         for _motif, cibles in entrees:
             for cible in cibles:
                 assert (cible[2:] in titres) if cible.startswith("g:") else (cible in ids), (cle, cible)
+
+
+def test_avertissement_roulement_charge_purement_axiale():
+    assert "P = Y·Fa" in avertissement("rlt", {"Fr": 0.0, "Fa": 4000.0})
+    assert avertissement("rlt", {"Fr": 10000.0, "Fa": 4000.0}) is None
+    assert avertissement("rlt", {"Fr": 0.0, "Fa": 0.0}) is None

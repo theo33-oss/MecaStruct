@@ -70,14 +70,18 @@ def eYInterpolated(faC0: float) -> tuple[float, float]:
 
 
 def dynamicLoad(Fr: float, Fa: float, e: float, X: float, Y: float) -> float:
-    """Charge dynamique équivalente P (N) : Fr si Fa/Fr ≤ e, sinon X·Fr + Y·Fa ; Fa seule pour une butée (Fr = 0).
+    """Charge dynamique équivalente P (N) : Fr si Fa/Fr ≤ e, sinon X·Fr + Y·Fa (ISO 281, ANSI/ABMA 9).
 
+    Charge purement axiale (Fr = 0) : Fa/Fr est infini, donc > e, et P = X·0 + Y·Fa = Y·Fa (limite continue quand Fr
+    tend vers 0). Pour une butée à billes (contact à 90°), saisir Y = 1 : P = Fa.
     Entrées : Fr, Fa (N, positifs), e, X, Y (sans dimension, constructeur).
     """
     if Fr < 0 or Fa < 0:
         raise MecaStructError(_ID, "Les charges Fr et Fa sont des intensités positives (leur sens n'entre pas ici).")
     if Fr == 0:
-        return Fa
+        if Fa > 0 and not (math.isfinite(Y) and Y > 0):
+            raise MecaStructError(_ID, "Charge purement axiale (Fr = 0) : P = Y·Fa, il faut un coefficient Y positif.")
+        return Y * Fa if Fa > 0 else 0.0
     return Fr if Fa / Fr <= e else X * Fr + Y * Fa
 
 

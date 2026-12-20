@@ -69,6 +69,9 @@
   const AVERTISSEMENTS = {
     eng: (s) => (nombreOuNull(s.alpha) !== null && s.alpha !== 20
       ? "α ≠ 20° : la contrainte en pied de dent reste calculée pour un profil à 20°." : null),
+    rlt: (s) => (s.Fr === 0 && nombreOuNull(s.Fa) !== null && s.Fa > 0
+      ? "Charge purement axiale (Fr = 0) : P = Y·Fa, comme pour un roulement radial (ISO 281). "
+        + "Pour une butée à billes, décochez la table et saisissez Y = 1 (P = Fa)." : null),
     beam: (s) => { // dernier appui (colonne « pos » du tableau « sup ») loin de l'extrémité L : porte-à-faux
       const L = nombreOuNull(s.L);
       const appuis = Array.isArray(s.sup) ? s.sup.map((a) => nombreOuNull(a && a.pos)).filter((x) => x !== null) : [];

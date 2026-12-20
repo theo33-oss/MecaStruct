@@ -70,7 +70,7 @@ footer { margin-top: 40px; border-top: 1px solid var(--bord); padding-top: 8px; 
 <header><a class="marque" href="index.html#/accueil"><img src="icone.svg" alt="" width="32" height="32">MecaStruct RdM</a></header>
 <main>
 <h1>Vérification</h1>
-<p class="bilan succes">109/109 cas conformes</p>
+<p class="bilan succes">110/110 cas conformes</p>
 <p class="legende">Version 1.7.0</p>
 <p>Chaque cas appelle le moteur de calcul de MecaStruct et compare son résultat à une valeur de référence.<br>
 L&#x27;écart est relatif ; un cas est conforme quand il ne dépasse pas la tolérance indiquée sur sa ligne.<br>
@@ -87,7 +87,7 @@ Ces cas ne couvrent pas tous les calculs ni toutes les saisies possibles : vos r
 <div class="defile"><table aria-labelledby="recapitulatif">
 <thead><tr><th scope="col">Genre de référence</th><th scope="col">Cas</th><th scope="col">Conformes</th><th scope="col">Écart maximal</th></tr></thead>
 <tbody>
-<tr><th scope="row"><a href="#genre-formule">Formules de manuel (recalcul indépendant)</a></th><td class="num">94</td><td class="num">94</td><td class="num">< 10⁻⁹</td></tr>
+<tr><th scope="row"><a href="#genre-formule">Formules de manuel (recalcul indépendant)</a></th><td class="num">95</td><td class="num">95</td><td class="num">< 10⁻⁹</td></tr>
 <tr><th scope="row"><a href="#genre-cours">Documents de cours et de TD</a></th><td class="num">9</td><td class="num">9</td><td class="num">1,6 %</td></tr>
 <tr><th scope="row"><a href="#genre-norme">Valeurs de norme</a></th><td class="num">6</td><td class="num">6</td><td class="num">< 10⁻⁹</td></tr>
 </tbody>
@@ -746,6 +746,14 @@ Ces cas ne couvrent pas tous les calculs ni toutes les saisies possibles : vos r
 <td>Formule de manuel : durée de vie des roulements, L10 = (C/P)ⁿ<span class="legende">L10h = 10⁶·(C/P)^(10/3) / (60·N), P = X·Fr + Y·Fa</span></td>
 <td class="num"><span class="valeur">4 496,52 h</span></td>
 <td class="num"><span class="valeur">4 496,52 h</span></td>
+<td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
+<td class="verdict succes">✓ conforme</td>
+</tr>
+<tr id="cas-roulements-axiale-l10h">
+<th scope="row"><strong>Roulement à billes sous charge purement axiale : durée de vie L10h</strong><span class="legende">roulement à billes, charge purement axiale : Fr = 0, Fa = 3 000 N, C = 30 000 N, 1 000 tr/min ; Y = 1,45 saisi</span></th>
+<td>Formule de manuel : durée de vie des roulements, L10 = (C/P)ⁿ<span class="legende">P = Y·Fa (Fr = 0), L10h = 10⁶·(C/P)³ / (60·N)</span></td>
+<td class="num"><span class="valeur">5 466,95 h</span></td>
+<td class="num"><span class="valeur">5 466,95 h</span></td>
 <td><span class="valeur">< 10⁻⁹</span><span class="legende">tolérance : 1·10⁻⁹</span></td>
 <td class="verdict succes">✓ conforme</td>
 </tr>

@@ -73,7 +73,10 @@ def _bearing(s: dict, res: dict, dm) -> tuple[list[dict], list[tuple]]:
         e, X, Y = s["e"], s["X"], s["Y"]
         chk.append(_chk("e, X et Y saisis : à relire dans le catalogue", f"e = {e:g}, X = {X:g}, Y = {Y:g}", "warn"))
     if Fr == 0:
-        P, lat = Fa, rf"F_r = 0\ \text{{(butée)}} \Rightarrow P = F_a = {Fa:g}"
+        # charge purement axiale : Fa/Fr infini > e, P = X·0 + Y·Fa (ISO 281) ; une butée à billes se saisit avec Y = 1
+        P, lat = Y * Fa, rf"F_r = 0 \Rightarrow F_a/F_r = \infty > e \Rightarrow P = Y F_a = {Y:.6g} \times {Fa:g}"
+        chk.append(_chk("Charge purement axiale sur un roulement radial : P = Y·Fa (ISO 281) ; pour une butée, Y = 1",
+                        f"Fr = 0, Fa = {Fa:g} N, Y = {Y:.4g}", "warn"))
     else:
         fafr = Fa / Fr
         if fafr <= e:

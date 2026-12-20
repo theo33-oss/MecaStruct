@@ -240,7 +240,7 @@ def bearingSection(s: dict) -> go.Figure:
         if Fa > 0:
             arrow(fig, (-31 - echelle * Fa, 0), (-31, 0), COULEUR["charge"], 3)
             _texte(fig, -31 - echelle * Fa, 0, f"F<sub>a</sub> = {Fa:.6g} N", xanchor="right", xshift=-4)
-    rapport = f"F<sub>a</sub>/F<sub>r</sub> = {num(Fa / Fr)}" if Fr > 0 else "butée : F<sub>r</sub> = 0"
+    rapport = f"F<sub>a</sub>/F<sub>r</sub> = {num(Fa / Fr)}" if Fr > 0 else "charge purement axiale : F<sub>r</sub> = 0"
     if s.get("C0", 0) > 0:
         rapport += f", F<sub>a</sub>/C<sub>0</sub> = {num(Fa / s['C0'])}"
     titre = f"Roulement à {s['type']} chargé<br><sup>{rapport} ; flèches à la même échelle, dessin non coté</sup>"

@@ -76,6 +76,15 @@ def _avert_engrenage(s: dict) -> str | None:
     return None
 
 
+def _avert_roulement(s: dict) -> str | None:
+    """Charge purement axiale : P = Y·Fa (roulement radial, ISO 281) ; une butée demande Y = 1, saisi à la main."""
+    Fr, Fa = _nombre_ou_none(s.get("Fr")), _nombre_ou_none(s.get("Fa"))
+    if Fr == 0 and Fa is not None and Fa > 0:
+        return ("Charge purement axiale (Fr = 0) : P = Y·Fa, comme pour un roulement radial (ISO 281). "
+                "Pour une butée à billes, décochez la table et saisissez Y = 1 (P = Fa).")
+    return None
+
+
 def _avert_poutre(s: dict) -> str | None:
     """Dernier appui (colonne « pos » du tableau « sup ») loin de l'extrémité L : porte-à-faux ou appui hors de la poutre."""
     L = _nombre_ou_none(s.get("L"))
@@ -92,7 +101,7 @@ def _avert_poutre(s: dict) -> str | None:
 
 
 # Une ligne par réserve connue : fonction (saisie du calcul) → texte, ou None s'il n'y a rien à dire.
-AVERTISSEMENTS = {"eng": _avert_engrenage, "beam": _avert_poutre}
+AVERTISSEMENTS = {"eng": _avert_engrenage, "beam": _avert_poutre, "rlt": _avert_roulement}
 
 
 def avertissement(cle: str, saisie: dict | None) -> str | None:

@@ -47,12 +47,11 @@ def computeBearingLife(s: dict) -> dict:
         )
     faC0 = s["Fa"] / s["C0"]
     fafr = s["Fa"] / s["Fr"] if s["Fr"] > 0 else math.inf
-    combinee = s["Fr"] > 0 and s["Fa"] > 0
-    if s["tableau"] and combinee:
+    if s["tableau"] and s["Fa"] > 0:  # charge combinée, ou purement axiale (Fr = 0 : P = Y·Fa)
         e, Y = bearings.eYInterpolated(faC0)
         X = bearings.xyTable()["X"]
     elif s["tableau"]:
-        # charge purement radiale (P = Fr) ou butée (P = Fa) : la table (e, Y) est sans objet
+        # charge purement radiale (P = Fr) : la table (e, Y) est sans objet
         e, X, Y = math.inf, bearings.xyTable()["X"], math.nan
     else:
         e, X, Y = s["e"], s["X"], s["Y"]
@@ -69,7 +68,7 @@ def computeBearingLife(s: dict) -> dict:
         f"({_verdict(ok)} pour {s['Lh']:g} h)"
     )
     if s["Fr"] == 0:
-        equivalente = rf"P = F_a = {P:.5g}\ \mathrm{{N}}"
+        equivalente = rf"F_r = 0 \Rightarrow P = Y F_a = {Y:.4g} \times {s['Fa']:g} = {P:.5g}\ \mathrm{{N}}"
     elif fafr <= e:
         equivalente = rf"P = F_r = {P:.5g}\ \mathrm{{N}}"
     else:
@@ -86,7 +85,8 @@ def computeBearingLife(s: dict) -> dict:
         rf"L_{{nh}} = a_1\, L_{{10h}} = {a1:.4g} \times {L10h:.5g} = {Lnh:.5g}\ \mathrm{{h}}",
     ]
     rapport = [
-        "Charge équivalente : butée, P = Fa"
+        f"Charge équivalente : charge purement axiale (Fr = 0), Fa/Fr infini > e, P = Y·Fa = {Y:.4g} × {s['Fa']:g} "
+        "(ISO 281 ; pour une butée à billes, saisir Y = 1)"
         if s["Fr"] == 0
         else "Charge équivalente : charge purement radiale, P = Fr"
         if s["Fa"] == 0

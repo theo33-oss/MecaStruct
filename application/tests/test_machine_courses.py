@@ -46,7 +46,8 @@ def test_interpolation_de_e_et_Y():
 def test_charge_equivalente_et_duree():
     assert bearings.dynamicLoad(10000, 2000, 0.3535, 0.56, 1.2558) == 10000  # Fa/Fr ≤ e : P = Fr
     assert bearings.dynamicLoad(10000, 4000, 0.3535, 0.56, 1.31) == pytest.approx(0.56 * 10000 + 1.31 * 4000)
-    assert bearings.dynamicLoad(0, 5000, 0.3, 0.56, 1.2) == 5000  # butée : P = Fa
+    assert bearings.dynamicLoad(0, 5000, 0.3, 0.56, 1.2) == pytest.approx(6000)  # Fr = 0 : P = Y·Fa (ISO 281)
+    assert bearings.dynamicLoad(0, 5000, 0.3, 0.56, 1.0) == 5000  # butée à billes : Y = 1, P = Fa
     # cours : C = 35,8 kN, P = 1084 daN (Y = 1,31). Le cours annonce L10 = 185,3 M tours (10 294 h), or (C/P)³ ≈ 36 M
     # tours, soit 2 001 h à 300 tr/min : l'écart est dans le cours, le calcul ci-dessous suit la formule.
     L10 = bearings.lifeMTours(35800, 10840, 3)
@@ -231,18 +232,46 @@ def test_service_signale_les_entrees_incoherentes():
         mc.computeGearMesh({**mc.defaultGearInput(), "N": 0.0}, DataManager())
 
 
-def test_butee_et_charge_radiale_nulle():
+def test_charge_purement_axiale_y_fa():
+    # Fr = 0 : Fa/Fr infini > e, P = X·0 + Y·Fa (ISO 281, ANSI/ABMA 9), et non Fa (valeur d'une butée).
     r = mc.computeBearingLife({**mc.defaultBearingInput(), "Fr": 0.0, "tableau": False, "e": 0.3, "X": 0.56, "Y": 1.2})
-    assert r["result"]["P"] == pytest.approx(4000)  # butée : P = Fa
-    assert r["result"]["L10"] == pytest.approx((35800 / 4000) ** 3)
+    assert r["result"]["P"] == pytest.approx(1.2 * 4000)
+    assert r["result"]["L10"] == pytest.approx((35800 / 4800) ** 3)
+    # butée à billes : table décochée et Y = 1, P = Fa
+    butee = mc.computeBearingLife({**mc.defaultBearingInput(), "Fr": 0.0, "tableau": False, "Y": 1.0})
+    assert butee["result"]["P"] == pytest.approx(4000)
 
 
-def test_table_cochee_sans_charge_combinee():
-    # la table (e, Y) n'est consultée que si Fr > 0 et Fa > 0 : pas d'erreur Fa/C0 hors tableau
+def test_charge_purement_axiale_table_a_la_main():
+    # Exemple de la page avec Fr = 0 : Fa/C0 = 4000/19300 = 0,20725, entre 0,17 (Y = 1,31) et 0,28 (Y = 1,15) :
+    # Y = 1,31 − 0,16 × (0,20725 − 0,17)/0,11 = 1,25582 ; P = 1,25582 × 4000 = 5023,3 N ;
+    # L10 = (35 800/5023,3)³ = 362,0 M tours ; L10h = 10⁶ × 362,0/(60 × 300) = 20 112 h.
+    r = mc.computeBearingLife({**mc.defaultBearingInput(), "Fr": 0.0})["result"]
+    assert r["Y"] == pytest.approx(1.25582, abs=1e-5)
+    assert r["P"] == pytest.approx(5023.3, abs=0.1)
+    assert r["L10"] == pytest.approx(362.0, abs=0.1)
+    assert r["L10h"] == pytest.approx(20112, abs=2)
+    assert "P = Y·Fa" in r["rapport"][1]
+
+
+def test_charge_axiale_continue_quand_fr_tend_vers_zero():
+    # plus de saut à Fr = 0 (l'ancien calcul prenait P = Fa : durée de vie environ doublée)
+    base = mc.defaultBearingInput()
+    p0 = mc.computeBearingLife({**base, "Fr": 0.0})["result"]["P"]
+    p1 = mc.computeBearingLife({**base, "Fr": 1.0})["result"]["P"]
+    assert p1 - p0 == pytest.approx(0.56, abs=1e-6)  # seul X·Fr s'ajoute
+
+
+def test_charge_axiale_hors_table_refusee():
+    # Fa/C0 = 12 000/19 300 = 0,62 > 0,56 : la table ne se prolonge pas, il faut e et Y du constructeur
+    with pytest.raises(MecaStructError, match="hors du tableau"):
+        mc.computeBearingLife({**mc.defaultBearingInput(), "Fr": 0.0, "Fa": 12000.0})
+
+
+def test_table_cochee_charge_purement_radiale():
+    # la table (e, Y) n'est consultée que si Fa > 0 : P = Fr sans erreur Fa/C0
     radiale = mc.computeBearingLife({**mc.defaultBearingInput(), "Fa": 0.0})
     assert radiale["result"]["P"] == pytest.approx(10000)  # P = Fr
-    butee = mc.computeBearingLife({**mc.defaultBearingInput(), "Fr": 0.0, "Fa": 12000.0})  # Fa/C0 hors tableau
-    assert butee["result"]["P"] == pytest.approx(12000)  # P = Fa
 
 
 @pytest.mark.parametrize("page", PAGES)

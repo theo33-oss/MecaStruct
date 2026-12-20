@@ -245,6 +245,15 @@ def _roulements() -> list[dict]:
                r["L10h"], "h")
     )
 
+    # charge purement axiale sur un roulement radial : Fa/Fr infini > e, P = X·0 + Y·Fa (ISO 281, ANSI/ABMA 9)
+    Fa, C, N, Y = 3000.0, 30000.0, 1000.0, 1.45
+    r = mc.computeBearingLife({**base, "Fr": 0.0, "Fa": Fa, "C": C, "N": N, "F": 90.0, "e": 0.3, "X": 0.56, "Y": Y})["result"]
+    d = "roulement à billes, charge purement axiale : Fr = 0, Fa = 3 000 N, C = 30 000 N, 1 000 tr/min ; Y = 1,45 saisi"
+    lignes.append(
+        _ligne("roulements-axiale-l10h", p, "Roulement à billes sous charge purement axiale : durée de vie L10h", d,
+               "P = Y·Fa (Fr = 0), L10h = 10⁶·(C/P)³ / (60·N)", ref, 1e6 * (C / (Y * Fa)) ** 3 / (60 * N), r["L10h"], "h")
+    )
+
     durees = (18000.0, 26000.0, 41000.0)
     r = mc.computeBearingSet({"L1": durees[0], "L2": durees[1], "L3": durees[2], "LG": 15000.0, "nG": 3})["result"]
     d = "trois roulements en série sur un même arbre : 18 000 h, 26 000 h et 41 000 h"
