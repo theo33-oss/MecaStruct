@@ -297,7 +297,7 @@
     input.dataset.id = c.id; // repère pour le mode guidé (js/guide.js)
     // l'étiquette englobe aussi la liste « Coefficient s / Marge » : c'est elle qui la reçoit, le champ garde son propre nom
     if (c.securite) input.setAttribute("aria-label", enMarge ? "Marge de sécurité (%)" : titre);
-    const erreur = el("span", { class: "erreur-champ", id: "err-" + c.id, hidden: true });
+    const erreur = el("span", { class: "erreur-champ", id: "err-" + c.id, "aria-live": "polite", hidden: true });
     const evaluer = () => { // [valeur, message] : NaN et un message si le texte est refusé
       let [v, texte] = verifierNombre(regle, input.value);
       if (enMarge && !texte) v = Number((1 + v / 100).toPrecision(12));
@@ -606,7 +606,7 @@
     const cleBloc = "calcul" + ++compteurCles;
     let offreAnnuler = false; // un message « Annuler » est affiché
     let comparaison = null; // « Comparer des études » (js/comparer.js)
-    const enregistrer = () => App.memoire.ecrire("saisie." + ident, saisie);
+    const enregistrer = () => { if (!App.memoire.ecrire("saisie." + ident, saisie)) App.memoire.signalerEchec(); };
     const tousChamps = f.groupes.flatMap((g) => g.champs);
     const conditions = (c) => [].concat(c.si || []); // une condition ou une liste de conditions, toutes requises
     const controleurs = new Set(tousChamps.flatMap((c) => [...conditions(c).map((k) => k.id), c.options_de && c.type === "liste" && c.options_de.depuis].filter(Boolean)));
@@ -912,7 +912,9 @@
         entree.value = "";
         if (!fic) return;
         if (fic.size > 2_000_000) return signaler("erreur", "Fichier trop gros pour une étude MecaStruct.");
-        appliquer(await fic.text(), fic.name);
+        let texte;
+        try { texte = await fic.text(); } catch (e) { return signaler("erreur", "Le fichier n'a pas pu être lu."); }
+        appliquer(texte, fic.name);
       });
       const boutons = [
         el("button", { type: "button", class: "secondaire petit", texte: "Enregistrer l'étude", aide: structure

@@ -104,6 +104,7 @@ button.lien-champ { min-height: 0; padding: 0; border: 0; background: none; colo
 .message, .toast, .legende, .notif-perime { overflow-wrap: anywhere; }
 label.case { flex-direction: row; align-items: center; gap: 8px; font-size: .9rem; grid-column: 1 / -1; }
 label.case input { width: auto; min-height: 0; }
+input[type="checkbox"], label.case input[type="checkbox"] { width: 24px; height: 24px; } /* cible de 24 px (WCAG 2.5.8) */
 .ligne { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px 12px; }
 .grille.conv { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: end; margin: 12px 0; }
@@ -244,7 +245,7 @@ td.verdict.erreur { background: var(--err-fond); color: var(--err-texte); }
 .tableau { margin: 6px 0 14px; }
 .tableau > button { margin-top: 4px; }
 .formule { margin: 6px 0; padding: 4px 10px; background: var(--figure-fond); border-left: 3px solid var(--accent); overflow-x: auto; }
-.titre-securite { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.titre-securite { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .titre-securite select { min-height: 34px; padding: 0 8px; font-size: .9rem; }
 /* image dans la saisie (section de la poutre) : sur toute la largeur de la grille des champs */
 .champ-large { grid-column: 1 / -1; }
@@ -381,7 +382,7 @@ footer a, .liste-pages a, .repli-accueil a { display: inline-block; min-height: 
   button.petit, .lien-bouton { min-height: 40px; }
   .lien-bouton { padding: 0 6px; }
   #sous a { min-height: 40px; }
-  input[type="checkbox"], input[type="radio"], label.case input { width: 22px; height: 22px; }
+  input[type="checkbox"], input[type="radio"], label.case input { width: 24px; height: 24px; }
   label.case { min-height: 40px; }
   footer a { display: inline-block; padding: 6px 2px; }
 }

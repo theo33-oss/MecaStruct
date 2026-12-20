@@ -201,6 +201,7 @@ def rendre(lignes: list[dict], bilan: dict, version: str) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>Vérification · MecaStruct RdM</title>
 <meta name="description" content="Cas de référence de MecaStruct RdM : valeur attendue, valeur calculée, écart et verdict, cas par cas, avec la source et la tolérance.">
 <link rel="canonical" href="{ADRESSE}">

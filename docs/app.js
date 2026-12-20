@@ -151,6 +151,21 @@ const App = (() => {
       try { localStorage.removeItem("mecastruct." + cle); } catch (e) { /* rien */ }
     },
   };
+  // Essai d'écriture au démarrage : navigation privée stricte, stockage plein ou bloqué → les textes ne promettent pas la mémoire
+  memoire.disponible = (() => {
+    try { localStorage.setItem("mecastruct.essai", "1"); localStorage.removeItem("mecastruct.essai"); return true; } catch (e) { return false; }
+  })();
+  // Phrase des messages qui rassurent sur la saisie : vraie seulement si le navigateur garde vraiment les données
+  memoire.phraseSaisies = () => (memoire.disponible ? "vos saisies sont gardées dans ce navigateur"
+    : "ce navigateur ne garde pas les saisies : notez-les ou enregistrez l'étude avant");
+  // Première écriture refusée de la session (stockage plein ou bloqué en cours de route) : un seul message, pas à chaque frappe
+  let echecSignale = false;
+  memoire.signalerEchec = () => {
+    if (echecSignale) return;
+    echecSignale = true;
+    memoire.disponible = false;
+    toast("Ce navigateur ne garde plus vos saisies (stockage plein ou bloqué). Enregistrez l'étude pour ne pas la perdre.", "erreur");
+  };
 
   // ---------- thème clair / sombre ----------
 
@@ -828,7 +843,7 @@ const App = (() => {
   // Un seul bandeau « Recharger », quel que soit le nombre de calculs refusés ensuite.
   let arret = null; // texte de l'arrêt du moteur : toute demande suivante le rend
   function moteurArrete() {
-    const texte = "Le moteur de calcul s'est arrêté (mémoire insuffisante ou erreur interne). Rechargez la page pour le relancer ; vos saisies sont gardées dans ce navigateur.";
+    const texte = "Le moteur de calcul s'est arrêté (mémoire insuffisante ou erreur interne). Rechargez la page pour le relancer ; " + memoire.phraseSaisies() + ".";
     arret = texte;
     if (!$("bandeau-arret")) {
       const b = message("erreur", texte + " ");
@@ -1270,7 +1285,7 @@ const App = (() => {
   function surveillerChargement() {
     if (gardeDite || performance.now() - dernierPas < DELAI_GARDE) return;
     gardeDite = true;
-    messageChargement("Le chargement ne progresse plus depuis 90 secondes (connexion très lente ou coupée, ou bloqueur de contenu). Cliquez sur « Réessayer » ; vos saisies sont gardées dans ce navigateur.");
+    messageChargement("Le chargement ne progresse plus depuis 90 secondes (connexion très lente ou coupée, ou bloqueur de contenu). Cliquez sur « Réessayer » ; " + memoire.phraseSaisies() + ".");
   }
 
   async function demarrer() {

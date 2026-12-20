@@ -445,7 +445,7 @@
       } else {
         entree = el("input", { type: "text", inputmode: App.clavierNombre(c.min), autocomplete: "off", spellcheck: "false" });
         entree.value = affiche(v);
-        const erreur = el("span", { class: "erreur-champ", hidden: true });
+        const erreur = el("span", { class: "erreur-champ", "aria-live": "polite", hidden: true });
         etiquette.append(titre, entree, erreur, indice);
         entree.dataset.id = c.id;
         entree.addEventListener("input", () => {

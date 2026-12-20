@@ -201,7 +201,9 @@
       entree.value = "";
       if (!fic) return;
       if (fic.size > 600000) return message.replaceChildren(App.message("erreur", "Fichier trop gros pour des ajouts MecaStruct."));
-      const r = await App.calculer("base.importer", { texte: await fic.text() });
+      let texte;
+      try { texte = await fic.text(); } catch (e) { return message.replaceChildren(App.message("erreur", "Le fichier n'a pas pu être lu.")); }
+      const r = await App.calculer("base.importer", { texte });
       garder(r);
       message.replaceChildren(App.message(r.ok ? "succes" : "erreur", r.ok ? r.sortie.message : r.erreur));
     });
