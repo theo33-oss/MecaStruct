@@ -23,7 +23,7 @@
     ["poutres", "beam", "Fatigue", "Vérification en fatigue d'une poutre (Kf, catégories de détail)",
       "fatigue|goodman|diagramme de goodman|haigh|endurance|limite d'endurance|contrainte alternée|contrainte moyenne|wöhler|courbe de wöhler|kf|concentration de contrainte|kt|entaille|catégorie de détail|en 1993-1-9"],
     ["poutres", "beam", "Tige filetée", "Vis ou tige filetée : section résistante d'un filetage ISO (ISO 898-1, ISO 68-1)",
-      "vis|tige filetée|boulon|filetage|filetage métrique|iso 898-1|iso 898|iso 68-1|iso 68|iso 724|section résistante|pas gros|pas fin|m8|m10|m12|m16"],
+      "tige filetée|iso 898-1|iso 898|iso 68-1|iso 68|iso 724|section résistante|pas gros|pas fin"],
     ["poutres", "beam", "Combinaisons", "Combinaisons de charges, enveloppe et charge mobile",
       "combinaison|combinaisons|enveloppe|charge mobile|pont roulant|poids propre"],
     ["poutres", "ossature", "Ossature 3D", "Ossature 3D : barres, nœuds, appuis et efforts internes",
@@ -34,7 +34,7 @@
       "flambage|flambement|euler|charge critique|élancement|longueur de flambement|colonne|poteau|buckling|condition aux limites|stabilité|eurocode 3 flambement|flambement eurocode 3|ec3 flambement|courbe de flambement|courbes de flambement|courbe a0|coefficient de réduction|nb,rd|en 1993-1-1 6.3.1|6.3.1"],
     // ---- Sections et contraintes
     ["sections-page", "", "", "Aire, centre de gravité, inerties et modules d'une section",
-      "section|sections|aire|centre de gravité|barycentre|inertie|moment quadratique|module de flexion|module de résistance|rayon de giration|section composée|huygens|steiner|profilé|profilé IPE|profilé HEA|ipe|hea|heb|upn|tube|rectangle|cercle"],
+      "section|sections|section rectangulaire|rectangulaire|carré|circulaire|aire|centre de gravité|barycentre|inertie|moment quadratique|module de flexion|module de résistance|rayon de giration|section composée|huygens|steiner|profilé|profilé IPE|profilé HEA|ipe|hea|heb|upn|tube|rectangle|cercle"],
     ["sollicitations", "tra", "Traction", "Contrainte et allongement en traction ou compression simple",
       "traction|compression|allongement|contrainte normale|contrainte|contrainte admissible|coefficient de sécurité"],
     ["sollicitations", "cis", "Cisaillement", "Cisaillement : clavette, goupille, rivet, contrainte tangentielle",
@@ -55,7 +55,7 @@
     ["frettage", "", "", "Frettage : serrage nécessaire, contraintes, température de chauffe",
       "frettage|fretté|frette|emmanchement|ajustement serré|serrage|pression de contact|lamé|température de chauffe|chauffage|dilatation|couple transmissible|ajustement|iso 286"],
     ["filetage", "fil", "Filetage", "Vis et taraudage : contrainte, arrachement des filets, précharge et couple de serrage",
-      "filetage|vis|boulon|écrou|taraudage|taraudé|filet|filets|longueur en prise|section résistante|as|iso 898-1|classe de qualité|8.8|10.9|précharge|couple de serrage|vdi 2230|vis comprimée|vis de poussée"],
+      "filetage|filetage métrique|vis|boulon|écrou|goujon|visserie|vissage|taraudage|taraudé|filet|filets|longueur en prise|section résistante|as|iso 898-1|classe de qualité|8.8|10.9|12.9|précharge|couple de serrage|serrage|vdi 2230|vis comprimée|vis de poussée|m3|m4|m5|m6|m8|m10|m12|m14|m16|m20|m24|m30"],
     ["filetage", "eff", "Effort voulu", "Choisir la vis, la longueur en prise et le couple pour tenir un effort",
       "effort voulu|dimensionner une vis|choisir une vis|diamètre de vis|longueur en prise mini|couple pour un effort|coefficient de couple"],
     ["filetage", "arr", "Arrachage", "Arrachement des filets, poinçonnement sous la tête (Eurocode 3)",
@@ -65,20 +65,20 @@
     ["paliers", "", "", "Palier lisse : pression, vitesse et produit PV",
       "palier lisse|palier|paliers|coussinet|bague|pression|vitesse|produit pv|pv|frottement|glissement"],
     ["roulements", "rlt", "Durée de vie", "Durée de vie L10 d'un roulement (ISO 281)",
-      "roulement|roulements|durée de vie|l10|l10h|iso 281|charge dynamique|charge équivalente|charge radiale|charge axiale|fiabilité|capacité de charge|palier"],
+      "roulement|roulements|roulement à billes|billes|rouleaux|skf|durée de vie|l10|l10h|iso 281|charge dynamique|charge équivalente|charge radiale|charge axiale|fiabilité|capacité de charge|palier"],
     ["roulements", "rlt_ens", "Ensemble", "Ensemble de roulements : réactions et durée de vie de la liaison",
       "ensemble de roulements|liaison pivot|pivot|montage|deux roulements|réactions|arbre"],
     ["roulements", "rlt_regle", "Règles de montage", "Règles de montage d'un roulement selon la bague tournante ou fixe",
       "règles de montage|montage|bague intérieure|bague extérieure|bague tournante|bague fixe"],
     // ---- Transmission
     ["engrenages", "eng", "Engrènement", "Engrenage droit : module, nombre de dents, entraxe, angle de pression, effort en pied de dent",
-      "engrenage|engrenages|engrènement|module|nombre de dents|denture|dent|entraxe|angle de pression|rapport de transmission|rapport de réduction|pignon|roue|diamètre primitif|lewis|pied de dent|effort tangentiel|réducteur"],
+      "engrenage|engrenages|engrenage droit|denture droite|engrènement|module|nombre de dents|denture|dent|entraxe|angle de pression|rapport de transmission|rapport de réduction|pignon|roue|diamètre primitif|lewis|pied de dent|effort tangentiel|réducteur"],
     ["engrenages", "trn", "Train d'engrenages", "Train d'engrenages simple : rapports et vitesses",
-      "train d'engrenages|train simple|rapport de transmission|rapport|réducteur|vitesse de sortie|vitesse"],
+      "train d'engrenages|train simple|rapport de transmission|rapport|réducteur|rendement|vitesse de sortie|vitesse"],
     ["engrenages", "epi", "Épicycloïdal", "Train épicycloïdal : planétaire, satellites, porte-satellites",
       "train épicycloïdal|épicycloïdal|planétaire|satellite|satellites|porte-satellite|couronne|solaire|réducteur"],
     ["freins", "frn", "Frein à disque", "Couple de freinage d'un frein à disque",
-      "frein|freins|frein à disque|disque|couple de freinage|plaquette|garniture|friction|adhérence"],
+      "frein|freins|coefficient de frottement|frottement|frein à disque|disque|couple de freinage|plaquette|garniture|friction|adhérence"],
     ["freins", "emb", "Embrayage", "Embrayage : synchronisation, énergie dissipée, couple transmissible",
       "embrayage|synchronisation|friction|énergie dissipée|couple transmissible|disque|glissement"],
     ["moteur", "", "", "Choix d'un moteur : couple thermique, couple de pointe, inertie ramenée",
@@ -87,7 +87,7 @@
     ["convertisseur", "", "", "Conversion entre unités (longueur, force, pression, couple…)",
       "convertisseur|conversion|convertir|unité|unités|pouce|inch|psi|bar|mpa|pascal|newton|kgf|daN|n·m|kw|cv|cheval|température|fahrenheit"],
     ["base", "mat", "Matériaux", "Base de matériaux : module E, limite élastique Re, Rm, masse volumique",
-      "matériau|matériaux|acier|inox|aluminium|fonte|titane|bronze|laiton|s235|s355|316l|module d'young|limite élastique|re|rm|masse volumique|densité|coefficient de dilatation"],
+      "matériau|matériaux|young|acier|inox|aluminium|fonte|titane|bronze|laiton|s235|s355|316l|module d'young|limite élastique|re|rm|masse volumique|densité|coefficient de dilatation"],
     ["base", "pro", "Profilés", "Profilés normalisés : IPE, HEA, HEB, UPN, et ajouts",
       "profilé|profilés|ipe|hea|heb|hem|upn|ipn|cornière|tube|section normalisée|catalogue de profilés"],
     ["base", "mata", "Matage", "Pressions de matage admissibles selon la liaison",
@@ -138,6 +138,7 @@
   const ABSENTS = [
     ["ressort|ressorts|raideur de ressort|spire|spires", "Pas de calcul de ressort pour l'instant.", [["hooke", "hoo"], ["poutres", "beam"]]],
     ["soudure|soudures|cordon de soudure|soudage|souder", "Pas de calcul de soudure pour l'instant.", [["poutres", "beam"], ["sollicitations", "cis"]]],
+    ["courroie|courroies|poulie|poulies|chaîne|chaine|pignon de chaîne", "Pas de calcul de courroie ni de chaîne pour l'instant.", [["engrenages", "trn"], ["moteur", ""]]],
   ].map(([mots, message, proches]) => ({ mots: mots.split("|").map(norme), message, proches }));
 
   function absent(texte) {
@@ -146,37 +147,68 @@
     return ABSENTS.find((a) => a.mots.some((m) => q === m || q.split(" ").some((j) => j.length >= 4 && (j === m || m.startsWith(j) && j.length >= 5)) || q.includes(m))) || null;
   }
 
-  // Note d'un mot cherché contre un mot connu : 6 identique, 4 début de mot, 3 pluriel (« roulements » → « roulement »), 2 morceau (4 lettres au moins : « ipe » ne doit pas trouver « dissipée »).
+  // Mots de liaison, ignorés quand la requête contient autre chose (« couple de serrage », « poutre sur deux appuis »).
+  const VIDES = new Set("de du des la le les un une sur en et ou au aux pour par avec dans d l a à".split(" "));
+
+  // Deux mots à une faute près : une lettre en trop, en moins, différente, ou deux lettres échangées (« rulement », « roulemnet »).
+  function uneFaute(a, b) {
+    const d = a.length - b.length;
+    if (d > 1 || d < -1) return false;
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i++;
+    if (i === a.length && i === b.length) return true;
+    if (d === 0) return a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return d > 0 ? a.slice(i + 1) === b.slice(i) : b.slice(i + 1) === a.slice(i);
+  }
+
+  // Note d'un mot cherché contre un mot connu : 6 identique, 4 début de mot, 3 pluriel (« roulements » → « roulement »), 2 morceau (4 lettres au moins : « ipe » ne doit pas trouver « dissipée »),
+  // 1 faute de frappe (5 lettres au moins, lettres seulement : « m10 » ne doit pas trouver « m12 »).
   function noteMot(q, m) {
     if (m === q) return 6;
     if (m.startsWith(q)) return 4;
     if (m.length >= 4 && q.startsWith(m) && q.length - m.length <= 2) return 3;
     if (q.length >= 4 && m.includes(q)) return 2;
+    if (q.length >= 5 && m.length >= 5 && /^[a-z]+$/.test(q) && /^[a-z]+$/.test(m) && (uneFaute(q, m) || uneFaute(q, m.slice(0, q.length)))) return 1;
     return 0;
   }
 
-  function chercher(texte) {
-    const q = norme(texte);
-    if (!q) return [];
-    const jetons = q.split(" ");
-    const notes = [];
-    for (const e of entrees) {
-      let total = 0, ok = true;
-      for (const j of jetons) {
-        let meilleur = 0;
-        for (const t of e.termes) {
-          for (const m of t.mots) meilleur = Math.max(meilleur, noteMot(j, m));
-          if (j.length >= 4 && t.compact.includes(j)) meilleur = Math.max(meilleur, 2); // « vonmises » trouve « von mises »
-        }
-        if (!meilleur) { ok = false; break; }
-        total += meilleur;
-      }
-      if (!ok) continue;
-      let bonus = 0; // la phrase entière, telle qu'écrite, compte plus que des mots épars
-      for (const t of e.termes) bonus = Math.max(bonus, t.t === q ? 8 : t.t.startsWith(q) ? 4 : t.t.includes(q) ? 2 : 0);
-      notes.push({ e, note: total + bonus });
+  // Meilleure note d'un mot cherché sur toute une entrée.
+  function noteJeton(e, j) {
+    let meilleur = 0;
+    for (const t of e.termes) {
+      for (const m of t.mots) meilleur = Math.max(meilleur, noteMot(j, m));
+      if (j.length >= 4 && t.compact.includes(j)) meilleur = Math.max(meilleur, 2); // « vonmises » trouve « von mises »
     }
-    notes.sort((a, b) => b.note - a.note || a.e.ordre - b.e.ordre);
+    return meilleur;
+  }
+
+  // Recherche tolérante, en trois passes : (1) tous les mots doivent être reconnus ; (2) sinon, les mots que rien ne reconnaît et les nombres
+  // seuls (« 6205 », « 200 », « skf ») sont ignorés au lieu de tout bloquer ; (3) sinon, une page qui reconnaît une partie des mots suffit.
+  function chercher(texte) {
+    const q = norme(texte).replace(/\b(ipe|ipn|hea|heb|hem|upn)(\d+)\b/g, "$1 $2"); // « IPE200 » comme « IPE 200 »
+    if (!q) return [];
+    const brut = q.split(" ");
+    const utiles = brut.filter((j) => !VIDES.has(j));
+    const jetons = utiles.length ? utiles : brut;
+    const lignes = entrees.map((e) => ({ e, n: jetons.map((j) => noteJeton(e, j)) }));
+    const bonusPhrase = (e) => { // la phrase entière, telle qu'écrite, compte plus que des mots épars
+      let b = 0;
+      for (const t of e.termes) b = Math.max(b, t.t === q ? 8 : t.t.startsWith(q) ? 4 : t.t.includes(q) ? 2 : 0);
+      return b;
+    };
+    const evaluer = (garder, exiger) => lignes.map(({ e, n }) => {
+      const notes = garder.map((i) => n[i]);
+      const trouves = notes.filter((x) => x > 0).length;
+      return { e, trouves, note: notes.reduce((a, b) => a + b, 0) + bonusPhrase(e) };
+    }).filter((x) => (exiger ? x.trouves === garder.length : x.trouves > 0));
+    const tous = jetons.map((_, i) => i);
+    let notes = evaluer(tous, true);
+    if (!notes.length) {
+      const connus = tous.filter((i) => lignes.some((l) => l.n[i] > 0) && !/^[0-9]+$/.test(jetons[i]));
+      if (connus.length && connus.length < tous.length) notes = evaluer(connus, true);
+      if (!notes.length && connus.length) notes = evaluer(connus, false);
+    }
+    notes.sort((a, b) => (b.trouves - a.trouves) || (b.note - a.note) || a.e.ordre - b.e.ordre);
     const vus = new Set();
     const res = [];
     for (const { e } of notes) {
@@ -240,7 +272,7 @@
   }
 
   function texteAide(texte) {
-    aide.textContent = texte || "Exemples : flèche, H7, von mises, roulement, ISO 286, Eurocode 3. Flèches haut et bas pour choisir, Entrée pour ouvrir, Échap pour fermer.";
+    aide.textContent = texte || "Exemples : flèche, H7, von mises, roulement 6205, IPE 200, ISO 286, Eurocode 3. Flèches haut et bas pour choisir, Entrée pour ouvrir, Échap pour fermer.";
   }
 
   function ouvrir() {
