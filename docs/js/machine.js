@@ -57,6 +57,7 @@
     mot: [[/Couple nominal/, ["Cn"]], [/Couple maxi/, ["Cmax"]], [/Vitesse maxi/, ["Nmax"]]],
   };
 
+  const CLE_PREFEREE = { fil: "MA" }; // valeur clé de la barre résumé quand la première carte n'est pas la réponse attendue
   const VERDICTS = { ok: ["✓", "Conforme"], neutre: ["⚠", "À vérifier"], ko: ["✗", "Non conforme"], info: ["ℹ", "Information"] };
   // « info » : calcul qui rend des valeurs sans critère de conformité (pas de mode de ruine, ni verdict vrai ou faux)
   const nombreOuNull = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -1085,7 +1086,7 @@
         else window.scrollBy({ top: ecart(), behavior });
       };
       // Mode guidé : le résultat ne fait pas sauter la page sous la carte (« Suivant » doit rester où on l'a vu) ; le guide amène
-      // lui-même la page au verdict à l'étape qui le montre. Le bouton « Voir le résultat » (surTete) défile toujours.
+      // lui-même la page au verdict à l'étape qui le montre. Le bouton « Voir le détail » (surTete) défile toujours.
       const guide = guideActif() && !surTete;
       if (!guide) {
         aller(doux ? "smooth" : "auto");
@@ -1179,6 +1180,7 @@
     // Ce que la tête de résultat et la barre résumé disent, calculé à partir des critères et du verdict déjà renvoyés :
     // verdict, mode dimensionnant (taux le plus élevé), coefficient de sécurité minimal (modes de résistance) ou réserve.
     function resumer(s) {
+      s = { ...s, ident: s.ident || ident };
       const crit = s.criteres || [];
       const ko = crit.filter((c) => !c.ok);
       const niveau = ko.length || s.ok === false ? "ko" : s.ok === true ? "ok" : crit.length ? "neutre" : "info";
@@ -1190,7 +1192,12 @@
       let court = "";
       if (smin) court = enMarge ? `marge min ${nf(100 * (smin.s_obtenu - 1))} %` : `s min ${nf(smin.s_obtenu)}`;
       else if (pire) court = tauxDe(pire) <= 1 ? `réserve ${reserve(pire.taux)} %` : `dépassement ${nf(100 * (tauxDe(pire) - 1))} %`;
-      return { crit, niveau, pire, pireKo, smin, enMarge, court };
+      // valeur clé de la ligne d'état (« MA = 48,4 N·m »), reprise par la barre résumé : celle que la page préfère (CLE_PREFEREE),
+      // sinon la première qui n'est pas un rappel de la saisie (« traction F = 10 kN ») ni le degré d'hyperstatisme (« h = 0 »)
+      const cartes = (s.valeurs || []).filter((v) => !/^(traction|compression)\b|^h$|^Engrènement/.test(v.label || ""));
+      const v0 = cartes.find((v) => v.label === CLE_PREFEREE[s.ident || ""]) || cartes[0];
+      const cle = v0 && v0.label && v0.value ? App.decimalesFr(`${v0.label} = ${v0.value}`) : "";
+      return { crit, niveau, pire, pireKo, smin, enMarge, court, cle };
     }
 
     // Tête de résultat : verdict (texte + icône + couleur), coefficient de sécurité minimal ou réserve, mode dimensionnant,
@@ -1239,8 +1246,8 @@
     // pas de role="status" ici : la zone d'annonce du bilan (« annonce ») est la seule région vocale, le verdict n'est pas lu deux fois
     const barreResume = el("div", { class: "barre-resume neutre", hidden: true },
       el("span", { class: "barre-resume-texte" }),
-      el("button", { type: "button", class: "barre-resume-bouton", texte: "Voir le résultat",
-        aide: "Fait défiler jusqu'à la tête du résultat.", onclick: () => montrer(true) }));
+      el("button", { type: "button", class: "barre-resume-bouton", texte: "Voir le détail",
+        aide: "Fait défiler jusqu'au verdict (tête du résultat).", onclick: () => montrer(true) }));
     // Pendant le mode guidé la barre se range : elle cachait le champ désigné, sous la carte du guide (js/guide.js)
     const guideActif = () => document.body.classList.contains("guide-actif");
     function visibiliteResume() {
@@ -1259,7 +1266,7 @@
         const calcul = !!minuterieCalcul; // calcul différé en cours : « à recalculer » serait faux
         const ancien = resumeAncien && !calcul;
         const [icone, mot] = ancien ? ["↻", "Résultat ancien — à recalculer"] : calcul ? ["…", "Calcul en cours…"] : VERDICTS[r.niveau];
-        const texte = ancien || calcul ? mot : [mot, r.court].filter(Boolean).join(" · ");
+        const texte = ancien || calcul ? mot : [mot, r.cle, r.court].filter(Boolean).join(" · ");
         barreResume.classList.remove("ok", "ko", "neutre", "info");
         if (!ancien && !calcul) barreResume.classList.add(r.niveau);
         barreResume.classList.toggle("ancien", resumeAncien);

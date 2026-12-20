@@ -633,7 +633,7 @@ button.lien-cause::after { content: " →"; white-space: pre; }
 @keyframes cause-pulse { from { outline-offset: 10px; outline-color: transparent; } to { outline-offset: 3px; } }
 @media (pointer: coarse) { button.lien-cause { min-height: 40px; } }
 
-/* barre résumé collée en bas d'écran, sous 1100 px : « ✓ Conforme · s min 1,8 · Voir le résultat » */
+/* barre résumé collée en bas d'écran, sous 1100 px : « ✓ Conforme · MA = 48,4 N·m · s min 1,8 · Voir le détail » */
 .barre-resume { position: fixed; left: 0; right: 0; bottom: var(--guide-bas, 0px); z-index: 70; display: flex; align-items: center; justify-content: center; gap: 12px; height: var(--resume-h); padding: 0 16px; background: var(--carte); color: var(--encre); border-top: 4px solid var(--bord-fort); box-shadow: 0 -2px 10px rgba(0, 0, 0, .2); font-size: .95rem; }
 .barre-resume.ok { border-top-color: var(--jauge-ok); }
 .barre-resume.ko { border-top-color: var(--jauge-ko); }
