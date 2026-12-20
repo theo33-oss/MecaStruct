@@ -69,11 +69,23 @@ def _nombre_ou_none(v):
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
 
 
+# Portée du verdict d'engrènement : toujours affichée, car « Conforme » ne porte que sur ce critère.
+PORTEE_ENGRENAGE = ("Verdict limité à la flexion statique en pied de dent (modèle simplifié du cours) : la pression de "
+                    "contact (Hertz) et la fatigue (ISO 6336) ne sont pas vérifiées.")
+
+
 def _avert_engrenage(s: dict) -> str | None:
+    """Portée du verdict, puis réserves que la saisie déclenche (taillage sous Zmin, angle de pression ≠ 20°)."""
     alpha = _nombre_ou_none(s.get("alpha"))
+    a = alpha if alpha is not None and 0 < alpha < 90 else 20.0
+    zmin = round(2 / math.sin(math.radians(a)) ** 2)  # gears.minTeeth : 17 dents à 20°
+    z1 = _nombre_ou_none(s.get("Z1"))
+    textes = [PORTEE_ENGRENAGE]
+    if z1 is not None and z1 < zmin:
+        textes.append(f"Z1 = {nf(z1)} < {zmin} : interférence de taillage sans déport (dent affaiblie, non prise en compte).")
     if alpha is not None and alpha != 20:
-        return "α ≠ 20° : la contrainte en pied de dent reste calculée pour un profil à 20°."
-    return None
+        textes.append("α ≠ 20° : la contrainte en pied de dent reste calculée pour un profil à 20°.")
+    return " ".join(textes)
 
 
 def _avert_roulement(s: dict) -> str | None:

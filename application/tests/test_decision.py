@@ -6,7 +6,7 @@ Même contenu que le bloc du site (docs/js/machine.js) ; logique sans Qt.
 import pytest
 
 from mecastruct.services import criteres, decision
-from mecastruct.services.decision import CAUSES, avertissement, causes, cle_champ, construire, libelle_mode
+from mecastruct.services.decision import CAUSES, PORTEE_ENGRENAGE, avertissement, causes, cle_champ, construire, libelle_mode
 
 
 def resistance(mode="Flexion composée : Kt·σ max", valeur=100.0, limite=150.0, s=1.5, groupe=""):
@@ -134,8 +134,8 @@ def test_pas_de_cause_pour_un_calcul_ou_un_critere_inconnu():
 
 def test_avertissement_angle_de_pression():
     assert "α ≠ 20°" in avertissement("eng", {"alpha": 25.0})
-    assert avertissement("eng", {"alpha": 20.0}) is None
-    assert avertissement("eng", {}) is None
+    assert "α ≠ 20°" not in avertissement("eng", {"alpha": 20.0})
+    assert avertissement("eng", {}) == PORTEE_ENGRENAGE  # portée du verdict : toujours dite
     assert avertissement("fre", {"alpha": 25.0}) is None
 
 
@@ -169,6 +169,17 @@ def test_les_causes_designent_des_champs_ou_groupes_du_site():
         for _motif, cibles in entrees:
             for cible in cibles:
                 assert (cible[2:] in titres) if cible.startswith("g:") else (cible in ids), (cle, cible)
+
+
+def test_avertissement_engrenage_sous_zmin():
+    # 2/sin²(20°) = 17,1 → 17 dents ; 2/sin²(25°) = 11,2 → 11 dents
+    a = avertissement("eng", {"Z1": 10, "alpha": 20.0})
+    assert a.startswith(PORTEE_ENGRENAGE) and "Z1 = 10 < 17" in a
+    assert "Z1 =" not in avertissement("eng", {"Z1": 17, "alpha": 20.0})
+    assert "Z1 =" not in avertissement("eng", {"Z1": 12, "alpha": 25.0})
+    assert "Z1 = 10 < 11" in avertissement("eng", {"Z1": 10, "alpha": 25.0})
+    assert "Hertz" in PORTEE_ENGRENAGE and "fatigue" in PORTEE_ENGRENAGE
+    assert construire("eng", [resistance()], True, {"Z1": 10}).avertissement.startswith("Verdict limité")
 
 
 def test_avertissement_roulement_charge_purement_axiale():

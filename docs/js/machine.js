@@ -66,9 +66,20 @@
   const nombreOuNull = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   // Avertissements du bloc « Décision », par calcul : fonction (saisie du calcul) → texte, ou null s'il n'y a rien à dire.
   // Une ligne par réserve connue ; ajouter ici, sans toucher au reste, une limite de modèle que la saisie peut franchir.
+  // Portée du verdict d'engrènement : toujours affichée, car « Conforme » ne porte que sur ce critère (services/decision.py).
+  const PORTEE_ENGRENAGE = "Verdict limité à la flexion statique en pied de dent (modèle simplifié du cours) : la pression de "
+    + "contact (Hertz) et la fatigue (ISO 6336) ne sont pas vérifiées.";
   const AVERTISSEMENTS = {
-    eng: (s) => (nombreOuNull(s.alpha) !== null && s.alpha !== 20
-      ? "α ≠ 20° : la contrainte en pied de dent reste calculée pour un profil à 20°." : null),
+    eng: (s) => {
+      const alpha = nombreOuNull(s.alpha);
+      const a = alpha !== null && alpha > 0 && alpha < 90 ? alpha : 20;
+      const zmin = Math.round(2 / Math.sin(a * Math.PI / 180) ** 2); // gears.minTeeth : 17 dents à 20°
+      const z1 = nombreOuNull(s.Z1);
+      const textes = [PORTEE_ENGRENAGE];
+      if (z1 !== null && z1 < zmin) textes.push(`Z1 = ${affiche(z1)} < ${zmin} : interférence de taillage sans déport (dent affaiblie, non prise en compte).`);
+      if (alpha !== null && alpha !== 20) textes.push("α ≠ 20° : la contrainte en pied de dent reste calculée pour un profil à 20°.");
+      return textes.join(" ");
+    },
     rlt: (s) => (s.Fr === 0 && nombreOuNull(s.Fa) !== null && s.Fa > 0
       ? "Charge purement axiale (Fr = 0) : P = Y·Fa, comme pour un roulement radial (ISO 281). "
         + "Pour une butée à billes, décochez la table et saisissez Y = 1 (P = Fa)." : null),
