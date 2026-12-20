@@ -63,6 +63,16 @@ COURBES_EC3 = buckling.facteursImperfection()  # courbes a0, a, b, c, d et leur 
 _ok = criteres.verdict  # verdict lu dans la ligne d'état du calcul
 
 
+def _securite(s: dict) -> None:
+    """Refuse un coefficient de sécurité s < 1 (saisie gardée, étude ou appel direct) : il accepterait une contrainte
+    au-delà de la limite admissible. Les formules ne changent pas ; la page refuse déjà s < 1 dans le champ."""
+    v = s.get("s") if isinstance(s, dict) else None
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and v < 1:
+        texte = f"{v:g}".replace(".", ",")
+        raise ValueError(f"Coefficient de sécurité s = {texte} refusé : il doit valoir au moins 1 "
+                         "(s < 1 accepterait une contrainte au-delà de la limite admissible).")
+
+
 def _figure(f):
     try:
         return f()
@@ -179,6 +189,7 @@ def verifications_independantes(_s):
 
 @calcul("beam")
 def poutre(s):
+    _securite(s)
     calc = validation_report.recompute("Beam", s, dm(), None)
     sol, d = calc["sol"], calc["defl"]
     comps = [c for c in COMPOSANTES if any(np.any(k != 0) for k in asPP(sol[c]).coefs)] or ["Ty", "Mfz"]
@@ -344,6 +355,7 @@ def _cause(verdict):
 
 @calcul("beam.combos")
 def poutreCombinaisons(s):
+    _securite(s)
     T = beam_services.computeCombinations(s, dm())
     if _toutes_en_erreur(T.iloc[:-1]):  # poutre vide ou mécanisme : même message que les autres compléments
         raise ValueError(_cause(T["Résistance"].iloc[0]))
@@ -372,6 +384,7 @@ def poutreEurocode(s):
 
 @calcul("beam.fatigue")
 def poutreFatigue(s):
+    _securite(s)
     r, T = beam_design.checkFatigue(s, dm())
     ok = r["n"] >= s["s"]
     return _complement(f"Fatigue (Goodman) : n = {r['n']:.3g} pour s = {s['s']:.3g} ({'vérifié' if ok else 'NON vérifié'})", ok, {"Fatigue": T},
@@ -389,6 +402,7 @@ def poutreMobile(s):
 
 @calcul("beam.leger")
 def poutreLeger(s):
+    _securite(s)
     T, best = beam_design.findLightestProfile(s, dm(), s["pfam"], s["pdef"])
     if best is None and not T.empty and _toutes_en_erreur(T):  # mécanisme : aucun profilé n'y changera rien
         raise ValueError(_cause(T["Résistance"].iloc[0]))
@@ -402,6 +416,7 @@ def poutreLeger(s):
 
 @calcul("truss")
 def treillis(s):
+    _securite(s)
     calc = validation_report.recompute("Tr", s, dm(), None)
     r = calc["result"]
     figure = _figure(lambda: other_plots.truss(r["truss"], r["tsol"], s["scale"] if s["scale"] > 0 else None))
@@ -492,6 +507,7 @@ def _simple(ident: str, tab: str, figures) -> None:
 
     @calcul(ident)
     def f(s):
+        _securite(s)
         calc = validation_report.recompute(tab, s, dm(), None)
         r = calc["result"]
         return _sortie(tab, s, calc, [(t, _figure(g)) for t, g in figures(s, calc)], latex=list(r.get("latex", []) or []))
@@ -719,7 +735,7 @@ def _formulaires() -> dict:
                 groupe("Calcul",
                        liste("plane", "Plan de la déformée", ["xy", "xz"], etiquettes=["(x,y) : v, Mfz, Iz", "(x,z) : w, Mfy, Iy"]),
                        case("shear", "Tranchant dans Castigliano"),
-                       nb("s", "Coefficient de sécurité s", "", 0.0, aide="On exige σ ≤ Re / s (typiquement 1,5 à 3)."),
+                       nb("s", "Coefficient de sécurité s", "", 1.0, aide="On exige σ ≤ Re / s (typiquement 1,5 à 3)."),
                        nb("Kt", "Kt", "", 1.0, aide="Concentration de contrainte (1 sans trou ni épaulement)."),
                        nb("thDT", "ΔT uniforme", "°C"), nb("thGy", "Gradient selon y : T(+y) − T(−y)", "°C"),
                        nb("thGz", "Gradient selon z : T(+z) − T(−z)", "°C"),
@@ -805,7 +821,7 @@ def _formulaires() -> dict:
                        nb("S", "S, aire d'une barre", "mm²", 0.0),
                        nb("Imin", "Imin, moment quadratique minimal d'une barre (0 = flambage non vérifié)", "mm⁴", 0.0,
                           aide="Toutes les barres ont la même section. Sert au flambage d'Euler des barres comprimées (barre articulée aux deux bouts). Tube Ø60 × 3 : environ 200 000 mm⁴."),
-                       nb("s", "Coefficient de sécurité s", "", 0.0, aide="On exige σ ≤ Re / s et |N| ≤ Pcr / s (typiquement 1,5 à 3)."),
+                       nb("s", "Coefficient de sécurité s", "", 1.0, aide="On exige σ ≤ Re / s et |N| ≤ Pcr / s (typiquement 1,5 à 3)."),
                        nb("scale", "Amplification de la déformée (0 = auto)", "", 0.0)),
                 groupe("Nœuds et barres",
                        tableau("nodes", "Nœuds (coordonnées en m)", [col("name", "Nom", "texte", defaut=""), col("x", "x (m)"), col("y", "y (m)")], mini=2),
@@ -878,7 +894,7 @@ def _formulaires_rdm() -> dict:
             "groupes": [
                 groupe("Barre et chargement", nb("N", "N (> 0 traction)", "kN"), nb("S0", "S0", "mm²", 0.0), nb("L0", "L0", "m", 0.0),
                        liste("mat", "Matériau", noms), nb("E", "E", "GPa"), nb("nu", "ν", ""), nb("alpha", "α", "10⁻⁶/°C"), nb("Re", "Re", "MPa"),
-                       nb("dT", "ΔT", "°C"), nb("Kt", "Kt", "", 1.0), nb("s", "Coefficient de sécurité s", ""),
+                       nb("dT", "ΔT", "°C"), nb("Kt", "Kt", "", 1.0), nb("s", "Coefficient de sécurité s", "", 1.0),
                        nb("dLmax", "ΔL max (0 = sans limite)", "mm", 0.0),
                        note="Exemple proche de la limite : il montre un cas non conforme (s = 1,48 pour 1,5 demandé). Réduisez N ou agrandissez S0 pour passer à un cas conforme."),
                 groupe("Section variable", case("varS", "Utiliser S(x)"), texte("Sexpr", "S(x) (mm², x en m)"), ouvert=False),
@@ -892,7 +908,7 @@ def _formulaires_rdm() -> dict:
                        _transfert("section_seule", {"sec": "sec"}, {"cible": "self"}, libelle="← Prendre la section de la page Sections",
                                   aide="Sans cela, Jourawski utilise la section de l'exemple (IPE 200)."), ouvert=False),
                 groupe("Matériau et critère", liste("mat", "Matériau", noms), nb("Re", "Re", "MPa"), nb("G", "G", "GPa"),
-                       liste("crit", "Critère (τe)", CRITERES[0], etiquettes=CRITERES[1]), nb("s", "Coefficient de sécurité s", "")),
+                       liste("crit", "Critère (τe)", CRITERES[0], etiquettes=CRITERES[1]), nb("s", "Coefficient de sécurité s", "", 1.0)),
                 groupe("Cisaillement simple et Jourawski", nb("T", "T", "kN"), nb("S", "S cisaillée", "mm²", 0.0), nb("k", "k = τmax/τmoy", ""),
                        note="Jourawski : section de l'exemple (dans l'application de bureau, celle de la page Sections), Ty = T."),
                 groupe("Matage", nb("Fm", "F", "kN"), nb("Sm", "S matée", "mm²", 0.0), nb("Padm", "P_adm", "MPa", 0.0)),
@@ -907,7 +923,7 @@ def _formulaires_rdm() -> dict:
             "suites": {"mat": {"calcul": "materiau", "champs": ["G", "Re"]}},
             "groupes": [groupe("Arbre circulaire", nb("Mt", "Mt", "kN·m"), nb("D", "D", "mm", 0.0), nb("d", "d, alésage (0 = plein)", "mm", 0.0),
                                nb("L", "L", "m", 0.0), liste("mat", "Matériau", noms), nb("G", "G", "GPa"), nb("Re", "Re", "MPa"),
-                               liste("crit", "Critère (τe)", CRITERES[0], etiquettes=CRITERES[1]), nb("s", "Coefficient de sécurité s", ""),
+                               liste("crit", "Critère (τe)", CRITERES[0], etiquettes=CRITERES[1]), nb("s", "Coefficient de sécurité s", "", 1.0),
                                nb("Kt", "Kt", "", 1.0), nb("thetaAdm", "θ admissible (0 = sans)", "°/m", 0.0))],
         },
         "fle": {
@@ -923,7 +939,7 @@ def _formulaires_rdm() -> dict:
                        _transfert("efforts_s", {"beam": "beam", "cible": "self"}, {"cible": "self"}, {"key": "Fle", "mode": "abscisse"}, calcul="transfert.efforts", libelle="← Lire les efforts de la poutre en s"),
                        _transfert("efforts_max", {"beam": "beam", "cible": "self"}, {"cible": "self"}, {"key": "Fle", "mode": "max"}, calcul="transfert.efforts", libelle="← Lire les efforts au point le plus sollicité"), ouvert=False),
                 groupe("Kt, matériau et sécurité", nb("Kt", "Kt", "", 1.0), liste("mat", "Matériau", noms), nb("Re", "Re", "MPa"),
-                       nb("s", "Coefficient de sécurité s", "")),
+                       nb("s", "Coefficient de sécurité s", "", 1.0)),
             ],
         },
         "fla": {
@@ -940,7 +956,7 @@ def _formulaires_rdm() -> dict:
                        nb("L", "Longueur L", "m", 0.0),
                        liste("cond", "Conditions aux limites", [c["Condition"] for c in conditions],
                              etiquettes=[f"{c['Libelle']} (L' = {c['CoefficientTexte']} L)" for c in conditions]),
-                       nb("P", "P appliquée (compression > 0, 0 = aucune)", "kN"), nb("s", "Coefficient de sécurité s", "")),
+                       nb("P", "P appliquée (compression > 0, 0 = aucune)", "kN"), nb("s", "Coefficient de sécurité s", "", 1.0)),
                 groupe("Eurocode 3 : courbes de flambement (EN 1993-1-1, 6.3.1)",
                        case("ec3", "Vérifier aussi par les courbes de l'Eurocode 3",
                             aide="Ajoute au résultat Ncr, λ̄, Φ, χ et Nb,Rd = χ·A·fy/γM1, et un mode de ruine NEd / Nb,Rd (NEd = P). Euler et Rankine restent calculés."),
@@ -965,7 +981,7 @@ def _formulaires_rdm() -> dict:
                        si(nb("theta", "θ", "°"), "fmode", "theta"),
                        si(nb("nx", "nx", ""), "fmode", "n"), si(nb("ny", "ny", ""), "fmode", "n"), si(nb("nz", "nz", ""), "fmode", "n")),
                 groupe("Critères", liste("mat", "Matériau", noms), nb("Re", "Re = σe", "MPa"), nb("Rm", "σR (fragiles : Rm)", "MPa"),
-                       nb("s", "Coefficient de sécurité s", "")),
+                       nb("s", "Coefficient de sécurité s", "", 1.0)),
             ],
         },
         "hoo": {

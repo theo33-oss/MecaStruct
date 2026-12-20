@@ -26,7 +26,8 @@
     if (v === "" || Number.isNaN(v)) return [NaN, "Nombre attendu (ex. 12,5), sans unité."];
     if (c.entier && !Number.isInteger(v)) return [NaN, "Nombre entier attendu."];
     if (c.min !== null && c.min !== undefined && (c.minExclu ? v <= c.min : v < c.min))
-      return [NaN, c.minExclu ? `Doit être supérieur à ${App.fr(c.min)}${u}.` : `Minimum ${App.fr(c.min)}${u}.`];
+      return [NaN, c.minExclu ? `Doit être supérieur à ${App.fr(c.min)}${u}.` : `Minimum ${App.fr(c.min)}${u}`
+        + (c.securite ? " : s < 1 accepterait une contrainte au-delà de la limite admissible." : ".")];
     if (c.max !== null && c.max !== undefined && v > c.max) return [NaN, `Maximum ${App.fr(c.max)}${u}.`];
     if (Math.abs(v) > 1e18) return [NaN, "Valeur démesurée (au plus 10¹⁸) : vérifiez l'unité."]; // même plafond que le calcul (pont/noyau.py)
     return [v, ""];

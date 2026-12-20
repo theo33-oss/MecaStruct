@@ -373,7 +373,7 @@ def test_audit_saisies_absurdes_donnent_un_message_lisible():
     assert "Barre n°" in r["erreur"] and "99" in r["erreur"]
     for ident in ("cis", "tor", "fle", "tra"):
         r = appeler(ident, s=0)
-        assert not r["ok"] and "coefficient de sécurité s doit être strictement positif" in r["erreur"], ident
+        assert not r["ok"] and "s = 0 refusé : il doit valoir au moins 1" in r["erreur"], ident
     r = appeler("epi", Ne=0)
     assert not r["ok"] and "Ne doit être différente de 0" in r["erreur"]
     t = time.time()
@@ -381,7 +381,7 @@ def test_audit_saisies_absurdes_donnent_un_message_lisible():
     assert time.time() - t < 10 and (r["ok"] or "MemoryError" not in r["erreur"])
     for ident in ("beam", "truss", "tra", "cis", "tor", "fle", "fla", "ten"):
         champ = next(c for g in F[ident]["groupes"] for c in g["champs"] if c["id"] == "s")
-        assert champ["min"] == 0.0 and champ["minExclu"] is True, ident
+        assert champ["min"] == 1.0 and champ["minExclu"] is False, ident  # s < 1 refusé
 
 
 # --- messages d'erreur lisibles et plafond de saisie ---
@@ -523,3 +523,14 @@ def test_page_limites_les_verifications_independantes_sont_conformes():
     app = (DOCS / "app.js").read_text(encoding="utf-8")
     assert re.search(r'id: "limites"[^\n]*pont: "structures"[^\n]*verifications: true', app)
     assert "Vérifications indépendantes" in (DOCS / "js" / "textes.js").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("ident", ["beam", "truss", "tra", "cis", "tor", "fle", "fla", "ten"])
+def test_securite_inferieure_a_1_refusee(ident):
+    """s < 1 admettrait une contrainte au-delà de la limite : le champ le refuse (min 1) et le calcul aussi."""
+    f = FORMULAIRES[ident]
+    (champ,) = [c for g in f["groupes"] for c in g["champs"] if c.get("securite")]
+    assert champ["min"] == 1.0 and not champ["minExclu"]
+    r = appel(ident, {**f["defaut"], "s": 0.5})
+    assert not r["ok"] and "s = 0,5 refusé" in r["erreur"] and "au moins 1" in r["erreur"]
+    assert appel(ident, {**f["defaut"], "s": 1.0})["ok"]  # s = 1 reste permis
