@@ -42,6 +42,27 @@
   "genre": "norme"
  },
  {
+  "numero": "ISO 286-1",
+  "titre": "Spécification géométrique des produits (GPS) : système de codification ISO pour les tolérances des tailles linéaires. Partie 1 : base des tolérances, écarts et ajustements",
+  "annee": "2010",
+  "role": "Page Ajustements : qualités IT, écarts fondamentaux et correction Δ des alésages K, M, N et P à ZC. Valeurs ressaisies à la main, non recoupées avec le texte officiel (LIMITES.md).",
+  "genre": "norme"
+ },
+ {
+  "numero": "ISO 286-2",
+  "titre": "Spécification géométrique des produits (GPS) : système de codification ISO pour les tolérances des tailles linéaires. Partie 2 : tableaux des classes de tolérance normalisées et des écarts limites des alésages et des arbres",
+  "annee": "2010",
+  "role": "Page Ajustements : écarts usuels contrôlés dans les tests (K7, M7, N7, P7, J7, JS7, f7, h8, j6, js6, k6, p6, r6, s6) ; les autres colonnes ne sont pas recoupées.",
+  "genre": "norme"
+ },
+ {
+  "numero": "ISO 281",
+  "titre": "Roulements : charges dynamiques de base et durée nominale",
+  "annee": "2007",
+  "role": "Page Roulements : durée L10 = (C/P)ⁿ et charge dynamique équivalente P = X·Fr + Y·Fa (P = Y·Fa sous charge purement axiale). Table e, X, Y du cours recoupée avec l'ANSI/ABMA 9 (NHBB) ; facteur a1 de fiabilité seulement, sans aISO.",
+  "genre": "norme"
+ },
+ {
   "numero": "Université de Bordeaux, 4TSA705U",
   "titre": "Continuum Mechanics, lectures 0 à 9 (Université de Bordeaux, Master)",
   "annee": "septembre 2025",

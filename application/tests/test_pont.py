@@ -534,3 +534,13 @@ def test_securite_inferieure_a_1_refusee(ident):
     r = appel(ident, {**f["defaut"], "s": 0.5})
     assert not r["ok"] and "s = 0,5 refusé" in r["erreur"] and "au moins 1" in r["erreur"]
     assert appel(ident, {**f["defaut"], "s": 1.0})["ok"]  # s = 1 reste permis
+
+
+def test_ajustements_reserve_iso_286_visible():
+    """La page dit, comme LIMITES.md, que les tables ISO 286 ne sont pas recoupées avec le texte officiel."""
+    note = FORMULAIRES["aju"]["note"]
+    assert "non recoupées avec le texte officiel" in note and "za, zb, zc non recoupées" in note
+    assert "Δ : correction" in note and "H7/g6 : alésage H" in note
+    assert not re.search(r"(^|\s)(Source|Fatigue|Formules classiques|Exemples) ?:? ", note)  # pas repliée (docs/js/machine.js)
+    numeros = [r["numero"] for r in json.loads((Path(__file__).resolve().parents[1] / "data" / "references.json").read_text(encoding="utf-8"))]
+    assert {"ISO 286-1", "ISO 286-2", "ISO 281"} <= set(numeros)

@@ -12,6 +12,7 @@ l'installateur Windows de chaque version est dans les [Releases](https://github.
 
 ## Non publié (site)
 
+- Site, Ajustements : la note de la page dit, comme LIMITES.md, que les tables ISO 286 sont ressaisies à la main et non recoupées avec le texte officiel (écarts usuels contrôlés, colonnes rares non recoupées), et définit la notation H7/g6 et la correction Δ ; ISO 286-1, ISO 286-2 et ISO 281 ajoutées aux références.
 - Site, pages de structures (Poutres, Treillis, Sollicitations, Flambage, Tenseurs) : un coefficient de sécurité s < 1 est refusé, dans le champ (« Minimum 1 : s < 1 accepterait une contrainte au-delà de la limite admissible ») et par le calcul (saisie gardée, étude ouverte), comme sur les pages de machines et d'assemblages ; formules inchangées.
 - Engrenages : le verdict dit sa portée (flexion statique en pied de dent seulement, ni pression de contact ni fatigue) et signale Z1 sous le nombre de dents minimal sans déport (17 à 20°, interférence de taillage), sur le site, dans le bloc-notes et au bureau ; formules inchangées.
 - Calcul, roulements : charge purement axiale (Fr = 0) sur un roulement radial, P = Y·Fa (ISO 281, ANSI/ABMA 9) au lieu de P = Fa, qui surestimait la durée de vie d'environ deux fois (exemple de la page : 20 112 h au lieu de 39 830 h) ; avertissement dans le verdict, le bloc-notes et le dossier ; une butée se calcule avec la table décochée et Y = 1 ; table e, X, Y recoupée avec deux sources (LIMITES.md) ; nouveau cas sur la page de vérification.
