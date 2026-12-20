@@ -23,7 +23,7 @@
     "Rm": 3.4E+8,
     "alpha": 1.2E-5,
     "rho": 7850,
-    "Note": "Eurocode 3 : E = 210 GPa, ν = 0,3, α = 12e-6 /°C, Re = 235 MPa, Rm = 340 MPa (plage du cours : Re = 185 à 355 MPa, Rm = 290 à 490 MPa). ρ : valeur usuelle. G calculé par G = E/(2(1+ν)).",
+    "Note": "Eurocode 3 : E = 210 GPa, ν = 0,3, α = 12e-6 /°C, Re = 235 MPa, Rm = 340 MPa (plage du cours : Re = 185 à 355 MPa, Rm = 290 à 490 MPa). ρ : valeur usuelle. G calculé par G = E/(2(1+ν)). Rm = 340 MPa gardé (valeur de la base MATLAB d'origine, vérifiée par un test golden) : l'EN 10025-2 et l'EN 1993-1-1 (tableau 3.1) donnent Rm = 360 MPa, donc 340 MPa est du côté prudent.",
     "IsUser": false,
     "Author": "Base fournie"
   },
@@ -34,10 +34,10 @@
     "G": 8.076923076923077E+10,
     "nu": 0.3,
     "Re": 2.75E+8,
-    "Rm": 4.1E+8,
+    "Rm": 4.3E+8,
     "alpha": 1.2E-5,
     "rho": 7850,
-    "Note": "Eurocode 3 : E = 210 GPa, ν = 0,3, α = 12e-6 /°C, Re = 275 MPa, Rm = 410 MPa (plage du cours : Re = 185 à 355 MPa, Rm = 290 à 490 MPa). ρ : valeur usuelle. G calculé par G = E/(2(1+ν)).",
+    "Note": "Eurocode 3 : E = 210 GPa, ν = 0,3, α = 12e-6 /°C, Re = 275 MPa, Rm = 430 MPa (plage du cours : Re = 185 à 355 MPa, Rm = 290 à 490 MPa). Rm : EN 1993-1-1 tableau 3.1 et EN 10025-2, épaisseur t ≤ 40 mm (410 MPa de 40 à 80 mm) ; l'ancienne valeur était 410 MPa. ρ : valeur usuelle. G calculé par G = E/(2(1+ν)).",
     "IsUser": false,
     "Author": "Base fournie"
   },
@@ -121,7 +121,7 @@
     "Rm": 9.0E+8,
     "alpha": 8.6E-06,
     "rho": 4430,
-    "Note": "Valeurs corrigées : le support de cours donne Re = 100 à 120 MPa et Rm = 300 à 350 MPa, valeurs d'un titane non allié. Retenu pour le TA6V recuit : Re = 830 MPa et Rm = 900 MPa (minima usuels ; le rapport « Propriétés mécaniques des matériaux RDM » donne 900 et 950 MPa). E = 110 GPa et α = 8,6e-6 /°C : rapport et tableur des coefficients de dilatation (l'ancienne valeur était E = 116 GPa et α = 9e-6). ν = 0,34 et ρ : valeurs usuelles. G calculé par G = E/(2(1+ν)).",
+    "Note": "Valeurs corrigées : le support de cours donne Re = 100 à 120 MPa et Rm = 300 à 350 MPa, valeurs d'un titane non allié. Retenu pour le TA6V recuit : Re = 830 MPa et Rm = 900 MPa (minima usuels ; le rapport « Propriétés mécaniques des matériaux RDM » donne 900 et 950 MPa). E = 110 GPa et α = 8,6e-6 /°C : rapport et tableur des coefficients de dilatation (l'ancienne valeur était E = 116 GPa et α = 9e-6). ν = 0,34 et ρ : valeurs usuelles. G calculé par G = E/(2(1+ν)). Re et Rm sont des minima garantis (ASTM B265 / B348 grade 5 : Rm ≥ 895 MPa, Rp0,2 ≥ 828 MPa), comme les autres valeurs de la base ; les valeurs typiques sont plus hautes (Re 880 à 920 MPa).",
     "IsUser": false,
     "Author": "Base fournie"
   },
@@ -359,7 +359,7 @@
     "Rm": 2.9E+8,
     "alpha": 2.33E-5,
     "rho": 2700,
-    "Note": "Source : Euralliage (euralliage.com), fiche de l'alliage. 6061, tôle T6 de 0,4 à 12,5 mm : Rm 290, Rp0,2 240 MPa.",
+    "Note": "Source : Euralliage (euralliage.com), fiche de l'alliage. 6061, tôle T6 de 0,4 à 12,5 mm : Rm 290, Rp0,2 240 MPa. Re et Rm sont tous deux des minima garantis pour la tôle (EN 485-2), comme pour les autres alliages d'aluminium de la base ; pour un profilé filé, l'EN 755-2 garantit seulement Rm 260 MPa (Aalco).",
     "IsUser": false,
     "Author": "Base fournie"
   },

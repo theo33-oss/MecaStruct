@@ -75,7 +75,7 @@ def test_materiaux_valeurs_du_cours():
     dm = DataManager()
     assert all(isinstance(n, str) for n in dm.listMaterials())
     # Aciers d'usage général
-    for nom, re_mpa, rm_mpa in [("S185", 185, 290), ("S235", 235, 340), ("S275", 275, 410), ("S355", 355, 490)]:
+    for nom, re_mpa, rm_mpa in [("S185", 185, 290), ("S235", 235, 340), ("S275", 275, 430), ("S355", 355, 490)]:
         m = dm.getMaterial(nom)
         assert m["E"] == 210e9
         assert m["nu"] == 0.3
