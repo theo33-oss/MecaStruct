@@ -12,6 +12,7 @@ l'installateur Windows de chaque version est dans les [Releases](https://github.
 
 ## Non publié (site)
 
+- Site, pages de machines : une étude d'un autre calcul est refusée avec le titre de ce calcul (« Engrènement ») au lieu de son identifiant interne (« eng »).
 - Site : la saisie gardée dans le navigateur repasse par la validation des champs, comme une étude ouverte : une valeur d'un autre genre (texte à la place d'un nombre) est écartée, une valeur hors bornes (s < 1 d'une version précédente) est marquée en rouge et le calcul attend sa correction ; plus d'erreur Python brute (« could not convert string to float »).
 - Site, « Mes études » : une écriture refusée par le navigateur (stockage plein ou désactivé) n'est plus annoncée comme un succès (favori, copie, suppression, historique, import) ; un message dit que rien n'a été enregistré et propose l'export JSON.
 - Site, mode guidé : la ligne d'aide absente d'un champ ne s'écrit plus « null » dans la carte du guide.

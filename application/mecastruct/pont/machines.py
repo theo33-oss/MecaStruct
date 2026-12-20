@@ -277,8 +277,10 @@ def machineOuvrir(s):
     if (refus := schema_refuse(d)) is not None:  # clé absente : version 1 ; clés inconnues : ignorées
         raise ValueError(refus)
     if d.get("page") != ident:
-        origine = d.get("page")
-        raise ValueError(f"Cette étude vient d'une autre page (« {origine} »)." if isinstance(origine, str) and origine.strip()
+        # le nom affiché est le titre du calcul (« Engrènement »), jamais son identifiant interne (« eng »)
+        origine = noyau.tous_formulaires().get(d.get("page")) if isinstance(d.get("page"), str) else None
+        titre = origine.get("titre") if isinstance(origine, dict) else None
+        raise ValueError(f"Cette étude vient d'un autre calcul (« {titre} ») : ouvrez-la depuis sa page." if titre
                          else "Cette étude vient d'une page inconnue : elle ne s'ouvre pas ici.")
     defaut = noyau.tous_formulaires()[ident]["defaut"]
     for cle, v in d["saisie"].items():

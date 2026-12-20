@@ -544,3 +544,14 @@ def test_ajustements_reserve_iso_286_visible():
     assert not re.search(r"(^|\s)(Source|Fatigue|Formules classiques|Exemples) ?:? ", note)  # pas repliée (docs/js/machine.js)
     numeros = [r["numero"] for r in json.loads((Path(__file__).resolve().parents[1] / "data" / "references.json").read_text(encoding="utf-8"))]
     assert {"ISO 286-1", "ISO 286-2", "ISO 281"} <= set(numeros)
+
+
+def test_etude_d_un_autre_calcul_nomme_par_son_titre():
+    """Le message de refus donne le titre du calcul d'origine, pas son identifiant interne (« eng »)."""
+    f = json.loads(json.dumps(appel("machine.enregistrer", {"ident": "eng", "saisie": FORMULAIRES["eng"]["defaut"]})["sortie"]))
+    texte = f["texte"] if isinstance(f, dict) and "texte" in f else f
+    r = appel("machine.ouvrir", {"ident": "rlt", "texte": texte})
+    assert not r["ok"] and "« Engrènement »" in r["erreur"] and "« eng »" not in r["erreur"]
+    d = json.loads(texte)
+    r = appel("machine.ouvrir", {"ident": "rlt", "texte": json.dumps({**d, "page": "xyz"})})
+    assert not r["ok"] and "page inconnue" in r["erreur"]
