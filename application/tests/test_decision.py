@@ -198,6 +198,23 @@ def test_avertissement_flambage_pres_de_lambda_lim():
     assert avertissement("fla", {**hea, "cond": "?"}) is None and avertissement("fla", {}) is None
 
 
+def test_avertissement_frettage_coefficient_sous_s():
+    """D = 110 mm : Re/σ du moyeu = 1,03 < s = 1,5 ; le verdict reste « Conforme » (≥ 1) mais le bloc le dit."""
+    from mecastruct.core.data_manager import DataManager
+    from mecastruct.services import criteres, machine
+
+    s = {**machine.defaultShrinkInput(), "D": 110.0}
+    res = machine.computeShrinkFit(s, DataManager())
+    crit = criteres.criteres("fre", s, res)
+    d = construire("fre", crit, res["ok"], s)
+    assert d.niveau == "ok" and "Re/σ du moyeu = 1,03 < s = 1,5" in d.avertissement and "de l'arbre" not in d.avertissement
+    assert "porte sur l'effort" in d.avertissement
+    s0 = machine.defaultShrinkInput()
+    res0 = machine.computeShrinkFit(s0, DataManager())
+    assert construire("fre", criteres.criteres("fre", s0, res0), res0["ok"], s0).avertissement is None
+    assert avertissement("fre", {"s": 1.5}) is None  # sans critère : rien à dire
+
+
 def test_avertissement_roulement_charge_purement_axiale():
     assert "P = Y·Fa" in avertissement("rlt", {"Fr": 0.0, "Fa": 4000.0})
     assert avertissement("rlt", {"Fr": 10000.0, "Fa": 4000.0}) is None

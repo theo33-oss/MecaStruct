@@ -68,6 +68,16 @@
   const nf3 = (x) => App.exposants(String(Number(x.toPrecision(3))).replace(".", ",")); // comme decision.nf (3 chiffres)
   const COEF_FLAMBAGE = { "encastre-libre": 2, "articule-articule": 1, "encastre-articule": 1 / Math.SQRT2, "encastre-encastre": 0.5 };
   const AVERTISSEMENTS = {
+    fre: (s, crit) => { // s porte sur l'effort (adhérence) : arbre et moyeu jugés sur Re/σ ≥ 1 ; dit quand Re/σ < s saisi
+      const S = nombreOuNull(s.s);
+      if (S === null || !crit || !crit.length) return null;
+      const piece = { Arbre: "de l'arbre", Moyeu: "du moyeu" };
+      const sous = crit.filter((c) => piece[c.mode.split(" :")[0]] && Number.isFinite(c.s_obtenu) && c.s_obtenu < S)
+        .map((c) => `Re/σ ${piece[c.mode.split(" :")[0]]} = ${nf3(c.s_obtenu)}`);
+      if (!sous.length) return null;
+      return `${sous.join(" et ")} < s = ${nf3(S)} saisi : s porte sur l'effort transmis, pas sur les contraintes ; `
+        + "la pièce reste sous Re, sans la marge demandée.";
+    },
     fla: (s) => { // λ à ±10 % de λlim (core/buckling.alerteSeuilLambdaLim) : Pcrit saute de Re·S/2 à Re·S au seuil
       const coef = COEF_FLAMBAGE[s.cond];
       const [L, S, E, Re] = ["L", "S", "E", "Re"].map((k) => nombreOuNull(s[k]));
@@ -1191,7 +1201,7 @@
         action = r.pireKo.genre === "resistance" ? `Réduire la charge ou augmenter la section pour « ${nom} ».` : `Revoir la charge ou les dimensions pour « ${nom} ».`;
       } else if (r.niveau === "ok") action = "Aucune action requise : tous les critères sont admissibles.";
       else if (r.niveau === "info") action = "Ce calcul donne des valeurs, sans critère de conformité.";
-      const avert = (AVERTISSEMENTS[cle] || (() => null))(saisie); // limite du modèle que la saisie franchit
+      const avert = (AVERTISSEMENTS[cle] || (() => null))(saisie, r.crit); // limite du modèle que la saisie franchit
       const cause = r.niveau === "ko" && r.pireKo ? boutonCause(cle, r.pireKo, libelleMode(r.pireKo, r.crit)) : null;
       return el("section", { class: "decision " + r.niveau, role: "group", "aria-label": "Décision", tabindex: "-1" },
         el("h3", { class: "cache", texte: "Décision" }),

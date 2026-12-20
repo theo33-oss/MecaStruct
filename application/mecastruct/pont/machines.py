@@ -72,7 +72,9 @@ def _formulaires() -> dict:
             "groupes": [
                 groupe("Efforts à transmettre", nb("C", "Couple C", "N·m", 0.0), nb("Fa", "Effort axial Fa", "N", 0.0),
                        nb("f", "Coefficient d'adhérence f", "", 0.01, aide="Acier sur acier, montage à chaud : 0,1 à 0,15."),
-                       nb("s", "Coefficient de sécurité sur l'effort", "", 1.0)),
+                       nb("s", "Coefficient de sécurité sur l'effort", "", 1.0,
+                          aide="Multiplie le couple et l'effort axial à transmettre (adhérence). Les contraintes de l'arbre et "
+                               "du moyeu sont jugées sur Re/σ ≥ 1, sans ce coefficient : le bloc Décision prévient si Re/σ < s.")),
                 groupe("Géométrie", nb("d", "Diamètre fretté d", "mm", 0.0), nb("di", "Diamètre intérieur de l'arbre (0 = plein)", "mm", 0.0),
                        nb("D", "Diamètre extérieur du moyeu D", "mm", 0.0), nb("L", "Longueur frettée L", "mm", 0.0)),
                 groupe("Matériaux", liste("matArbre", "Matériau de l'arbre", noms), liste("matMoyeu", "Matériau du moyeu", noms)),
@@ -81,7 +83,9 @@ def _formulaires() -> dict:
                        nb("jeu", "Jeu de montage à chaud", "mm", 0.0)),
             ],
             "note": "Alésage normal H. L'arbre retenu est le moins serré dont l'écart inférieur couvre le serrage utile + le "
-                    "lissage. Contraintes : Lamé, arbre 2p/(1 − (di/d)²), moyeu Von Mises à l'alésage.",
+                    "lissage. Contraintes : Lamé, arbre 2p/(1 − (di/d)²), moyeu Von Mises à l'alésage, jusqu'à 13 % moins "
+                    "sévère que Tresca 2p/(1 − (d/D)²) (cours de l'ULiège). Le coefficient s porte sur l'effort "
+                    "transmis ; l'arbre et le moyeu sont jugés sur Re/σ ≥ 1.",
         },
         "pal": {
             "titre": "Palier lisse", "defaut": machine.defaultBearingInput(), "apercu": False,

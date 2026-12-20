@@ -61,7 +61,11 @@ calcul. Le code est dans `application/mecastruct/services/verifications*.py`.
   écart de 4 % côté non sûr sur l'annale de 2018). Gerber, Soderberg, Miner et la fatigue multiaxiale ne sont pas traités.
 - **Frettage** : pour la contrainte équivalente d'un arbre plein, l'abaque du cours donne p et le classeur 2p ; le
   coefficient de sécurité garde 2p (prudent), la valeur du cours est affichée à côté. Pour la rugosité, le cours retire
-  4(Ra arbre + Ra alésage) (6,4 et 12,8 µm), la norme 5 et 10 µm.
+  4(Ra arbre + Ra alésage) (6,4 et 12,8 µm), la norme 5 et 10 µm. Le moyeu est jugé par Von Mises à l'alésage,
+  p·√(3 + k⁴)/(1 − k²) avec k = d/D, jusqu'à 13 % moins sévère que Tresca 2p/(1 − k²), que retient le corrigé de
+  l'ULiège (D. Trif, « Solutions TP4 – Frettage », 2012) : Tresca donne 0 à 15 % de plus selon k. Le coefficient s
+  saisi porte sur l'effort transmis (adhérence) ; l'arbre et le moyeu sont jugés sur Re/σ ≥ 1, et le bloc Décision
+  prévient quand Re/σ est sous s.
 - **Flambage** : encastré-articulé avec L' = L/√2 = 0,707·L, alors que la solution exacte de tan(kL) = kL donne
   K ≈ 0,699 : L' un peu plus longue, Pcrit d'Euler environ 2 % plus faible (côté sécurité). Rankine sous la forme
   Pcrit = Re·S/(1 + (λ/λlim)²) entre λC et λlim, Euler au-delà : à λ = λlim, Rankine donne Re·S/2 et Euler Re·S, Pcrit

@@ -74,7 +74,7 @@ PORTEE_ENGRENAGE = ("Verdict limité à la flexion statique en pied de dent (mod
                     "contact (Hertz) et la fatigue (ISO 6336) ne sont pas vérifiées.")
 
 
-def _avert_engrenage(s: dict) -> str | None:
+def _avert_engrenage(s: dict, _crit=None) -> str | None:
     """Portée du verdict, puis réserves que la saisie déclenche (taillage sous Zmin, angle de pression ≠ 20°)."""
     alpha = _nombre_ou_none(s.get("alpha"))
     a = alpha if alpha is not None and 0 < alpha < 90 else 20.0
@@ -88,7 +88,7 @@ def _avert_engrenage(s: dict) -> str | None:
     return " ".join(textes)
 
 
-def _avert_roulement(s: dict) -> str | None:
+def _avert_roulement(s: dict, _crit=None) -> str | None:
     """Charge purement axiale : P = Y·Fa (roulement radial, ISO 281) ; une butée demande Y = 1, saisi à la main."""
     Fr, Fa = _nombre_ou_none(s.get("Fr")), _nombre_ou_none(s.get("Fa"))
     if Fr == 0 and Fa is not None and Fa > 0:
@@ -97,7 +97,7 @@ def _avert_roulement(s: dict) -> str | None:
     return None
 
 
-def _avert_poutre(s: dict) -> str | None:
+def _avert_poutre(s: dict, _crit=None) -> str | None:
     """Dernier appui (colonne « pos » du tableau « sup ») loin de l'extrémité L : porte-à-faux ou appui hors de la poutre."""
     L = _nombre_ou_none(s.get("L"))
     sup = s.get("sup")
@@ -116,7 +116,7 @@ def _avert_poutre(s: dict) -> str | None:
 COEF_FLAMBAGE = {"encastre-libre": 2.0, "articule-articule": 1.0, "encastre-articule": 1 / math.sqrt(2), "encastre-encastre": 0.5}
 
 
-def _avert_flambage(s: dict) -> str | None:
+def _avert_flambage(s: dict, _crit=None) -> str | None:
     """λ à ±10 % de λlim (core/buckling.alerteSeuilLambdaLim) : Pcrit saute de Re·S/2 (Rankine) à Re·S (Euler) au seuil."""
     coef = COEF_FLAMBAGE.get(s.get("cond"))
     L, S, E, Re = (_nombre_ou_none(s.get(k)) for k in ("L", "S", "E", "Re"))
@@ -132,13 +132,30 @@ def _avert_flambage(s: dict) -> str | None:
             "Comparez avec l'Eurocode 3 (courbe continue).")  # fmt: skip
 
 
-# Une ligne par réserve connue : fonction (saisie du calcul) → texte, ou None s'il n'y a rien à dire.
-AVERTISSEMENTS = {"eng": _avert_engrenage, "beam": _avert_poutre, "rlt": _avert_roulement, "fla": _avert_flambage}
+def _avert_frettage(s: dict, crit=None) -> str | None:
+    """s porte sur l'effort (adhérence) : l'arbre et le moyeu sont jugés sur Re/σ ≥ 1. Dit quand Re/σ < s saisi."""
+    S = _nombre_ou_none(s.get("s"))
+    if S is None or not crit:
+        return None
+    piece = {"Arbre": "de l'arbre", "Moyeu": "du moyeu"}
+    sous = [(piece[c["mode"].split(" :")[0]], c["s_obtenu"]) for c in crit
+            if c["mode"].split(" :")[0] in piece and _nombre_ou_none(c.get("s_obtenu")) is not None
+            and c["s_obtenu"] < S]  # fmt: skip
+    if not sous:
+        return None
+    detail = " et ".join(f"Re/σ {nom} = {nf(v)}" for nom, v in sous)
+    return (f"{detail} < s = {nf(S)} saisi : s porte sur l'effort transmis, pas sur les contraintes ; "
+            "la pièce reste sous Re, sans la marge demandée.")  # fmt: skip
 
 
-def avertissement(cle: str, saisie: dict | None) -> str | None:
+# Une ligne par réserve connue : fonction (saisie du calcul, critères) → texte, ou None s'il n'y a rien à dire.
+AVERTISSEMENTS = {"eng": _avert_engrenage, "beam": _avert_poutre, "rlt": _avert_roulement, "fla": _avert_flambage,
+                  "fre": _avert_frettage}  # fmt: skip
+
+
+def avertissement(cle: str, saisie: dict | None, criteres: list[dict] | None = None) -> str | None:
     f = AVERTISSEMENTS.get(cle)
-    return f(saisie) if f and isinstance(saisie, dict) else None
+    return f(saisie, criteres or []) if f and isinstance(saisie, dict) else None
 
 
 def _taux(c: dict) -> float:
@@ -249,5 +266,5 @@ def construire(cle: str, criteres: list[dict], ok: bool | None, saisie: dict | N
     elif niveau == "info":
         action = "Ce calcul donne des valeurs, sans critère de conformité."
     d.action = action
-    d.avertissement = avertissement(cle, saisie)
+    d.avertissement = avertissement(cle, saisie, criteres)
     return d
