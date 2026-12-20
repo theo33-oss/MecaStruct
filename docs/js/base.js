@@ -106,7 +106,11 @@
       if (n !== numero || r.perime) return;
       tableau.replaceChildren(r.ok ? App.tableau(r.sortie) : App.message("erreur", r.erreur));
     };
-    famille.addEventListener("change", dessiner);
+    // famille gardée (choisie ici, ou nommée dans la recherche : « IPE 200 » ouvre la famille IPE)
+    const gardee = String(App.memoire.lire("base.famille", "")).toUpperCase();
+    const trouvee = catalogue.familles.find((n) => n.toUpperCase() === gardee) || catalogue.familles.find((n) => gardee && n.toUpperCase().startsWith(gardee));
+    if (trouvee) famille.value = trouvee;
+    famille.addEventListener("change", () => { App.memoire.ecrire("base.famille", famille.value); dessiner(); });
     const f = formulaire([
       { id: "nom", libelle: "Désignation", valeur: "IPE 210 util", texte: true }, { id: "h", libelle: "h (mm)", valeur: 210 }, { id: "b", libelle: "b (mm)", valeur: 105 },
       { id: "a", libelle: "a, âme (mm)", valeur: 6 }, { id: "e", libelle: "e, aile (mm)", valeur: 9 }, { id: "r", libelle: "r, congé (mm)", valeur: 12 },

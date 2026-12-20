@@ -19,8 +19,14 @@ ATTENDU = {
     "roulemnet": ("roulements", ""),
     "roulement 6205": ("roulements", ""),
     "roulement à billes": ("roulements", ""),
-    "IPE 200": ("poutres", ""),
-    "IPE200": ("poutres", ""),
+    "IPE 200": ("base", "pro"),
+    "IPE200": ("base", "pro"),
+    "IPE": ("base", "pro"),
+    "HEA": ("base", "pro"),
+    "HEB": ("base", "pro"),
+    "UPN": ("base", "pro"),
+    "profilé HEA 200": ("base", "pro"),
+    "eurocode 3": ("poutres", "beam"),
     "engrenage droit": ("engrenages", ""),
     "vis": ("filetage", "fil"),
     "filetage": ("filetage", "fil"),
@@ -75,3 +81,14 @@ def test_requetes_realistes(page):
 
 def test_requete_incomprehensible_sans_resultat(page):
     assert page.evaluate("App.recherche.chercher('xyzzy').length") == 0
+
+
+def test_ipe_ouvre_les_profiles_sur_la_famille_ipe(page):
+    """« IPE 200 » puis Entrée : Matériaux et profilés › Profilés, tableau ouvert sur la famille IPE (pas IPN)."""
+    page.wait_for_function("App.pret", timeout=180000)
+    page.evaluate("App.recherche.ouvrir()")
+    page.fill("#recherche-champ", "IPE 200")
+    page.press("#recherche-champ", "Enter")
+    page.wait_for_function("location.hash === '#/base'")
+    choix = page.wait_for_selector('select[aria-label="Famille de profilés"]', timeout=60000)
+    assert choix.input_value().upper() == "IPE"

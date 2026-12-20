@@ -182,6 +182,9 @@
     return meilleur;
   }
 
+  // Famille de profilés nommée dans la requête (texte déjà normalisé), en majuscules : « ipe 200 » → « IPE » ; sinon "".
+  const familleProfil = (q) => ((q.match(/(?:^| )(ipe|ipn|hea|heb|hem|upn)(?: |$)/) || [])[1] || "").toUpperCase();
+
   // Recherche tolérante, en trois passes : (1) tous les mots doivent être reconnus ; (2) sinon, les mots que rien ne reconnaît et les nombres
   // seuls (« 6205 », « 200 », « skf ») sont ignorés au lieu de tout bloquer ; (3) sinon, une page qui reconnaît une partie des mots suffit.
   function chercher(texte) {
@@ -208,6 +211,8 @@
       if (connus.length && connus.length < tous.length) notes = evaluer(connus, true);
       if (!notes.length && connus.length) notes = evaluer(connus, false);
     }
+    // Famille de profilés nommée (« IPE », « HEA 200 ») : le tableau des profilés passe devant Poutres › Eurocode 3 et Sections
+    if (familleProfil(q)) for (const x of notes) if (x.e.page === "base" && x.e.calc === "pro") x.note += 4;
     notes.sort((a, b) => (b.trouves - a.trouves) || (b.note - a.note) || a.e.ordre - b.e.ordre);
     const vus = new Set();
     const res = [];
@@ -344,6 +349,8 @@
     if (!r) return;
     fermer(false);
     if (r.calc) App.memoire.ecrire("onglet.page." + r.page, r.calc); // ouvre l'onglet du calcul cherché (réglage d'affichage seulement)
+    const fam = familleProfil(norme(champ.value).replace(/\b(ipe|ipn|hea|heb|hem|upn)(\d+)\b/g, "$1 $2"));
+    if (fam && r.page === "base" && r.calc === "pro") App.memoire.ecrire("base.famille", fam); // le tableau s'ouvre sur cette famille (js/base.js)
     const cible = "#/" + r.page;
     if (location.hash === cible) window.dispatchEvent(new HashChangeEvent("hashchange")); // même page : on la redessine sur le bon onglet
     else location.hash = cible;
@@ -354,6 +361,6 @@
     }, 80);
   }
 
-  App.recherche = { ouvrir: () => ouvrir(), chercher, monter, norme };
+  App.recherche = { ouvrir: () => ouvrir(), chercher, monter, norme, familleProfil };
   monter();
 })();
