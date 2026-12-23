@@ -176,10 +176,11 @@ build = hashlib.sha1(b"".join(octets(f) for f in sorted(
     ["mecastruct.zip", plotly, "app.js", "moteur.js", "style.css", *[str(p.relative_to(docs)).replace("\\", "/") for p in (docs / "js").glob("*.js")]]))).hexdigest()[:8]
 
 # service worker : un nom de cache par version du site (même empreinte que le build : le zip, plotly, app.js, moteur.js,
-# style.css et js/*.js), les anciennes copies sont effacées ; le cache des CDN porte la version de Pyodide (lue dans app.js)
+# style.css et js/*.js), les anciennes copies sont effacées ; le cache des CDN porte la version et la distribution de Pyodide
+# (« 314.0.8-pyc », lues dans app.js) : changer l'une ou l'autre efface les anciennes roues au lieu de les garder en double
 sw = docs / "sw.js"
 texte_sw = sw.read_text(encoding="utf-8")
-version_pyodide = re.search(r"pyodide/v([0-9.]+)/full/pyodide\.js", (docs / "app.js").read_text(encoding="utf-8")).group(1)
+version_pyodide = "-".join(re.search(r"pyodide/v([0-9.]+)/(\w+)/pyodide\.js", (docs / "app.js").read_text(encoding="utf-8")).groups())
 nouveau_sw = re.sub(r'const VERSION = "[^"]*";', f'const VERSION = "mecastruct-{version}-{build}";', texte_sw)
 nouveau_sw = re.sub(r'const CDN_CACHE = "[^"]*";', f'const CDN_CACHE = "mecastruct-cdn-{version_pyodide}";', nouveau_sw)
 if nouveau_sw != texte_sw:

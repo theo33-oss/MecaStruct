@@ -12,17 +12,23 @@ const pret = new Promise((ok, ko) => { signalerPret = ok; signalerEchec = ko; })
 pret.catch(() => {}); // l'échec est rendu à la page par « demarrer », et chaque demande en attente le reçoit
 
 // pyodide.js est lu avec son empreinte « integrity » (vérifiée par fetch : importScripts ne la vérifie pas), puis exécuté.
-async function chargerPyodideJs(adresse, integrity) {
-  let texte;
-  try {
-    const r = await fetch(adresse, { integrity, mode: "cors", credentials: "omit" });
-    if (!r.ok) throw new Error("réponse " + r.status);
-    texte = await r.text();
-  } catch (e) {
-    throw new Error("chargement de « pyodide » impossible (" + (e && e.message ? e.message : e) + ")");
+// Adresse principale, puis celle de secours (même fichier, même empreinte) si la première échoue ou reste muette 15 s.
+// Rend le dossier de l'adresse qui a répondu : le reste (Python, paquets) vient du même endroit.
+async function chargerPyodideJs({ adresse, secours, integrity }) {
+  let texte, source, erreur;
+  for (const a of [adresse, secours].filter(Boolean)) {
+    try {
+      const r = await fetch(a, { integrity, mode: "cors", credentials: "omit", signal: a !== secours && secours && AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
+      if (!r.ok) throw new Error("réponse " + r.status);
+      texte = await r.text();
+      source = a;
+      break;
+    } catch (e) { erreur = e; }
   }
-  (0, eval)(texte + "\n//# sourceURL=" + adresse); // portée globale : définit loadPyodide
+  if (!source) throw new Error("chargement de « pyodide » impossible (" + (erreur && erreur.message ? erreur.message : erreur) + ")");
+  (0, eval)(texte + "\n//# sourceURL=" + source); // portée globale : définit loadPyodide
   if (typeof self.loadPyodide !== "function") throw new Error("chargement de « pyodide » impossible");
+  return source.slice(0, source.lastIndexOf("/") + 1);
 }
 
 // Une page d'erreur (404, 503) n'est pas une archive : la réponse doit être « ok » avant d'être lue.
@@ -67,13 +73,14 @@ async function demarrer({ pyodideJs, paquets, zip, plotly, clePyc, utilisateur }
   const archivePlotly = fetch(plotly).then((r) => lire(r, "plotly").arrayBuffer());
   for (const p of [archiveZip, archivePlotly]) p.catch(() => {}); // l'erreur est traitée à l'attente, plus bas
   const pyc = (async () => (await (await caches.open(CACHE_PYC)).match(clePyc))?.arrayBuffer())().catch(() => undefined); // undefined : on compile
-  let compile = false, formulaires;
+  let compile = false, formulaires, base;
   try {
     // numpy, pandas (et narwhals, packaging que plotly demande) chargés avec Pyodide : un seul passage, sans micropip
     pyodide = await chrono("python", async () => {
-      await chargerPyodideJs(pyodideJs.adresse, pyodideJs.integrity);
-      return self.loadPyodide({ indexURL: pyodideJs.adresse.slice(0, pyodideJs.adresse.lastIndexOf("/") + 1), packages: paquets });
+      base = await chargerPyodideJs(pyodideJs);
+      return self.loadPyodide({ indexURL: base, packages: paquets });
     });
+    await chargerPaquets(paquets); // rien à faire si tout est arrivé ; sinon un second essai, puis une erreur claire
     postMessage({ etat: 3 });
     await chrono("plotly", async () => {
       const dossier = pyodide.runPython("import site; site.getsitepackages()[0]");
@@ -98,22 +105,46 @@ async function demarrer({ pyodideJs, paquets, zip, plotly, clePyc, utilisateur }
     throw e;
   }
   signalerPret();
-  // ce que le fil a téléchargé (Pyodide, ses paquets, les archives) : la page le fait garder pour le hors ligne
-  return { mesures, formulaires, compile, adresses: adresses() };
+  return { mesures, formulaires, compile, base };
 }
 
 const adresses = () => performance.getEntriesByType("resource").map((r) => r.name);
 
-// Paquets Pyodide d'une page (scipy, shapely, sympy, openpyxl…) ; un paquet en pur Python absent de Pyodide est pris sur PyPI.
-async function paquets(noms) {
-  for (const nom of noms) {
-    try {
-      await pyodide.loadPackage([nom]);
-      if (nom === "openpyxl") pyodide.pyimport("openpyxl"); // absent de la distribution : erreur ici
-    } catch (e) {
-      await pyodide.loadPackage("micropip");
-      await pyodide.pyimport("micropip").install(nom);
+// loadPackage ne lève pas d'erreur quand un téléchargement échoue, et note un paquet comme chargé même si une de ses
+// dépendances manque : les absents (dépendances comprises, d'après pyodide-lock.json) sont donc contrôlés ici, et redemandés
+// à l'appel suivant.
+const nomPaquet = (n) => n.toLowerCase().replace(/_/g, "-");
+function paquetsAbsents(noms) {
+  const charges = new Set(Object.keys(pyodide.loadedPackages || {}).map(nomPaquet));
+  const connus = pyodide.lockfile.packages, vus = new Set(), pile = noms.map(nomPaquet);
+  while (pile.length) {
+    const nom = pile.pop();
+    if (vus.has(nom)) continue;
+    vus.add(nom);
+    pile.push(...((connus[nom] && connus[nom].depends) || []).map(nomPaquet));
+  }
+  return [...vus].filter((n) => !charges.has(n));
+}
+async function chargerPaquets(noms) {
+  const manquants = paquetsAbsents(noms);
+  if (!manquants.length) return;
+  const erreurs = [];
+  await pyodide.loadPackage(manquants, { errorCallback: (m) => erreurs.push(m) });
+  const absents = paquetsAbsents(noms);
+  if (absents.length) throw new Error("bibliothèque non chargée : " + absents.join(", ") + (erreurs.length ? " (" + erreurs.join(" ") + ")" : ""));
+}
+
+// Paquets d'une page (scipy, shapely, sympy…) ; `roues` : paquets en pur Python absents de Pyodide (openpyxl), à version et
+// empreinte fixes (app.js), déballés directement, sans micropip ni question à PyPI : gardés, ils servent aussi hors ligne.
+async function paquets(noms, roues = {}) {
+  await chargerPaquets(noms.filter((n) => !roues[n]));
+  for (const nom of noms.filter((n) => roues[n])) {
+    for (const { src, integrity } of roues[nom]) {
+      const r = lire(await fetch(src, { integrity, mode: "cors", credentials: "omit" }), nom);
+      pyodide.unpackArchive(await r.arrayBuffer(), "wheel");
     }
+    pyodide.runPython("import importlib; importlib.invalidate_caches()");
+    pyodide.pyimport(nom).destroy(); // déballé mais inutilisable : erreur ici, pas au moment de l'export
   }
   return true;
 }
@@ -124,7 +155,7 @@ async function traiter(d) {
     // fonction du pont : exécutée d'un bloc (la page n'en envoie qu'une à la fois, dans l'ordre de sa file)
     case "appel": await pret; return pont.appeler(d.ident, d.texte);
     case "charger": await pret; pont.charger(d.famille); return true;
-    case "paquets": await pret; return paquets(d.noms);
+    case "paquets": await pret; return paquets(d.noms, d.roues);
     case "charges": await pret; return Object.keys(pyodide.loadedPackages || {});
     case "pyc": await pret; return garderPyc(d.cle);
     case "adresses": return adresses();

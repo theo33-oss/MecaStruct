@@ -116,14 +116,16 @@
           el("span", { class: "legende", texte: " " + p.texte })))));
     });
 
+    // grand écran : la carte « Deux façons » s'ouvre d'emblée (repliée, elle laissait un grand vide à droite)
+    const large = matchMedia("(min-width: 900px)").matches;
     contenu.append(
       el("section", { class: "vedette" },
         el("div", {},
           el("h1", { texte: "Calculs de résistance des matériaux et d'éléments de machines" }),
           el("p", { class: "intro", texte: "Chaque calcul donne un verdict, un diagramme des modes de ruine avec les coefficients de sécurité, les formules remplies avec vos valeurs et la démarche pas à pas. Il s'exporte en dossier de validation, en bloc-notes ou en Excel à formules. Plus de 1 300 tests vérifient les calculs." }),
           el("div", { class: "ligne" },
-            el("a", { class: "bouton primaire", href: "#/ajustements", texte: "Commencer par un ajustement ISO 286" }),
-            el("a", { class: "bouton secondaire", href: "#/limites", texte: "Ce qui est vérifié" }),
+            el("a", { class: "bouton primaire", href: "#/poutres", texte: "Commencer par une poutre" }),
+            el("a", { class: "bouton secondaire", href: "#/limites", texte: "Voir les limites" }),
             el("a", { class: "bouton secondaire", href: "verification.html", texte: "Cas de vérification" }))),
         carteRepliable("div", "carte deux-facons", null, el("h2", { texte: "Deux façons de l'utiliser" }),
           el("dl", {},
@@ -138,5 +140,6 @@
       App.exemple(App.page("accueil")) || "",
       el("div", { class: "cartes" }, familles),
     );
+    if (large) contenu.querySelector(".deux-facons details").open = true;
   });
 })();

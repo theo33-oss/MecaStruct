@@ -49,7 +49,7 @@
       const prete = await App.preparer(page);
       if (perime()) return;
       if (!prete) {
-        corps.replaceChildren(App.messageEchec("Les bibliothèques de calcul n'ont pas pu se charger. Vérifiez la connexion Internet, puis réessayez."));
+        corps.replaceChildren(App.messageEchec("Les bibliothèques de calcul n'ont pas pu se charger. Vérifiez la connexion Internet, puis réessayez.", App.rouvrir));
         return;
       }
       const r = await App.calculer("verifications");

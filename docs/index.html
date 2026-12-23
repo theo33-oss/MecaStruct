@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>MecaStruct RdM</title>
-<meta name="description" content="Résistance des matériaux et éléments de machines dans le navigateur : ajustements ISO 286, frettage, paliers, roulements, engrenages, freins, poutres. Verdict, formules remplies et dossier de validation.">
+<title>MecaStruct RdM : calculs de résistance des matériaux et d'éléments de machines</title>
+<meta name="description" content="Résistance des matériaux et éléments de machines dans le navigateur : poutres, treillis, flambage, ajustements ISO 286, frettage, filetage, paliers, roulements, engrenages, freins. Verdict, formules remplies et dossier de validation.">
 <link rel="canonical" href="https://theo33-oss.github.io/MecaStruct/">
 <meta name="theme-color" content="#5C4B99" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#2C2348" media="(prefers-color-scheme: dark)">
-<meta name="moteur" content="39010ba5">
-<meta name="zip" content="107cf9d2">
+<meta name="moteur" content="3e1fe6ba">
+<meta name="zip" content="a248c72c">
 <meta name="plotly" content="paquets/plotly-7.1.0-12feb9bc.zip">
-<meta name="build" content="c4d1076b">
+<meta name="build" content="89aafcb9">
+<link rel="icon" href="icone-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -21,14 +22,17 @@
 <meta name="apple-mobile-web-app-title" content="MecaStruct">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:type" content="website">
-<meta property="og:title" content="MecaStruct RdM">
+<meta property="og:url" content="https://theo33-oss.github.io/MecaStruct/">
+<meta property="og:locale" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="MecaStruct RdM : calculs de résistance des matériaux et d'éléments de machines">
 <meta property="og:description" content="Résistance des matériaux et éléments de machines : verdict, formules remplies avec vos valeurs, dans le navigateur ou sur le bureau Windows.">
 <meta property="og:image" content="https://theo33-oss.github.io/MecaStruct/captures/poutres.jpg">
 <script>
 // thème posé avant l'affichage (pas de flash) : choix gardé, sinon réglage du système
 try { var t = localStorage.getItem("mecastruct.theme"); if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.dataset.theme = t; } catch (e) { document.documentElement.dataset.theme = "light"; }
 </script>
-<link rel="stylesheet" href="style.css?v=ab7ba9f1">
+<link rel="stylesheet" href="style.css?v=9b2c66b1">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous" media="print" onload="this.media='all'" data-secours="https://unpkg.com/katex@0.16.11/dist/katex.min.css" onerror="if(!this.dataset.essaye){this.dataset.essaye=1;this.href=this.dataset.secours}">
 <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous"></noscript>
 </head>
@@ -51,11 +55,11 @@ try { var t = localStorage.getItem("mecastruct.theme"); if (t !== "light" && t !
 </main>
 
 <footer>
-  <p>MecaStruct RdM · <span id="version">version 1.7.0</span> <button type="button" id="partager" class="lien-bouton" title="Partager le site et le projet GitHub (Messages, WhatsApp, Mail, AirDrop…)">Partager</button> · <button type="button" id="actualiser" class="lien-bouton" title="Efface les copies gardées par le navigateur et recharge toute la page">Actualiser le site</button> · Théo Brun ·
-    <a href="https://github.com/theo33-oss/MecaStruct">code source</a> ·
-    <a href="#/limites">limites connues</a> ·
-    <a href="verification.html">vérification</a> ·
-    <a href="https://github.com/theo33-oss/MecaStruct/issues">signaler une erreur</a> ·
+  <p class="pied-liens"><span>MecaStruct RdM</span> <span id="version">version 1.7.0</span> <button type="button" id="partager" class="lien-bouton" title="Partager le site et le projet GitHub (Messages, WhatsApp, Mail, AirDrop…)">Partager</button> <button type="button" id="actualiser" class="lien-bouton" title="Efface les copies gardées par le navigateur et recharge toute la page">Actualiser le site</button> <span>Théo Brun</span>
+    <a href="https://github.com/theo33-oss/MecaStruct">code source</a>
+    <a href="#/limites">Limites et vérifications</a>
+    <a href="verification.html">cas de vérification</a>
+    <a href="https://github.com/theo33-oss/MecaStruct/issues">signaler une erreur</a>
     <a href="https://github.com/theo33-oss/MecaStruct/blob/main/LICENSE">licence PolyForm Noncommercial 1.0.0</a></p>
   <p class="legende">Outil pédagogique et d'aide au pré-dimensionnement, fourni sans garantie. Aucun cookie, aucune mesure d'audience.</p>
   <div class="legende pied-aide">
@@ -74,16 +78,16 @@ try { var t = localStorage.getItem("mecastruct.theme"); if (t !== "light" && t !
 
 <script id="script-plotly" async src="https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@3.0.1/plotly-basic.min.js" data-secours="https://unpkg.com/plotly.js-basic-dist-min@3.0.1/plotly-basic.min.js" integrity="sha384-f7DYOxgF8vFtWQJTH76yjeKSWvD1nr0M+XqZKbw8A11Af7XsTqZmRBvxrUcTgYW9" crossorigin="anonymous" onerror="this.dataset.echec=1"></script>
 <script id="script-katex" async src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.11/katex.min.js" data-secours="https://unpkg.com/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous" onerror="this.dataset.echec=1"></script>
-<script defer src="app.js?v=af3dc6d3"></script>
+<script defer src="app.js?v=e4ebfce0"></script>
 <script defer src="js/sources_web.js?v=8f744e1f"></script>
-<script defer src="js/accueil.js?v=49dac4c6"></script>
-<script defer src="js/machine.js?v=17a7db7e"></script>
-<script defer src="js/guide.js?v=243b2da7"></script>
-<script defer src="js/comparer.js?v=974c6bad"></script>
-<script defer src="js/convertisseur.js?v=3d9fc468"></script>
+<script defer src="js/accueil.js?v=cc684671"></script>
+<script defer src="js/machine.js?v=855849d3"></script>
+<script defer src="js/guide.js?v=0d66e3ad"></script>
+<script defer src="js/comparer.js?v=13a0f493"></script>
+<script defer src="js/convertisseur.js?v=228e8954"></script>
 <script defer src="js/base.js?v=4ae5c0f3"></script>
-<script defer src="js/textes.js?v=c2096e1e"></script>
-<script defer src="js/glossaire.js?v=4aadf99a"></script>
+<script defer src="js/textes.js?v=34e709c1"></script>
+<script defer src="js/glossaire.js?v=55efc778"></script>
 <script defer src="js/recherche.js?v=af69eba0"></script>
 <script defer src="js/etudes.js?v=a5955a8a"></script>
 <script defer src="js/bandeau.js?v=806f87ff"></script>

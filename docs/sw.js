@@ -1,10 +1,12 @@
 "use strict";
 // Service worker : le site reste utilisable sans Internet après une première visite.
 // Fichiers du site à adresse versionnée (?v=empreinte du contenu) : copie gardée d'abord, une nouvelle version a une autre adresse.
+// Pas encore gardée : le réseau, sans limite de temps ; la copie d'une autre version ne sert que si le réseau échoue vraiment
+// (sur une connexion lente, elle mélangeait une page récente et d'anciens scripts).
 // Les autres (la page elle-même…) : réseau d'abord (toujours la dernière version, 4 s au plus), copie gardée pour le hors ligne.
 // ?verif= et ?maj= (usage unique, horodatage) : toujours le réseau, jamais gardés.
 // Bibliothèques (CDN : Pyodide, plotly.js, KaTeX, paquets PyPI ; dossier paquets/ : plotly allégé) : copie gardée d'abord,
-// d'une version du site à l'autre ; le cache des CDN porte la version de Pyodide, les autres sont effacés.
+// d'une version du site à l'autre ; le cache des CDN porte la version et la distribution de Pyodide, les autres sont effacés.
 // Première visite : ce qui est chargé avant l'installation ne passe pas par ici ; la page envoie ensuite la liste des adresses
 // (message « precache », après « prêt »), prises dans le cache HTTP du navigateur sans nouveau téléchargement.
 // Le moteur de calcul (moteur.js?v=…, fil à part) passe aussi par ici : ses demandes (Pyodide, archives, paquets) suivent
@@ -13,12 +15,21 @@
 // style.css) : les anciennes copies sont effacées. Le cache du Python compilé (mecastruct-pyc, tenu par le moteur) n'est
 // jamais effacé ici.
 
-const VERSION = "mecastruct-1.7.0-c4d1076b";
-const CDN_CACHE = "mecastruct-cdn-314.0.8"; // posé par construire_web.py : version de Pyodide ; adresses à version figée
-const CDN = ["https://cdn.jsdelivr.net/", "https://cdnjs.cloudflare.com/", "https://unpkg.com/", "https://files.pythonhosted.org/", "https://pypi.org/"];
+const VERSION = "mecastruct-1.7.0-89aafcb9";
+const CDN_CACHE = "mecastruct-cdn-314.0.8-pyc"; // posé par construire_web.py : version et distribution de Pyodide ; adresses à version figée
+const CDN = ["https://cdn.jsdelivr.net/", "https://fastly.jsdelivr.net/", "https://cdnjs.cloudflare.com/", "https://unpkg.com/", "https://files.pythonhosted.org/", "https://pypi.org/"];
 
 const estCdn = (url) => CDN.some((c) => url.startsWith(c));
 const estPaquet = (url) => url.startsWith(self.registration.scope + "paquets/");
+
+// Copies en cours d'écriture : precacher les attend au lieu de retélécharger un gros fichier pas encore rangé (sympy, 8 Mo).
+const ecritures = new Map(); // adresse → promesse
+function garder(e, cache, rep) {
+  const url = e.request.url;
+  const p = cache.put(e.request, rep.clone()).catch(() => { /* stockage plein : la réponse sert quand même */ }).finally(() => ecritures.delete(url));
+  ecritures.set(url, p);
+  try { e.waitUntil(p); } catch (x) { /* réponse déjà rendue (copie servie au bout de 4 s) : l'écriture suit son cours */ }
+}
 
 async function precacher(adresses, page, build) {
   const portee = self.registration.scope;
@@ -27,9 +38,11 @@ async function precacher(adresses, page, build) {
     if (!externe && !url.startsWith(portee)) continue;
     try {
       const cache = await caches.open(externe || estPaquet(url) ? CDN_CACHE : VERSION);
+      await ecritures.get(url);
       if (await cache.match(url)) continue;
       // déjà dans le cache HTTP du navigateur (force-cache) : rien n'est retéléchargé, et c'est le contenu que la page a reçu
-      const rep = await fetch(url, url === page ? { cache: "no-cache" } : { mode: "cors", credentials: "omit", cache: "force-cache" });
+      const rep = await fetch(url, url === page ? { cache: "no-cache" } : { mode: "cors", credentials: "omit", cache: "force-cache",
+        signal: AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined }); // un CDN muet ne retient pas les adresses suivantes
       if (!rep.ok) continue;
       // page plus récente que les scripts gardés (mise en ligne entre-temps) : elle serait cassée hors ligne
       if (url === page && !(await rep.clone().text()).includes(`name="build" content="${build}"`)) continue;
@@ -65,7 +78,7 @@ self.addEventListener("fetch", (e) => {
       const garde = await cache.match(req);
       if (garde) return garde;
       const rep = await fetch(req);
-      if (rep.ok) cache.put(req, rep.clone());
+      if (rep.ok) garder(e, cache, rep);
       return rep;
     })());
   } else if (url.startsWith(self.registration.scope)) {
@@ -74,16 +87,18 @@ self.addEventListener("fetch", (e) => {
       if (/[?&](verif|maj)=/.test(url)) return fetch(req);
       const cache = await caches.open(VERSION);
       // adresse versionnée (?v=empreinte) : son contenu ne change jamais, la copie répond d'abord
-      if (/[?&]v=[0-9a-f]{8}$/.test(url)) {
+      const versionnee = /[?&]v=[0-9a-f]{8}$/.test(url);
+      if (versionnee) {
         const garde = await cache.match(req);
         if (garde) return garde;
       }
       const copie = () => cache.match(req, { ignoreSearch: !url.includes("mecastruct.zip") });
       const reseau = fetch(req).then((rep) => {
-        if (rep.ok) cache.put(req, rep.clone());
+        if (rep.ok) garder(e, cache, rep);
         return rep;
       });
       reseau.catch(() => {}); // si la copie répond la première, l'échec tardif du réseau n'est pas une erreur
+      if (versionnee) return reseau.catch(async (err) => { const garde = await copie(); if (garde) return garde; throw err; });
       // réseau d'abord, mais pas plus de 4 s : au-delà, la copie gardée répond (connexion très lente = presque hors ligne)
       let minuterie;
       const delai = new Promise((_, ko) => { minuterie = setTimeout(() => ko(new Error("délai")), 4000); });

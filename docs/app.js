@@ -9,8 +9,16 @@ const App = (() => {
   const DEPOT = "https://github.com/theo33-oss/MecaStruct";
   let pont = null; // vrai quand le moteur (moteur.js) a chargé Python et le calcul
   const genres = {};
-  // pyodide.js : lu par le moteur avec cette empreinte (fetch avec integrity), la version nomme le cache des CDN (sw.js)
-  const PYODIDE = { src: "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js", integrity: "sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo" };
+  // pyodide.js : lu par le moteur avec cette empreinte (fetch avec integrity) ; version et distribution nomment le cache des CDN
+  // (sw.js, construire_web.py). Distribution « pyc » : mêmes versions que « full », bibliothèques déjà compilées (4 Mo de plus à
+  // télécharger une fois, plusieurs secondes de compilation en moins). Secours : l'autre adresse de jsDelivr (autre réseau).
+  const PYODIDE = { src: "https://cdn.jsdelivr.net/pyodide/v314.0.8/pyc/pyodide.js", integrity: "sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo",
+    secours: "https://fastly.jsdelivr.net/pyodide/v314.0.8/pyc/pyodide.js" };
+  // Paquets en pur Python absents de Pyodide : version de requirements.lock, empreinte publiée par PyPI (moteur.js, paquets).
+  const ROUES = { openpyxl: [
+    { src: "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl", integrity: "sha256-epFyC8dWhDUCw7dQTHe4/kQhfIXFN9hQN/D1NhUbLKo=" },
+    { src: "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl", integrity: "sha256-UoLBKxB7/+74JfRhfcApr69B0Opggju7Zl7zB53HneI=" },
+  ] };
   const mesures = {}; // durées du démarrage (ms), lisibles dans la console : App.mesures
 
   // ---------- pages : une seule liste, qui donne le menu, les adresses et l'accueil ----------
@@ -174,32 +182,78 @@ const App = (() => {
     document.documentElement.dataset.theme = theme;
     memoire.ecrire("theme", theme);
     try { localStorage.setItem("mecastruct.theme", theme); } catch (e) { /* rien */ }
-    for (const d of document.querySelectorAll(".js-plotly-plot")) if (d._figure) tracer(d, d._figure);
     document.dispatchEvent(new Event("themechange"));
+    retracerFigures();
+  }
+  // Attend que le navigateur ait affiché l'image en cours (page masquée : pas d'image, 100 ms au plus).
+  const imageAffichee = () => new Promise((ok) => { const fin = setTimeout(ok, 100); requestAnimationFrame(() => setTimeout(() => { clearTimeout(fin); ok(); }, 0)); });
+  // Après un changement de thème : les couleurs de la page d'abord, puis les figures une par une, celles à l'écran en premier.
+  let tourTheme = 0;
+  async function retracerFigures() {
+    const tour = ++tourTheme;
+    const aLEcran = (d) => { const r = d.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && getComputedStyle(d).visibility !== "hidden"; };
+    const figures = [...document.querySelectorAll(".js-plotly-plot")].map((d) => ({ d, vue: aLEcran(d) })).sort((a, b) => b.vue - a.vue);
+    for (const { d } of figures) {
+      await imageAffichee();
+      if (tour !== tourTheme) return; // thème changé de nouveau : le tour suivant retrace tout
+      if (d.isConnected && d._figure) tracer(d, d._figure);
+    }
   }
 
   // Bibliothèques des CDN (Pyodide, Plotly, KaTeX) : balises async dans index.html, donc le menu et l'accueil s'affichent sans
   // les attendre. Promesse qui se résout quand la bibliothèque est là (test()), et échoue si son script n'a pas pu se charger.
+  // delai (ms) : le CDN principal resté muet aussi longtemps est traité comme absent (le repli part) ; 0 : on l'attend.
   const biblios = new Map();
-  function bibliotheque(id, test) {
+  function bibliotheque(id, test, delai = 0) {
     if (!biblios.has(id)) {
       biblios.set(id, (async () => {
         if (test()) return;
         const s = document.getElementById("script-" + id);
         if (s && !s.dataset.echec) { // le CDN principal répond (ou va répondre)
-          if (await new Promise((r) => { s.addEventListener("load", () => r(test())); s.addEventListener("error", () => r(false)); })) return;
+          if (await new Promise((r) => { s.addEventListener("load", () => r(test())); s.addEventListener("error", () => r(false)); if (delai) setTimeout(() => r(test()), delai); })) return;
         }
         if (s && s.dataset.secours) { // repli sur unpkg : même fichier, même empreinte « integrity »
           const n = el("script", { src: s.dataset.secours, integrity: s.integrity, crossorigin: "anonymous" });
-          if (await new Promise((r) => { n.onload = () => r(test()); n.onerror = () => r(false); document.head.append(n); })) return;
+          if (await new Promise((r) => { n.onload = () => r(test()); n.onerror = () => r(test()); s.addEventListener("load", () => { if (test()) r(true); }); document.head.append(n); })) return;
         }
         throw new Error("chargement de « " + id + " » impossible");
       })());
     }
     return biblios.get(id);
   }
+  // KaTeX n'est jamais attendu : le calcul s'affiche sans lui, et les formules passent du texte au dessin à son arrivée.
+  // cdnjs muet 8 s (réseau d'entreprise ou d'école) : script et feuille de style sont pris sur unpkg.
+  let katexDemande = null;
+  function katexPret() {
+    if (!katexDemande) {
+      if (!window.katex) setTimeout(() => {
+        const l = document.querySelector("link[data-secours]");
+        if (l && !l.sheet && !l.dataset.essaye) { l.dataset.essaye = "1"; l.href = l.dataset.secours; }
+      }, 8000);
+      katexDemande = bibliotheque("katex", () => !!window.katex, 8000);
+      katexDemande.catch(() => {}); // sans KaTeX, les formules restent en texte
+    }
+    return katexDemande;
+  }
+  // Écrit une formule LaTeX dans `cible` ; `texte` à la place tant que KaTeX n'est pas là (ou s'il refuse la formule).
+  function poserFormule(cible, tex, texte, enBloc) {
+    const dessiner = () => { try { katex.render(tex, cible, { displayMode: enBloc, throwOnError: false, strict: "ignore" }); return true; } catch (e) { return false; } };
+    if (window.katex && dessiner()) return cible;
+    cible.textContent = texte;
+    if (!window.katex) katexPret().then(() => { if (!dessiner()) cible.textContent = texte; }, () => {});
+    return cible;
+  }
 
   // ---------- éléments d'affichage ----------
+
+  function iconeAttention() {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    s.setAttribute("viewBox", "0 0 16 16");
+    s.setAttribute("class", "icone");
+    s.setAttribute("aria-hidden", "true");
+    s.innerHTML = '<path d="M8 1.6 15.2 14.4H.8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 6v4" stroke="currentColor" stroke-width="1.8"/><circle cx="8" cy="12.2" r="1" fill="currentColor"/>';
+    return s;
+  }
 
   function message(niveau, texte) {
     return el("p", { class: "message " + niveau, role: niveau === "erreur" ? "alert" : "status", texte });
@@ -367,15 +421,19 @@ const App = (() => {
       el("thead", {}, el("tr", {}, t.entetes.map((e) => el("th", { scope: "col", texte: e })))),
       el("tbody", {}, t.lignes.map((ligne) => el("tr", {}, ligne.map((c, j) => {
         const td = el("td", { texte: typeof c === "string" && /^[−\-+]?\d+(,\d+)?e[−\-+]?\d+$/.test(c.trim()) ? exposants(c) : c });
-        if (j > 0 && /^[−\-+]?[\d\s]+(,\d+)?(e[−\-+]?\d+)?$/.test(String(c).trim())) td.className = "num";
-        if (/^(OK|oui)$/.test(c)) td.className = "verdict succes";
-        if (/^(NON|non)$/.test(c)) td.className = "verdict erreur";
+        if (j > 0 && /^[−\-+]?[\d\s]+(,\d+)?(e[−\-+]?\d+|·10⁻?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)?$/.test(String(c).trim())) td.className = "num";
+        // « OK » / « NON » : textes d'un calcul plus ancien (zip pas encore reconstruit)
+        if (/^(Admissible|OK|oui)$/.test(c)) td.className = "verdict succes";
+        if (/^(Non admissible|NON|non)$/.test(c)) td.className = "verdict erreur";
         return td;
       })))));
     const b = el("button", { type: "button", class: "secondaire petit", texte: "Copier le tableau", aide: "Copie le tableau avec des tabulations : à coller directement dans Excel." });
     b.addEventListener("click", async () => {
-      // les espaces des milliers sont retirés : collé dans Excel, « 1 000 000 » doit rester un nombre
-      const brut = (c) => (/^[−\-+]?\d{1,3}([ \u202f\u00a0]\d{3})+(,\d+)?$/.test(String(c).trim()) ? String(c).replace(/[ \u202f\u00a0]/g, "") : c);
+      // collé dans Excel, « 1 000 000 », « −3,2 » et « 1,2·10⁻⁵ » doivent rester des nombres
+      const brut = (c) => {
+        const t = String(c).trim().replace(/·10(⁻?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/, (_m, signe, exp) => "e" + (signe ? "-" : "") + [...exp].map((x) => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(x)).join(""));
+        return /^[−\-+]?(\d{1,3}([ \u202f\u00a0]\d{3})+|\d+)(,\d+)?(e[−\-+]?\d+)?$/i.test(t) ? t.replace(/[ \u202f\u00a0]/g, "").replace(/−/g, "-") : c;
+      };
       const ok = await copier([t.entetes, ...t.lignes.map((l) => l.map(brut))].map((l) => l.join("\t")).join("\n"));
       confirmer(b, ok, "Tableau copié", "Copie impossible", "Tableau copié : à coller dans Excel.");
     });
@@ -395,6 +453,8 @@ const App = (() => {
   function csv(entetes, lignes, point = false) {
     const cellule = (c) => {
       let t = c === null || c === undefined ? "" : String(c);
+      // « 1,2·10⁻⁵ » (écriture du calcul) redevient « 1,2e-5 », que le tableur lit
+      t = t.replace(/^([−\-+]?[\d\s]+(?:,\d+)?)·10(⁻?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/, (_m, n, signe, exp) => n + "e" + (signe ? "-" : "") + [...exp].map((x) => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(x)).join(""));
       if (/^[−\-+]?\d{1,3}([   ]\d{3})+(,\d+)?$/.test(t.trim())) t = t.replace(/[   ]/g, "");
       if (/^[−\-+]?\d+([,.]\d+)?(e[−\-+]?\d+)?$/i.test(t.trim())) {
         t = t.trim().replace(/−/g, "-");
@@ -407,20 +467,18 @@ const App = (() => {
 
   // Formule LaTeX du calcul dessinée par KaTeX (texte brut si KaTeX n'est pas chargé).
   function formule(tex) {
-    const d = el("div", { class: "formule" });
     const t = String(tex).replace(/^\$+|\$+$/g, "").replace(/(\d)\.(\d)/g, "$1{,}$2"); // virgule décimale, sans espace
-    if (window.katex) {
-      try { katex.render(t, d, { displayMode: true, throwOnError: false, strict: "ignore" }); return d; } catch (e) { /* texte brut */ }
-    }
-    d.textContent = t;
-    return d;
+    return poserFormule(el("div", { class: "formule" }), t, t, true);
   }
 
   // Couleurs des figures du calcul (plots/_common.py) → thème sombre.
   const COULEURS_SOMBRES = { "rgba(0,0,0,1)": "#EDE6F7", "black": "#EDE6F7", "#000000": "#EDE6F7", "white": "#1A1626", "#FFFFFF": "#1A1626", "#ffffff": "#1A1626", "rgba(255,255,255,1)": "#1A1626" };
   // espaces tolérés dans rgba( ) : c'est ainsi que Plotly réécrit les couleurs
   const enSombre = (x) => JSON.parse(JSON.stringify(x).replace(/"(rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*1\s*\)|black|white|#000000|#FFFFFF|#ffffff|rgba\(\s*255\s*,\s*255\s*,\s*255\s*,\s*1\s*\))"/g,
-    (m, c) => `"${COULEURS_SOMBRES[c.replace(/\s/g, "")]}"`));
+    (m, c) => `"${COULEURS_SOMBRES[c.replace(/\s/g, "")]}"`)
+    // textes et traits foncés des schémas (aussi écrits à l'intérieur d'un titre) : teintes claires
+    .replace(/#b3261e/gi, "#F0707A").replace(/#1d7a3a/gi, "#45B872")
+    .replace(/rgba\(\s*0\s*,\s*115\s*,\s*189\s*,\s*1\s*\)/g, "#5AB0EA").replace(/rgba\(\s*125\s*,\s*46\s*,\s*143\s*,\s*1\s*\)/g, "#C78BD6"));
 
   // Adaptation d'une figure à son conteneur. Légende à droite (marge de 170 px) : sur un écran étroit elle mangeait le tracé, et sur
   // un grand écran elle frôle les repères dessinés dans la marge ; une légende sous le tracé peut toucher le titre de l'axe. Elle
@@ -435,6 +493,18 @@ const App = (() => {
     if (lg.orientation === "h") return lg.y !== undefined && lg.y < 0 && lg.yref !== "container" ? "dessous" : null;
     return lg.x !== undefined && lg.x < 1 ? null : "droite";
   }
+  // Coupe chaque ligne d'un titre Plotly à `max` caractères visibles (les balises ne comptent pas, le petit texte en prend plus).
+  function couperTitre(titre, max) {
+    return String(titre).split(/<br\s*\/?>/i).map((ligne) => {
+      const limite = /<sup>/i.test(ligne) ? Math.round(max * 1.35) : max;
+      let sortie = "", n = 0;
+      for (const mot of ligne.split(/ (?![^<>]*>)/)) {
+        const long = mot.replace(/<[^>]*>/g, "").length;
+        if (n && n + 1 + long > limite) { sortie += "<br>" + mot; n = long; } else { sortie += (sortie ? " " : "") + mot; n += (n ? 1 : 0) + long; }
+      }
+      return sortie;
+    }).join("<br>");
+  }
   function adapterFigure(layout, data, mode) {
     if (!mode) return;
     const place = placeLegende(layout, data);
@@ -448,10 +518,13 @@ const App = (() => {
       marge.t = Math.min(marge.t === undefined ? 100 : marge.t, 70);
       // textes du tracé plus petits : sur 290 px de large, ils se recouvraient
       if (layout.annotations) layout.annotations = layout.annotations.map((a) => (a.text && !(a.xref === "paper" && a.x > 1) ? { ...a, font: { ...(a.font || {}), size: Math.min((a.font && a.font.size) || 12, 10) } } : a));
-      // titre trop long pour la largeur : coupé avant la parenthèse (« Courbe de flambage (E = 210 GPa… ») et en plus petit
+      // titre trop long pour la largeur : passé à la ligne entre deux mots, en plus petit, la marge du haut suit
       if (layout.title && typeof layout.title.text === "string") {
-        const t = layout.title.text;
-        layout.title = { ...layout.title, text: t.replace(/<[^>]*>/g, "").length > 36 && !/<br/i.test(t) ? t.replace(/ \(/, "<br>(") : t, font: { ...(layout.title.font || {}), size: 14 } };
+        const text = couperTitre(layout.title.text, 36);
+        const lignes = text.split(/<br\s*\/?>/i).length;
+        layout.title = { ...layout.title, text, font: { ...(layout.title.font || {}), size: 14 } };
+        const haut = lignes > 2 ? 18 * lignes + 16 : marge.t;
+        if (haut > marge.t) { if (layout.height) layout.height += haut - marge.t; marge.t = haut; }
       }
       // repères posés dans la marge de droite (hors du tracé) : sans cette marge, ils sortiraient de la figure
       if (droite && layout.annotations) layout.annotations = layout.annotations.filter((a) => !(a.xref === "paper" && a.x > 1));
@@ -548,6 +621,24 @@ const App = (() => {
   // Texte d'un titre Plotly sans ses balises (<b>, <br>…), pour l'étiquette d'un graphique lu au lecteur d'écran.
   const texteSimple = (t) => String(t || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
   const HAUTEUR_FIGURE = 420; // hauteur de départ d'une figure dont la mise en page n'en fixe pas
+  // Figures dont la légende a dû passer sous le tracé : retenu par titre (sans ses nombres), légende et largeur, pour que
+  // l'affichage suivant parte du bon mode au lieu de tracer deux fois.
+  const legendesRepliees = new Set();
+  const cleLegende = (f, largeur) => {
+    const t = f.layout && f.layout.title;
+    return [texteSimple(typeof t === "string" ? t : t && t.text).replace(/[\d.,]+/g, "#"), (f.data || []).filter((d) => d.showlegend !== false && d.name).length, Math.round(largeur / 40)].join("|");
+  };
+  // Figures tracées : celles qui ont quitté la page sont rendues à la mémoire (Plotly garde sinon un écouteur « resize » sur
+  // la fenêtre, qui retient toute la page quittée). Appelé à chaque tracé et à chaque changement de page.
+  const tracees = new Set();
+  function libererFigures() {
+    for (const d of tracees) {
+      if (d.isConnected) continue;
+      tracees.delete(d);
+      if (d._suivi) { d._suivi.disconnect(); d._suivi = null; }
+      try { d._moteur.purge(d); } catch (e) { /* figure en cours de tracé */ }
+    }
+  }
   // Figure Plotly du pont : fond et textes suivent le thème, largeur suit la page.
   function tracer(div, f) {
     div._figure = f;
@@ -559,12 +650,15 @@ const App = (() => {
         () => div.replaceChildren(el("p", { class: "legende", texte: "Graphique indisponible : la bibliothèque de tracé n'a pas pu se charger. Vérifiez la connexion Internet, puis rechargez la page." })));
       return;
     }
+    libererFigures();
+    tracees.add(div);
     const encre = getComputedStyle(document.documentElement).getPropertyValue("--encre").trim();
     const fond = getComputedStyle(document.documentElement).getPropertyValue("--figure-fond").trim();
     const largeur = div.clientWidth || (div.parentElement && div.parentElement.clientWidth) || 0;
     const etroit = largeur > 0 && largeur < LARGEUR_ETROITE;
     div._etroit = etroit;
-    div._modeLegende = etroit ? "etroit" : div._modeLegende === "replie" ? "replie" : null;
+    const cle = cleLegende(f, largeur);
+    div._modeLegende = etroit ? "etroit" : div._modeLegende === "replie" || legendesRepliees.has(cle) ? "replie" : null;
     const { data, layout } = miseEnForme(f, sombre(), encre, fond, div._modeLegende);
     // Hauteur du cadre : jamais laissée au contenu. Avec « autosize », Plotly mesure son cadre à chaque redimensionnement
     // (fenêtre, dépliage du panneau « Représentation ») : un cadre sans hauteur propre se réduisait alors à son min-height et
@@ -585,8 +679,9 @@ const App = (() => {
       modeBarButtonsToRemove: tactile ? BOUTONS_INUTILES.concat(["zoom2d", "pan2d"]) : BOUTONS_INUTILES });
     // légende à droite qui touche un texte du tracé ou un repère de la marge : elle passe sous le graphique
     if (!div._modeLegende && fait && fait.then) fait.then(() => {
-      if (div._figure !== f || div._modeLegende || !legendeChevauche(div)) return;
+      if (div._figure !== f || div._modeLegende || !div.isConnected || !legendeChevauche(div)) return;
       div._modeLegende = "replie";
+      legendesRepliees.add(cle);
       tracer(div, f);
     }, () => {});
     if (!div._suivi && window.ResizeObserver) { // la figure suit la hauteur donnée à son cadre
@@ -625,7 +720,7 @@ const App = (() => {
     const hauteur = Number(f.layout && f.layout.height) || HAUTEUR_FIGURE;
     d.style.height = hauteur + "px"; d.dataset.hauteurAuto = "1"; d._hauteurAuto = hauteur;
     if (opts.decritPar) d.setAttribute("aria-describedby", opts.decritPar);
-    requestAnimationFrame(() => tracer(d, f));
+    requestAnimationFrame(() => { if (d.isConnected) tracer(d, f); }); // page déjà quittée : rien à tracer
     return avecBouton ? el("div", { class: "figure-bloc" }, boutonImage(d, "graphique.png", true), d) : d;
   }
 
@@ -638,7 +733,14 @@ const App = (() => {
     const niveauPage = !!cle && cle.startsWith("page.");
     const barre = el("div", { class: "onglets", role: "tablist", "aria-label": nom || (niveauPage ? "Calculs de la page" : "Résultats") });
     const panneau = el("div", { class: "panneau", role: "tabpanel", id: base + "-p", tabindex: "0" });
+    const page = finPage.signal;
+    let onglet = null; // vue de l'onglet de page ouvert : finie quand on en ouvre un autre
     const ouvrir = (id) => {
+      if (niveauPage && !page.aborted) {
+        onglet?.abort();
+        const c = onglet = finVue = new AbortController();
+        page.addEventListener("abort", () => c.abort(), { once: true, signal: c.signal });
+      }
       for (const b of barre.children) {
         const choisi = b.dataset.id === id;
         b.setAttribute("aria-selected", String(choisi));
@@ -724,7 +826,7 @@ const App = (() => {
   // jamais rejetée. La saisie est lue à l'appel (copie JSON) : la modifier ensuite ne change pas la demande.
   // cle : une demande de même clé encore dans la file (pas partie) est remplacée par la nouvelle et rend {ok: false, perime: true}.
   let signalerPret;
-  const calculPret = new Promise((ok) => { signalerPret = ok; }); // vrai : prêt ; faux : chargement impossible
+  let calculPret = new Promise((ok) => { signalerPret = ok; }); // vrai : prêt ; faux : chargement impossible ; refaite par arreterCalcul
   const file = [];
   let fileOccupee = false;
   const PERIME = { ok: false, perime: true, erreur: "Demande remplacée par une plus récente." };
@@ -751,13 +853,47 @@ const App = (() => {
   async function executer(d) {
     if (!(await calculPret) || !pont) return { ok: false, erreur: arret || "Le calcul n'a pas pu se charger. Vérifiez la connexion Internet, puis rechargez la page." };
     if (arret) return { ok: false, erreur: arret };
+    let finSurveillance = null;
     try {
       if (d.type === "charger") { await versMoteur("charger", { famille: d.famille }); return { ok: true }; }
+      finSurveillance = surveillerCalcul();
       return JSON.parse(await versMoteur("appel", { ident: d.ident, texte: d.texte }));
     } catch (e) {
+      if (e && e.arrete) return { ok: false, erreur: e.message };
       if (e && e.fatal) return moteurArrete();
       return { ok: false, erreur: "Erreur inattendue du calcul : " + (e && e.message ? e.message : e) };
-    }
+    } finally { if (finSurveillance) finSurveillance(); }
+  }
+
+  // Calcul de plus de 15 s : il retient tous les suivants (une seule file). Un bandeau propose de l'arrêter.
+  const DELAI_LONG = 15000;
+  function surveillerCalcul() {
+    let bandeau = null;
+    const minuterie = setTimeout(() => {
+      bandeau = message("avertissement", "Ce calcul dure plus de 15 secondes et retient les suivants. Vous pouvez attendre, ou l'arrêter pour modifier la saisie. ");
+      bandeau.id = "bandeau-long";
+      bandeau.append(el("button", { type: "button", class: "secondaire petit", texte: "Arrêter le calcul", onclick: arreterCalcul }));
+      $("contenu").before(bandeau);
+    }, DELAI_LONG);
+    return () => { clearTimeout(minuterie); bandeau?.remove(); };
+  }
+  // Arrête le calcul en cours : le fil est fermé (Python ne s'interrompt pas autrement), puis relancé avec les ajouts de
+  // l'utilisateur et les bibliothèques déjà chargées. Les demandes suivantes attendent la fin de la relance.
+  async function arreterCalcul() {
+    if (!pont || arret || !demandeDemarrage) return;
+    let reprendre;
+    calculPret = new Promise((ok) => { reprendre = ok; });
+    moteur.terminate();
+    const interrompues = [...attentes.values()];
+    attentes.clear();
+    for (const a of interrompues) a.ko(Object.assign(new Error("Calcul arrêté à votre demande. Modifiez la saisie, puis relancez-le."), { arrete: true }));
+    try {
+      await lancerMoteur();
+      const noms = [...charges].filter((n) => !n.startsWith("pont:"));
+      if (noms.length) await versMoteur("paquets", { noms, roues: ROUES });
+      for (const c of charges) if (c.startsWith("pont:")) await versMoteur("charger", { famille: c.slice(5) });
+    } catch (e) { console.error(e); moteurArrete(); }
+    reprendre(true);
   }
 
   // ---------- moteur de calcul (moteur.js, fil à part) ----------
@@ -804,7 +940,7 @@ const App = (() => {
   // Ajouts de l'utilisateur dans la base (matériaux, profilés) : les listes gardées (profilés d'une famille…) sont refaites.
   const MODIFIE_BASE = /^base\.(ajouter|supprimer|importer|restaurer)/;
   function calculer(ident, saisie = {}, opts = {}) {
-    if (MODIFIE_BASE.test(ident)) listes.clear();
+    if (MODIFIE_BASE.test(ident)) { listes.clear(); versionBase++; }
     let texte;
     try { texte = JSON.stringify(saisie); } catch (e) { return Promise.resolve({ ok: false, erreur: "Saisie illisible : " + e.message }); }
     return demander({ type: "appel", ident, texte, cle: opts.cle });
@@ -813,12 +949,16 @@ const App = (() => {
   // Formulaires de toutes les pages (calcul « formulaires ») : lus au démarrage, puis gardés ici pour les lectures sans attente
   // (saisie d'une autre page, études). lireFormulaires() les relit (matériau ajouté, famille du pont chargée).
   let formulairesGardes = null;
+  let versionBase = 0, versionLue = 0; // changements de la base, et celui que les formulaires gardés connaissent
   const formulaires = () => formulairesGardes;
   async function lireFormulaires() {
+    const v = versionBase;
     const r = await calculer("formulaires");
-    if (r.ok) formulairesGardes = r.sortie;
+    if (r.ok) { formulairesGardes = r.sortie; versionLue = v; }
     return formulairesGardes;
   }
+  // Formulaires à jour sans passer par la file (une page s'ouvre pendant un calcul) ; relus seulement si la base a changé.
+  const formulairesAJour = () => (formulairesGardes && versionLue === versionBase ? Promise.resolve(formulairesGardes) : lireFormulaires());
 
   // Listes qui dépendent d'un autre champ (profilés de la famille choisie) : options(calcul, cle, valeur, quandPrete) rend la
   // liste si elle est déjà connue, sinon null, la demande au calcul et appelle quandPrete(liste) à son arrivée.
@@ -859,8 +999,16 @@ const App = (() => {
   // Saisie gardée dans le navigateur, posée sur les valeurs de départ `defaut`. Une valeur gardée d'un autre genre que celle
   // de départ (texte ou null à la place d'un nombre, nombre à la place d'une case) est écartée : elle ferait échouer le calcul
   // avec une erreur Python brute. Les bornes des champs sont contrôlées ensuite, au dessin des champs (js/machine.js).
-  const valeurAdmise = (depart, v) => (typeof depart === "number" ? typeof v === "number" && Number.isFinite(v)
-    : typeof depart === "boolean" ? typeof v === "boolean" : true);
+  // Tableau de lignes : des objets, en nombre libre ; matrice : des nombres, à la taille de celle de départ.
+  function valeurAdmise(depart, v) {
+    const objet = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+    if (depart === null || depart === undefined) return true;
+    if (typeof depart === "number") return Number.isFinite(v);
+    if (!Array.isArray(depart)) return typeof depart === "object" ? objet(v) : typeof v === typeof depart;
+    if (!Array.isArray(v)) return false;
+    if (!Array.isArray(depart[0])) return v.every(objet);
+    return v.length === depart.length && v.every((l, i) => Array.isArray(l) && l.length === depart[i].length && l.every((x) => Number.isFinite(x)));
+  }
   function saisieGardee(ident, defaut) {
     const lue = memoire.lire("saisie." + ident, {});
     const gardee = lue && typeof lue === "object" && !Array.isArray(lue) ? lue : {}; // jamais « null » ni un tableau
@@ -904,13 +1052,13 @@ const App = (() => {
   const charges = new Set();
 
   // Charge des paquets Pyodide (une fois) ; vrai si c'est fait.
-  // Le moteur les charge (paquet en pur Python absent de Pyodide : pris sur PyPI par micropip).
+  // Le moteur les charge et contrôle qu'ils sont bien là (paquet en pur Python absent de Pyodide : adresse fixe, ROUES).
   async function paquets(noms) {
     const manquants = noms.filter((n) => !charges.has(n));
     if (!manquants.length) return true;
     if (!(await calculPret)) return false;
     try {
-      await versMoteur("paquets", { noms: manquants });
+      await versMoteur("paquets", { noms: manquants, roues: ROUES });
     } catch (e) {
       console.error(e);
       if (e && e.fatal) moteurArrete();
@@ -941,7 +1089,7 @@ const App = (() => {
   };
   // Adresses des roues (paquets Pyodide et leurs dépendances non encore chargées), d'après pyodide-lock.json.
   async function adressesRoues(noms) {
-    const base = new URL(".", PYODIDE.src).href;
+    const base = basePyodide;
     const lock = await (await fetch(base + "pyodide-lock.json")).json();
     const deja = new Set((await versMoteur("charges")).map((n) => n.toLowerCase()));
     const vus = new Set(), adresses = [];
@@ -966,6 +1114,9 @@ const App = (() => {
     for (const url of adresses) {
       await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 3000 }) : setTimeout(r, 300)));
       try { const r = await fetch(url); if (r.ok) await r.arrayBuffer(); } catch (e) { /* réseau refusé : la page téléchargera elle-même */ }
+    }
+    for (const { src, integrity } of Object.values(ROUES).flat()) { // export Excel hors ligne (0,3 Mo)
+      try { await (await fetch(src, { integrity, mode: "cors", credentials: "omit" })).arrayBuffer(); } catch (e) { /* pris au premier export */ }
     }
   }
 
@@ -1027,16 +1178,21 @@ const App = (() => {
   let courante = null;
   let numeroRendu = 0; // change à chaque affichage de page : un rendu lent (await) vérifie qu'il est toujours le dernier
   let echec = null; // texte de l'erreur si le calcul n'a pas pu se charger
+  // Fin de vie d'une page (finPage) et de la vue affichée (finVue : la page, ou son onglet « page.… » ouvert). Un écouteur posé
+  // sur document ou window par une page prend { signal: App.finVue() } : il part avec elle, sinon il la retient en mémoire.
+  let finPage = new AbortController();
+  let finVue = finPage;
 
   // Message de chargement du calcul dans une page ; si le chargement a déjà échoué, le message d'erreur à la place.
-  function messageEchec(texte) {
+  // reessayer : par défaut, la page entière est rechargée ; une page dont les bibliothèques manquent se rouvre seulement (rouvrir).
+  function messageEchec(texte, reessayer = () => location.reload()) {
     const m = message("erreur", (texte || "Le calcul n'a pas pu se charger. Vérifiez la connexion Internet, puis réessayez.") + " ");
-    m.append(el("button", { type: "button", class: "secondaire petit", texte: "Réessayer", onclick: () => location.reload() }));
+    m.append(el("button", { type: "button", class: "secondaire petit", texte: "Réessayer", onclick: () => reessayer() }));
     return m;
   }
   // Exemples déjà calculés (images de l'application de bureau, dossier captures/) : rien n'est calculé ici, ce sont des images.
   const EXEMPLES = {
-    poutres: ["poutres", "Exemple : poutre isostatique de 6 m en IPE 300 (acier S235), verdict « Vérifié », flèche maximale 14 mm, Kt·σ max 120,7 MPa (image de l'application de bureau, non interactive).", "Page Poutres : formulaire et résultat d'une poutre de 6 m en IPE 300 déjà calculée, verdict « Vérifié »."],
+    poutres: ["poutres", "Exemple : poutre isostatique de 6 m en IPE 300 (acier S235), verdict favorable, flèche maximale 14 mm, Kt·σ max 120,7 MPa (image de l'application de bureau, non interactive).", "Page Poutres : formulaire et résultat d'une poutre de 6 m en IPE 300 déjà calculée, verdict favorable."],
     treillis: ["treillis", "Exemple : page Treillis avec un calcul déjà fait (image de l'application de bureau, non interactive).", "Page Treillis avec un calcul déjà fait."],
     flambage: ["flambage", "Exemple : page Flambage avec un calcul déjà fait (image de l'application de bureau, non interactive).", "Page Flambage avec un calcul déjà fait."],
     "sections-page": ["sections", "Exemple : page Sections avec un calcul déjà fait (image de l'application de bureau, non interactive).", "Page Sections avec un calcul déjà fait."],
@@ -1189,11 +1345,20 @@ const App = (() => {
     majMenu(p);
     indiceDefilement($("menu"));
     indiceDefilement($("sous"));
-    document.title = (p.id === "accueil" ? "" : p.titre + " · ") + "MecaStruct RdM";
+    document.title = p.id === "accueil" ? "MecaStruct RdM : calculs de résistance des matériaux et d'éléments de machines" : p.titre + " · MecaStruct RdM";
     const contenu = $("contenu");
+    finPage.abort();
+    finVue = finPage = new AbortController();
     contenu.replaceChildren();
+    libererFigures();
     const rendu = genres[p.genre];
     if (rendu) rendu(contenu, p, { pret: !!pont, perime: () => numero !== numeroRendu });
+    // adresse « #/… » qui ne désigne aucune page : l'accueil s'affiche, et le dit
+    if (location.hash.startsWith("#/") && location.hash.length > 2 && !page((location.hash.match(/^#\/([\w-]+)/) || [])[1])) {
+      contenu.prepend(message("avertissement", "Page introuvable, voici l'accueil."));
+    }
+    // fondu au changement de page : opacité seulement (un « transform » décrocherait les barres fixes placées dans le contenu)
+    if (changement && contenu.animate && matchMedia("(prefers-reduced-motion: no-preference)").matches) contenu.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: "ease-out" });
     // page posée (le titre est là, même pour un rendu qui attend le calcul) : pages récentes, favori, section « Mes études » (js/etudes.js)
     document.dispatchEvent(new CustomEvent("mecastruct:page", { detail: { page: p, contenu, changement } }));
     window.scrollTo(0, 0);
@@ -1242,8 +1407,8 @@ const App = (() => {
     toast(ok ? "Liens du site et du projet copiés : collez-les dans votre message." : "Copie impossible : le navigateur refuse l'accès au presse-papiers.");
   }
 
-  // Version de Pyodide chargée par index.html : elle nomme le cache des bibliothèques (mecastruct-cdn-<version>, voir sw.js).
-  const versionPyodide = () => PYODIDE.src.match(/pyodide\/v([0-9.]+)\//)?.[1] || "";
+  // Version et distribution de Pyodide (« 314.0.8-pyc ») : elles nomment le cache des bibliothèques (mecastruct-cdn-…, voir sw.js).
+  const versionPyodide = () => (PYODIDE.src.match(/pyodide\/v([0-9.]+)\/(\w+)\//) || []).slice(1).join("-");
 
   async function actualiserSite() {
     try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* pas de service worker */ }
@@ -1311,6 +1476,17 @@ const App = (() => {
     messageChargement("Le chargement ne progresse plus depuis 90 secondes (connexion très lente ou coupée, ou bloqueur de contenu). Cliquez sur « Réessayer » ; " + memoire.phraseSaisies() + ".");
   }
 
+  // Lance le moteur et charge Python, plotly allégé, le calcul et les .pyc gardés. Sert au démarrage et après un calcul arrêté.
+  let demandeDemarrage = null; // adresses de la demande « demarrer »
+  let basePyodide = new URL(".", PYODIDE.src).href; // dossier qui a répondu : jsDelivr, ou son adresse de secours
+  async function lancerMoteur() {
+    creerMoteur(adresseMoteur);
+    const u = memoire.lire("utilisateur", null); // ajouts de l'utilisateur (matériaux, profilés) : rejoués avant tout calcul
+    const r = await versMoteur("demarrer", { ...demandeDemarrage, utilisateur: u && typeof u === "object" && !Array.isArray(u) ? JSON.stringify({ utilisateur: u }) : null });
+    basePyodide = r.base;
+    return r;
+  }
+
   async function demarrer() {
     const build = document.querySelector('meta[name="build"]')?.content || "";
     $("version").textContent = "version " + VERSION + (build ? " · build " + build : "");
@@ -1342,17 +1518,15 @@ const App = (() => {
     adresseMoteur = new URL("moteur.js?v=" + (meta("moteur") || Date.now()), location.href).href;
     let compile = false;
     try {
-      // Python, plotly allégé, le calcul et les .pyc gardés : tout est chargé par le moteur, la page reste utilisable
-      creerMoteur(adresseMoteur);
-      const u = memoire.lire("utilisateur", null); // ajouts de l'utilisateur (matériaux, profilés) : rejoués avant tout calcul
-      const r = await versMoteur("demarrer", {
-        pyodideJs: { adresse: PYODIDE.src, integrity: PYODIDE.integrity },
+      // tout est chargé par le moteur, la page reste utilisable
+      demandeDemarrage = {
+        pyodideJs: { adresse: PYODIDE.src, secours: PYODIDE.secours, integrity: PYODIDE.integrity },
         paquets: ["numpy", "pandas", "narwhals", "packaging"], // un seul passage, sans micropip
         zip: new URL("mecastruct.zip?v=" + empreinteZip, location.href).href,
         plotly: new URL(adressePlotly, location.href).href,
         clePyc,
-        utilisateur: u && typeof u === "object" && !Array.isArray(u) ? JSON.stringify({ utilisateur: u }) : null,
-      });
+      };
+      const r = await lancerMoteur();
       Object.assign(mesures, r.mesures); // python, plotly, mecastruct : durées mesurées dans le moteur
       const f = JSON.parse(r.formulaires);
       if (f.ok) formulairesGardes = f.sortie;
@@ -1375,7 +1549,7 @@ const App = (() => {
     }
     mesures.total = Math.round(performance.now() - debut);
     mesures.pret = Math.round(performance.now()); // depuis l'ouverture de la page
-    await bibliotheque("katex", () => !!window.katex).catch(() => {}); // formules : sans KaTeX elles s'affichent en texte brut
+    katexPret(); // pas attendu : les formules s'affichent en texte, puis se dessinent à son arrivée
     // première visite : Python compilé après le premier aperçu, sans retarder l'affichage
     if (compile) setTimeout(() => versMoteur("pyc", { cle: clePyc }).catch((e) => console.warn("Python compilé non gardé :", e)), 4000);
     preparerHorsLigne(build).catch((e) => console.warn("Hors ligne indisponible :", e));
@@ -1392,5 +1566,5 @@ const App = (() => {
     genres[nom] = rendu;
   }
 
-  return { $, el, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, tracer, moteurPlotly, figure, onglets, calculer, formulaires, lireFormulaires, options, optionsPromesse, python, genre, demarrer, attente, exemple, bibliotheque, messageEchec, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, saisieGardee, preRemplir, prendrePreRemplissage, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
+  return { $, el, iconeAttention, VERSION, clavierNombre, hautBarre: () => hauteurBarre, majBarre: () => majBarre(), redimensionnerFigures, DEPOT, FAMILLES, PAGES, page, nombre, fr, decimalesFr, exposants, echapper, markdown, memoire, sombre, message, copier, toast, retour, confirmer, copierImage, boutonImage, boutonSvg, svgDeLaFigure, titreImage, tableau, csv, formule, poserFormule, tracer, moteurPlotly, figure, onglets, calculer, formulaires, formulairesAJour, options, optionsPromesse, python, genre, demarrer, attente, exemple, messageEchec, rouvrir: () => afficher(), finVue: () => finVue.signal, mesures, paquets, preparer, telecharger, lireSaisie, ecrireSaisie, saisieGardee, preRemplir, prendrePreRemplissage, compresser, decompresser, lienEtude, oublierLien, pageCourante: () => courante, get pret() { return !!pont; } };
 })();

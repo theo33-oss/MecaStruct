@@ -18,7 +18,7 @@
   function verifierNombre(c, texte) {
     const v = App.nombre(texte);
     const u = c.unite ? " " + c.unite : ""; // la borne s'écrit avec l'unité du champ : « Minimum 0 mm. »
-    if (v === "" || Number.isNaN(v)) return [NaN, "Nombre attendu (ex. 12,5), sans unité."];
+    if (v === "" || Number.isNaN(v)) return [NaN, `Nombre attendu (ex. ${c.entier ? "12" : "12,5"}), sans unité.`];
     if (c.entier && !Number.isInteger(v)) return [NaN, "Nombre entier attendu."];
     if (c.min !== null && c.min !== undefined && (c.minExclu ? v <= c.min : v < c.min))
       return [NaN, c.minExclu ? `Doit être supérieur à ${App.fr(c.min)}${u}.` : `Minimum ${App.fr(c.min)}${u}`
@@ -53,12 +53,15 @@
     pal: [[/Collerette/, ["Dfl"]], [/Vitesse/, ["materiau"]], [/Pression/, ["L"]]],
     rlt: [[/./, ["C"]]],
     eng: [[/./, ["m"]]],
-    emb: [[/./, ["ts"]]],
+    emb: [[/./, ["CM"]]], // « ts » est une exigence, pas un réglage
     mot: [[/Couple nominal/, ["Cn"]], [/Couple maxi/, ["Cmax"]], [/Vitesse maxi/, ["Nmax"]]],
   };
 
   const CLE_PREFEREE = { fil: "MA" }; // valeur clé de la barre résumé quand la première carte n'est pas la réponse attendue
-  const VERDICTS = { ok: ["✓", "Conforme"], neutre: ["⚠", "À vérifier"], ko: ["✗", "Non conforme"], info: ["ℹ", "Information"] };
+  const VERDICTS = { ok: ["✓", "Conforme"], neutre: [null, "À vérifier"], ko: ["✗", "Non conforme"], info: ["ℹ\uFE0E", "Information"] }; // null : triangle dessiné
+  // Train épicycloïdal : aucune résistance n'est vérifiée, le verdict ne porte que sur le montage des satellites.
+  const VERDICTS_CALCUL = { epi: { ok: "Conditions de montage respectées", ko: "Conditions de montage non respectées" } };
+  const motVerdict = (cle, niveau) => VERDICTS_CALCUL[cle]?.[niveau] || VERDICTS[niveau][1];
   // « info » : calcul qui rend des valeurs sans critère de conformité (pas de mode de ruine, ni verdict vrai ou faux)
   const nombreOuNull = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   // Avertissements du bloc « Décision », par calcul : fonction (saisie du calcul) → texte, ou null s'il n'y a rien à dire.
@@ -73,6 +76,10 @@
     + "π/4·(Dfl² − (Do + 2R)²), Do diamètre extérieur du coussinet, R son arrondi. Pa est donc sous-estimée : "
     + "gardez de la marge.";
   const AVERTISSEMENTS = {
+    epi: (s) => { // même seuil que le schéma : moins de 17 dents à 20° (la couronne, denture intérieure, n'est pas concernée)
+      const dents = [s.Z1, s.Z21, s.Z22].map(nombreOuNull).filter((z) => z !== null);
+      return dents.length && Math.min(...dents) < 17 ? "Moins de 17 dents : déport de denture nécessaire contre l'interférence de taillage, à vérifier." : null;
+    },
     pal: (s) => (nombreOuNull(s.Dfl) > 0 && nombreOuNull(s.Fa) > 0 ? COLLERETTE : null), // aire d'appui trop grande : Pa optimiste
     fre: (s, crit) => { // s porte sur l'effort (adhérence) : arbre et moyeu jugés sur Re/σ ≥ 1 ; dit quand Re/σ < s saisi
       if (nombreOuNull(s.C) === 0 && !s.Fa) return AUCUNE_CHARGE;
@@ -578,6 +585,7 @@
 
   function blocCalcul(ident, f) {
     let saisie = saisieDepart(ident, f);
+    const finVue = App.finVue(); // annulé quand la page ou l'onglet se ferme : retire les écouteurs posés sur le document
     const auto = f.auto !== false;
     const invalides = new Set();
     const brutInvalide = new Map(); // champ numérique refusé → texte tapé (réaffiché, en rouge, si les champs sont redessinés)
@@ -755,6 +763,7 @@
 
     // Champs refusés : leur nom, en boutons qui donnent le focus au champ.
     const nomChamp = (id) => { const c = tousChamps.find((x) => x.id === id); return c ? c.libelle + (c.unite ? ` (${c.unite})` : "") : id; };
+    const nomCourt = (id) => { const c = tousChamps.find((x) => x.id === id); return c ? c.libelle.replace(/\s*\([^()]*\)/g, "") + (c.unite ? ` (${c.unite})` : "") : id; };
     // Donne le focus au champ (ou au groupe « g:Titre »), ouvre le groupe replié, fait défiler (le menu collant est pris en compte
     // par scroll-padding-top = --barre) et met la cible en évidence 2 s (classe cause-surlignee, sans animation nécessaire).
     // Rend faux si la cible n'est pas affichée avec la saisie actuelle.
@@ -979,17 +988,24 @@
     }
 
     let numeroApercu = 0;
+    let schemaTrace = null; // empreinte de la saisie du schéma affiché
     async function apercu() {
       if (invalides.size) return signalerInvalides(); // le résultat affiché reste, grisé et signalé comme daté
       griser(false);
-      if (f.apercu) {
-        const n = ++numeroApercu;
+      // schéma replié : ni calculé ni tracé, il le sera au dépliage ; schéma déjà à jour : gardé
+      const empreinte = JSON.stringify(saisie);
+      const n = ++numeroApercu;
+      if (f.apercu && empreinte !== schemaTrace && !ctlSchema?.replie()) {
         const a = await App.calculer(ident + ".apercu", saisie, { cle: cleBloc + ".apercu" });
         if (n !== numeroApercu || a.perime || !formulaire.isConnected) return; // un schéma plus récent est demandé
-        zoneSchema.replaceChildren(a.ok && a.sortie && a.sortie.data ? App.figure(a.sortie, "figure schema-figure", false)
-          : App.message("info", "Schéma indisponible pour cette saisie" + (a.erreur ? " : " + a.erreur : ".")));
+        if (!ctlSchema?.replie()) {
+          const trace = a.ok && a.sortie && a.sortie.data;
+          zoneSchema.replaceChildren(trace ? App.figure(a.sortie, "figure schema-figure", false)
+            : App.message("info", "Schéma indisponible pour cette saisie" + (a.erreur ? " : " + a.erreur : ".")));
+          schemaTrace = trace ? empreinte : null;
+        }
       }
-      if (calculee !== null && calculee !== JSON.stringify(saisie)) perime();
+      if (calculee !== null && calculee !== JSON.stringify(saisie)) { if (!zoneResultat.classList.contains("en-calcul")) perime(); } // pendant un calcul, la barre le dit
       else zoneResultat.querySelector(":scope > .perime")?.remove(); // saisie revenue à celle du résultat : plus rien de daté
     }
     const TEXTE_PERIME = "Saisie modifiée depuis le dernier calcul : les résultats ci-dessous datent de l'ancienne saisie. Cliquez sur « Calculer ».";
@@ -1005,10 +1021,36 @@
       }
       m.replaceChildren(texte, ...suite);
     }
+    // Calcul en cours : le résultat d'avant reste à l'écran, grisé et dit « résultat précédent ». La classe « en-calcul » est à
+    // part : ni apercu() ni griser() ne la retirent ; seul finCalcul() le fait, quand la réponse au dernier calcul demandé arrive.
+    const barreCalcul = el("div", { class: "barre-calcul", role: "status", hidden: true },
+      el("p", { class: "legende" }), el("span", { class: "barre-calcul-piste", "aria-hidden": "true" }, el("span")));
+    let minuterieBarre = null;
+    function debutCalcul(delai) { // delai (ms) : calculs automatiques, pour ne pas faire clignoter la page à chaque saisie courte
+      const marquer = () => {
+        clearTimeout(minuterieBarre);
+        minuterieBarre = null;
+        zoneResultat.classList.add("en-calcul");
+        zoneResultat.setAttribute("aria-busy", "true");
+        zoneResultat.querySelector(":scope > .perime")?.remove(); // « Cliquez sur Calculer » n'a plus lieu d'être
+        barreCalcul.firstElementChild.textContent = "Calcul en cours… Le résultat ci-dessous est le précédent.";
+        barreCalcul.hidden = false;
+      };
+      if (!delai) marquer();
+      else if (!minuterieBarre && !zoneResultat.classList.contains("en-calcul")) minuterieBarre = setTimeout(marquer, delai);
+    }
+    function finCalcul() {
+      clearTimeout(minuterieBarre);
+      minuterieBarre = null;
+      zoneResultat.classList.remove("en-calcul");
+      if (!zoneResultat.classList.contains("obsolete")) zoneResultat.removeAttribute("aria-busy");
+      barreCalcul.hidden = true;
+      barreCalcul.firstElementChild.textContent = "";
+    }
     // Résultat grisé (classe obsolete) tant qu'un champ est invalide : on garde l'ancien, on ne le remplace pas par une erreur.
     function griser(oui) {
       zoneResultat.classList.toggle("obsolete", oui);
-      if (oui) zoneResultat.setAttribute("aria-busy", "true"); else zoneResultat.removeAttribute("aria-busy");
+      if (oui) zoneResultat.setAttribute("aria-busy", "true"); else if (!zoneResultat.classList.contains("en-calcul")) zoneResultat.removeAttribute("aria-busy");
     }
     function signalerInvalides() {
       if (aResultat()) { perime(TEXTE_INVALIDE, " ", ...listeInvalides()); griser(true); }
@@ -1028,6 +1070,7 @@
         numeroCalcul++; // un calcul encore en route (saisie d'entre-temps) ne remplacera pas ce résultat
         clearTimeout(minuterieCalcul);
         minuterieCalcul = null;
+        finCalcul(); // le résultat affiché est bien celui de la saisie
         zoneResultat.querySelector(":scope > .perime")?.remove();
         if (parClic) montrer();
         return;
@@ -1041,19 +1084,25 @@
         minuterieCalcul = null;
         calculee = empreinte;
         if (matPerime) { matPerime = null; afficherPerime(); }
-        if (!r.ok) { zoneDecision.replaceChildren(); majResume(null); zoneResultat.replaceChildren(App.message("erreur", r.erreur)); if (parClic) montrer(); return; }
-        afficherResultat(r.sortie);
+        finCalcul(); // tout ce qui suit remplace l'ancien résultat dans la même tâche : il ne réapparaît jamais non grisé
+        const echouer = (texte) => { zoneDecision.replaceChildren(); majResume(null); zoneResultat.replaceChildren(App.message("erreur", texte)); };
+        if (!r.ok) { echouer(r.erreur); if (parClic) montrer(); return; }
+        try { afficherResultat(r.sortie); } catch (e) { console.error(e); calculee = null; return echouer("Le résultat n'a pas pu s'afficher : " + e.message); }
         if (parClic) ctlSchema?.apresCalcul(); // clic sur « Calculer » : le schéma passe en bloc repliable au-dessus des résultats (pas pour le calcul de l'arrivée ni les recalculs automatiques)
         annoncer(phraseAnnonce(r.sortie), parClic);
         if (r.sortie.options) majOptions(r.sortie);
         if (!auto && f.apercu) apercu();
         if (parClic) setTimeout(montrer, 60); // après le nouveau schéma, qui change la hauteur de la page
+        // saisie changée pendant le calcul : ce résultat est celui d'avant, il reste signalé comme tel
+        if (invalides.size) signalerInvalides();
+        else if (!auto && calculee !== JSON.stringify(saisie)) perime();
       };
-      if (auto) lancer();
+      if (auto) { if (aResultat()) debutCalcul(200); lancer(); }
       else { // laisse le navigateur afficher « Calcul en cours » avant un calcul de quelques dixièmes de seconde
         clearTimeout(minuterieCalcul); // clics répétés : un seul calcul, un seul message
-        zoneResultat.replaceChildren(App.message("info", "Calcul en cours…"));
         minuterieCalcul = setTimeout(lancer, 30);
+        if (aResultat()) debutCalcul(0);
+        else zoneResultat.replaceChildren(App.message("info", "Calcul en cours…"));
       }
     }
 
@@ -1072,9 +1121,15 @@
       derniere = s;
       zoneDecision.replaceChildren(decision(s, ident));
       majResume(resumer(s));
+      const avant = new Map([...zoneResultat.querySelectorAll(".jauge .remplie")].map((x) => [x.dataset.mode, parseFloat(x.style.width)]));
       zoneResultat.replaceChildren(...construireResultat(s, ident, barreExports(), !auto));
+      if (!matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+      for (const x of zoneResultat.querySelectorAll(".jauge .remplie")) { // la largeur finale est déjà posée
+        const a = avant.get(x.dataset.mode), b = parseFloat(x.style.width);
+        if (x.animate && a >= 0 && b > 0 && a !== b) x.animate([{ transform: `scaleX(${a / b})` }, { transform: "scaleX(1)" }], { duration: 200, easing: "cubic-bezier(.22, 1, .36, 1)" });
+      }
     }
-    // Après un clic sur « Calculer » : le résultat vient à l'écran et son cadre s'éclaire un instant.
+    // Après un clic sur « Calculer » : le résultat vient à l'écran et la tête « Décision » s'éclaire un instant.
     // `surTete` (barre résumé) : le focus va aussi à la tête de résultat « Décision ».
     function montrer(surTete = false) {
       const doux = !matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1103,9 +1158,12 @@
           if (!reprise && !guideActif() && Math.abs(ecart()) > 24) aller("auto");
         }, 900);
       }
-      zoneResultat.classList.remove("eclair");
-      void zoneResultat.offsetWidth; // relance l'animation si le calcul est refait
-      zoneResultat.classList.add("eclair");
+      const tete = zoneDecision.firstElementChild;
+      if (tete) {
+        tete.classList.remove("eclair");
+        void tete.offsetWidth; // relance l'animation si le calcul est refait
+        tete.classList.add("eclair");
+      }
       if (surTete) zoneDecision.firstElementChild?.focus({ preventScroll: true });
     }
 
@@ -1114,27 +1172,27 @@
     // réserve = 1 − taux en % ; un taux non nul arrondi à « 100 » s'écrit « > 99,9 » (100 % ferait croire à une charge nulle)
     const reserve = (taux) => { const r = nf(100 * (1 - taux)); return taux > 0 && r === "100" ? "> 99,9" : r; };
 
-    // Phrase lue par le lecteur d'écran après un calcul : « Vérifié : 3 modes de ruine sur 3 admissibles », ou le verdict.
+    // Phrase lue par le lecteur d'écran après un calcul : « Conforme : 3 critères sur 3 respectés », ou le verdict.
     function phraseAnnonce(s) {
       const crit = s.criteres || [];
       if (crit.length) {
         const ko = crit.filter((c) => !c.ok).length;
-        if (ko) return `Non vérifié : ${ko} mode${ko > 1 ? "s" : ""} de ruine sur ${crit.length} non admissible${ko > 1 ? "s" : ""}`;
-        const pastille = s.ok === true ? "Vérifié" : "Indicatif";
-        return crit.length > 1 ? `${pastille} : ${crit.length} modes de ruine sur ${crit.length} admissibles` : `${pastille} : le mode de ruine est admissible`;
+        if (ko) return `Non conforme : ${ko} critère${ko > 1 ? "s" : ""} sur ${crit.length} non respecté${ko > 1 ? "s" : ""}`;
+        const pastille = s.ok === true ? "Conforme" : "À vérifier";
+        return crit.length > 1 ? `${pastille} : ${crit.length} critères sur ${crit.length} respectés` : `${pastille} : le critère est respecté`;
       }
-      return (s.ok === true ? "Vérifié. " : s.ok === false ? "Non vérifié. " : "") + App.decimalesFr(String(s.status || ""));
+      return (s.ok === true ? motVerdict(ident, "ok") + ". " : s.ok === false ? motVerdict(ident, "ko") + ". " : "") + App.decimalesFr(String(s.status || ""));
     }
 
-    // Diagramme des modes de ruine : une ligne par critère, barre du taux de travail, coefficient de sécurité ou marge s − 1
+    // Diagramme des critères (modes de ruine) : une ligne par critère, barre du taux de travail, coefficient de sécurité ou marge s − 1
     // (résistance), ou réserve 1 − taux (durée, rigidité, vitesse, norme…). Les études d'une même page ont un sous-titre.
     function bilan(s, cle) {
       const crit = s.criteres || [];
       const ko = crit.filter((c) => !c.ok).length;
       const etat = s.ok === true ? "ok" : s.ok === false ? "ko" : "neutre";
-      const pastille = { ok: "Vérifié", ko: "Non vérifié", neutre: "Indicatif" }[etat];
-      const phrase = ko ? `${ko} mode${ko > 1 ? "s" : ""} de ruine non admissible${ko > 1 ? "s" : ""} sur ${crit.length}`
-        : crit.length > 1 ? `Les ${crit.length} modes de ruine sont admissibles` : "Le mode de ruine est admissible";
+      const pastille = VERDICTS[etat][1];
+      const phrase = ko ? `${ko} critère${ko > 1 ? "s" : ""} sur ${crit.length} non respecté${ko > 1 ? "s" : ""}`
+        : crit.length > 1 ? `${crit.length} critères sur ${crit.length} respectés` : "Le critère est respecté";
       const echelle = Math.min(2, Math.max(1.25, ...crit.map((c) => c.taux * 1.08)));
       const pire = crit.reduce((m, c) => (c.taux > m.taux ? c : m), crit[0]);
       const lignes = [];
@@ -1144,8 +1202,8 @@
         groupe = c.groupe || "";
         const u = c.unite ? " " + c.unite : "";
         const barre = el("span", { class: "jauge", role: "img", "aria-label": `Taux de travail ${nf(100 * c.taux)} %`,
-          aide: "Part de l'admissible utilisée. Le trait marque 100 % : au-delà, le mode n'est pas admissible." },
-          el("span", { class: "remplie", style: `width:${(100 * Math.min(c.taux, echelle) / echelle).toFixed(1)}%` }),
+          aide: "Part de l'admissible utilisée. Le trait marque 100 % : au-delà, le critère n'est pas respecté." },
+          el("span", { class: "remplie", "data-mode": `${c.groupe || ""}|${c.mode}`, style: `width:${(100 * Math.min(c.taux, echelle) / echelle).toFixed(1)}%` }),
           el("span", { class: "repere", style: `left:${(100 / echelle).toFixed(1)}%` }));
         const marge = c.genre === "resistance"
           ? (securiteEnMarge()
@@ -1185,7 +1243,8 @@
       s = { ...s, ident: s.ident || ident };
       const crit = s.criteres || [];
       const ko = crit.filter((c) => !c.ok);
-      const niveau = ko.length || s.ok === false ? "ko" : s.ok === true ? "ok" : crit.length ? "neutre" : "info";
+      // contrôles oui / non sans verdict (montage possible mais à vérifier) : « à vérifier », pas « information »
+      const niveau = ko.length || s.ok === false ? "ko" : s.ok === true ? "ok" : crit.length || (s.controles || []).length ? "neutre" : "info";
       const plusSollicite = (liste) => liste.reduce((m, c) => (m === null || tauxDe(c) > tauxDe(m) ? c : m), null);
       const pire = plusSollicite(crit), pireKo = plusSollicite(ko);
       const finis = crit.filter((c) => c.genre === "resistance" && Number.isFinite(c.s_obtenu));
@@ -1206,7 +1265,7 @@
     // paramètre le plus influent (quand CAUSES le désigne), action conseillée. Texte seul : aucun graphique n'est nécessaire.
     function decision(s, cle) {
       const r = resumer(s);
-      const [icone, mot] = VERDICTS[r.niveau];
+      const icone = VERDICTS[r.niveau][0] ?? App.iconeAttention(), mot = motVerdict(cle, r.niveau);
       const faits = [];
       const fait = (titre, ...valeur) => faits.push(el("div", {}, el("dt", { texte: titre }), el("dd", {}, ...valeur)));
       if (r.smin) {
@@ -1218,26 +1277,26 @@
         fait(tauxDe(r.pire) <= 1 ? "Réserve minimale" : "Dépassement", el("strong", { texte: tauxDe(r.pire) <= 1 ? `${reserve(r.pire.taux)} %` : `${nf(100 * (tauxDe(r.pire) - 1))} %` }));
       }
       if (r.pire) {
-        fait("Mode dimensionnant", el("strong", { texte: libelleMode(r.pire, r.crit) }), el("span", { class: "decision-sous", texte: `taux ${nf(100 * tauxDe(r.pire))} %` }));
+        fait("Critère dimensionnant", el("strong", { texte: libelleMode(r.pire, r.crit) }), el("span", { class: "decision-sous", texte: `taux ${nf(100 * tauxDe(r.pire))} %` }));
         // paramètre le plus influent : seulement un champ précis de CAUSES (un groupe de champs n'est pas un paramètre)
         const cibles = causesDe(cle, r.pire);
         const champ = cibles && !cibles[0].startsWith("g:") ? cibles[0] : null;
-        if (champ) fait("Paramètre le plus influent", el("button", { type: "button", class: "lien-champ", texte: nomChamp(champ),
+        if (champ) fait("Paramètre le plus influent", el("button", { type: "button", class: "lien-champ", texte: nomCourt(champ),
           aide: "Va à ce champ.", onclick: () => { if (!aller(champ)) signaler("info", "Le champ n'est pas affiché avec la saisie actuelle."); } }));
       }
       let action = "Vérifiez les hypothèses.";
       if (r.niveau === "ko" && r.pireKo) {
         const nom = libelleMode(r.pireKo, r.crit);
         action = r.pireKo.genre === "resistance" ? `Réduire la charge ou augmenter la section pour « ${nom} ».` : `Revoir la charge ou les dimensions pour « ${nom} ».`;
-      } else if (r.niveau === "ok") action = "Aucune action requise : tous les critères sont admissibles.";
+      } else if (r.niveau === "ok") action = "Tous les critères sont respectés.";
       else if (r.niveau === "info") action = "Ce calcul donne des valeurs, sans critère de conformité.";
       const avert = (AVERTISSEMENTS[cle] || (() => null))(saisie, r.crit); // limite du modèle que la saisie franchit
       const cause = r.niveau === "ko" && r.pireKo ? boutonCause(cle, r.pireKo, libelleMode(r.pireKo, r.crit)) : null;
       return el("section", { class: "decision " + r.niveau, role: "group", "aria-label": "Décision", tabindex: "-1" },
         el("h3", { class: "cache", texte: "Décision" }),
-        el("p", { class: "decision-verdict" }, el("span", { class: "decision-etat" }, el("span", { "aria-hidden": "true", texte: icone }), " " + mot)),
+        el("p", { class: "decision-verdict" }, el("span", { class: "decision-etat" }, el("span", { "aria-hidden": "true" }, icone), " " + mot)),
         faits.length ? el("dl", { class: "decision-faits" }, faits) : null,
-        avert ? el("p", { class: "decision-avert", role: "note" }, el("span", { "aria-hidden": "true", texte: "⚠ " }), avert) : null,
+        avert ? el("p", { class: "decision-avert", role: "note" }, App.iconeAttention(), " ", avert) : null,
         el("p", { class: "decision-action" }, action, cause ? " " : null, cause));
     }
 
@@ -1265,16 +1324,16 @@
       const r = resumeCourant;
       if (!r) return;
       const ecrire = () => {
-        const calcul = !!minuterieCalcul; // calcul différé en cours : « à recalculer » serait faux
+        const calcul = !!minuterieCalcul || zoneResultat.classList.contains("en-calcul"); // calcul en cours : « à recalculer » serait faux
         const ancien = resumeAncien && !calcul;
-        const [icone, mot] = ancien ? ["↻", "Résultat ancien — à recalculer"] : calcul ? ["…", "Calcul en cours…"] : VERDICTS[r.niveau];
+        const [icone, mot] = ancien ? ["↻", "Résultat ancien — à recalculer"] : calcul ? ["…", "Calcul en cours…"] : [VERDICTS[r.niveau][0] ?? App.iconeAttention(), motVerdict(ident, r.niveau)];
         const texte = ancien || calcul ? mot : [mot, r.cle, r.court].filter(Boolean).join(" · ");
         barreResume.classList.remove("ok", "ko", "neutre", "info");
         if (!ancien && !calcul) barreResume.classList.add(r.niveau);
         barreResume.classList.toggle("ancien", resumeAncien);
         if (texte === texteResume) return; // même phrase : rien de neuf à dire
         texteResume = texte;
-        barreResume.firstElementChild.replaceChildren(el("span", { "aria-hidden": "true", texte: icone + " " }), texte);
+        barreResume.firstElementChild.replaceChildren(el("span", { "aria-hidden": "true" }, icone, " "), texte);
       };
       if (!texteResume || immediat) ecrire(); else minuterieResume = setTimeout(ecrire, 800);
     }
@@ -1287,10 +1346,7 @@
       ecrireResume(texteResume === "Résultat ancien — à recalculer" || texteResume === "Calcul en cours…");
       visibiliteResume();
     }
-    document.addEventListener("mecastruct:guide", function surGuide() {
-      if (!bloc.isConnected) { document.removeEventListener("mecastruct:guide", surGuide); return; }
-      visibiliteResume();
-    });
+    document.addEventListener("mecastruct:guide", visibiliteResume, { signal: finVue });
     function surveillerResume(essais = 0) {
       if (!window.IntersectionObserver || blocsResume.has(bloc)) return;
       if (!bloc.isConnected) { if (essais < 50) setTimeout(() => surveillerResume(essais + 1), 100); return; } // pas encore dans la page
@@ -1310,7 +1366,7 @@
     }
     // Résultat précédent : pendant un calcul, un résultat daté ou grisé, la tête de résultat reste affichée mais le dit.
     new MutationObserver(() => {
-      const ancien = zoneResultat.classList.contains("obsolete") || !!zoneResultat.querySelector(":scope > .perime")
+      const ancien = zoneResultat.classList.contains("obsolete") || zoneResultat.classList.contains("en-calcul") || !!zoneResultat.querySelector(":scope > .perime")
         || (!!zoneDecision.firstElementChild && !aResultat());
       zoneDecision.classList.toggle("ancien", ancien);
       if (ancien !== resumeAncien) { resumeAncien = ancien; ecrireResume(); }
@@ -1326,11 +1382,10 @@
 
     function construireResultat(s, cle, exports = "", avecHeure = false, avecDecision = false) {
       const niveau = s.ok === true ? "succes" : s.ok === false ? "erreur" : "info";
-      const prefixe = s.ok === true ? "Vérifié. " : s.ok === false ? "Non vérifié. " : "";
       let verdict;
       if ((s.criteres || []).length) verdict = bilan(s, cle);
       else {
-        verdict = App.message(niveau, prefixe + App.decimalesFr(s.status));
+        verdict = App.message(niveau, App.decimalesFr(s.status)); // le mot du verdict est déjà dans la tête « Décision »
         verdict.classList.add("verdict");
       }
       const h = new Date();
@@ -1385,7 +1440,7 @@
 
     // Petit avertissement sous les exports et le lien de l'étude : visible tant que le résultat affiché n'est plus celui de la saisie
     // (saisie modifiée, champ invalide). Les boutons restent actifs : c'est un rappel, pas un blocage.
-    const avertAncien = (texte) => el("p", { class: "legende avert-ancien", role: "note", hidden: !resumeAncien, texte: "⚠ " + texte });
+    const avertAncien = (texte) => el("p", { class: "legende avert-ancien", role: "note", hidden: !resumeAncien }, App.iconeAttention(), " " + texte);
     // Exports placés juste sous le verdict : dossier de validation, bloc-notes, Excel de validation.
     function barreExports() {
       const boutons = (f.dossier || f.dossierMachine) ? boutonDossier() : [];
@@ -1412,9 +1467,8 @@
       }
       if (comparaison && boutons.length) boutons.push(comparaison.bouton());
       if (!boutons.length) return "";
-      const sans = (f.dossier || f.dossierMachine) ? null : el("span", { class: "legende", texte: "Cette page n'a pas de dossier de validation." });
       return el("div", { class: "exports" }, el("span", { class: "exports-titre", texte: "Justifier ce calcul" }), el("div", { class: "ligne" }, boutons),
-        avertAncien("Résultat précédent : l'export reprend la saisie actuelle, pas le résultat affiché. Recalculez d'abord."), sans);
+        avertAncien("Résultat précédent : l'export reprend la saisie actuelle, pas le résultat affiché. Recalculez d'abord."));
     }
 
     // Dossier de validation : télécharger le fichier HTML, ou l'ouvrir prêt à imprimer (Imprimer, Enregistrer en PDF).
@@ -1462,7 +1516,7 @@
       // languette au bord gauche : réduite à une flèche au repos, déployée (libellé + panneau) après un clic
       const bouton = el("button", { type: "button", class: "ia-bouton", "aria-expanded": "false", "aria-label": "Demander à une IA",
         aide: "Copie l'étude (données, résultats, démarche) avec une consigne : l'IA présente le problème, puis vous lui posez vos questions. Rien n'est envoyé : vous collez le texte dans Claude ou ChatGPT." },
-        el("span", { class: "ia-fleche", "aria-hidden": "true", texte: "›" }),
+        el("span", { class: "ia-fleche", "aria-hidden": "true", texte: "IA" }),
         el("span", { class: "ia-libelle", texte: "Demander à une IA" }));
       const conteneur = el("div", { class: "ia-flottant" }, panneau, bouton);
       // première visite de la session : le libellé complet se montre 5 s, puis la languette se réduit à sa flèche
@@ -1486,19 +1540,14 @@
         bouton.setAttribute("aria-expanded", String(ok));
         if (ok) setTimeout(() => { phraseIA.textContent = TEXTE_IA; }, 60); // annoncé : « Étude copiée… »
       });
-      // fermeture : Échap ou clic ailleurs (pas le défilement : sur mobile il suit un geste du doigt) ; les écouteurs se
-      // retirent d'eux-mêmes quand la page a disparu
+      // fermeture : Échap ou clic ailleurs (pas le défilement : sur mobile il suit un geste du doigt)
       const surDocument = (e) => {
-        if (!conteneur.isConnected) {
-          document.removeEventListener("keydown", surDocument); document.removeEventListener("click", surDocument);
-          return;
-        }
         // Échap : un seul composant réagit par appui (le guide ignore un Échap déjà pris ici)
         if (e.type === "keydown") { if (e.key === "Escape" && !panneau.hidden) { e.preventDefault(); fermer(true); } }
         else if (!panneau.hidden && (!conteneur.contains(e.target) || (e.target.closest && e.target.closest(".onglets")))) fermer();
       };
-      document.addEventListener("keydown", surDocument);
-      document.addEventListener("click", surDocument);
+      document.addEventListener("keydown", surDocument, { signal: finVue });
+      document.addEventListener("click", surDocument, { signal: finVue });
       return conteneur;
     }
 
@@ -1599,16 +1648,22 @@
         else if (cadre.parentNode !== colResultat || cadre.previousElementSibling !== zoneDecision) zoneDecision.after(cadre);
       };
       const retenir = () => { if (coche.checked) App.memoire.ecrire(cleMemo, { visible }); else App.memoire.oublier(cleMemo); };
-      bascule.addEventListener("click", () => { visible = !visible; appliquer(); retenir(); if (visible) redimensionner(); });
+      bascule.addEventListener("click", () => {
+        visible = !visible; appliquer(); retenir();
+        if (!visible) return;
+        if (schemaTrace !== JSON.stringify(saisie) && !invalides.size) { // saisie changée pendant qu'il était replié
+          schemaTrace = null;
+          zoneSchema.replaceChildren(App.message("info", "Schéma en préparation…"));
+          apercu();
+        }
+        redimensionner();
+      });
       coche.addEventListener("change", retenir);
-      const surFenetre = () => {
-        if (!bloc.isConnected) { petitEcran.removeEventListener("change", surFenetre); return; }
-        placer(); redimensionner();
-      };
-      petitEcran.addEventListener("change", surFenetre);
+      petitEcran.addEventListener("change", () => { placer(); redimensionner(); }, { signal: finVue });
       appliquer(); placer();
       return {
         cadre,
+        replie: () => apres && !visible,
         // Appelé après un calcul réussi demandé par un clic sur « Calculer » : à l'arrivée sur la page, le schéma reste à droite
         // des champs. Sans choix mémorisé, il se replie à chaque clic ; avec la case cochée, le choix de l'utilisateur est gardé.
         apresCalcul() {
@@ -1622,7 +1677,7 @@
     const colSaisie = el("div", { class: "colonne-saisie" }, formulaire);
     const colResultat = el("div", { class: "colonne-resultat" },
       auto ? null : el("div", { class: "actions-schema" }, el("button", { type: "button", class: "primaire", texte: "Calculer", aide: "Lance le calcul.", onclick: () => relancer(true) })),
-      titreResultat, annonce, zoneDecision, zoneResultat, zoneExtras);
+      titreResultat, annonce, barreCalcul, zoneDecision, zoneResultat, zoneExtras);
     const bloc = el("div", { class: "calcul" + (f.apercu ? " avec-schema" : "") }, boutonIA(), barreResume, colSaisie, colResultat);
     if (f.apercu) ctlSchema = blocSchema(bloc, colSaisie, colResultat);
     separerColonnes(bloc, colSaisie); // poignée « ⋮ » entre la saisie et le résultat : glisser pour changer la largeur
@@ -1662,12 +1717,12 @@
       const prete = await App.preparer(page);
       if (perime()) return; // page quittée pendant le chargement : rien ne s'ajoute à la page courante
       if (!prete) {
-        attente.replaceWith(App.messageEchec("Les bibliothèques de cette page n'ont pas pu se charger. Vérifiez la connexion Internet, puis réessayez."));
+        attente.replaceWith(App.messageEchec("Les bibliothèques de cette page n'ont pas pu se charger. Vérifiez la connexion Internet, puis réessayez.", App.rouvrir));
         return;
       }
       attente.remove();
     }
-    const tous = await App.lireFormulaires(); // toujours à jour : un matériau ajouté dans la base doit apparaître ici
+    const tous = await App.formulairesAJour(); // un matériau ajouté dans la base apparaît ; sinon la page s'ouvre même pendant un calcul
     if (perime()) return;
     const lien = App.lienEtude();
     if (lien && page.calculs.includes(lien.calcul)) App.memoire.ecrire("onglet.page." + page.id, lien.calcul); // ouvre l'onglet du lien

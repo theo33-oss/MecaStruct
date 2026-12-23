@@ -30,7 +30,7 @@
     const grandeur = el("select", {}, cat.grandeurs.map((g) => el("option", { value: g.nom, texte: g.nom })));
     const valeur = el("input", { type: "text", inputmode: "text" }); // températures : valeur négative possible, le clavier « decimal » de l'iPhone n'a pas de signe moins
     const de = el("select"), vers = el("select");
-    const resultat = el("div", { "aria-live": "polite" });
+    const resultat = el("div", { class: "conv-resultat", "aria-live": "polite" });
 
     const remplirUnites = (g, choixDe, choixVers) => {
       const opts = () => g.unites.map((u) => el("option", { value: u, texte: u }));

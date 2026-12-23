@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://theo33-oss.github.io/MecaStruct/sitemap.xml

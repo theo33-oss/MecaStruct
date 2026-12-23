@@ -19,6 +19,7 @@
   --err-fond: #FFD3D3; --err-texte: #6B0A12;
   --ombre: 0 1px 3px rgba(42, 27, 74, .12);
   --jauge-ok: #1E8E4A; --jauge-ko: #C62B36;
+  --courbe: cubic-bezier(.22, 1, .36, 1); /* mouvements : départ vif, arrivée douce */
   --largeur: 100%; /* largeur du contenu : grandit avec l'écran : tout l'écran */
   --ecart: 24px; --part-defaut: 41.7; /* écart et part de la saisie (en %) entre saisie et résultat */
   --resume-h: 52px; /* hauteur de la barre résumé du bas d'écran (petit écran) */
@@ -116,10 +117,15 @@ input[type="checkbox"], label.case input[type="checkbox"] { width: 24px; height:
 .message.erreur { background: var(--err-fond); color: var(--err-texte); }
 .message.verdict { font-size: 1.1rem; font-weight: 600; }
 
-/* résultat : diagramme des modes de ruine (taux de travail et coefficient de sécurité), exports, éclair après calcul */
+/* résultat : diagramme des modes de ruine (taux de travail et coefficient de sécurité), exports */
 .resultat { border-radius: 8px; }
-.resultat.eclair { animation: eclair 1.1s ease-out; }
-@keyframes eclair { from { box-shadow: 0 0 0 3px var(--accent); } to { box-shadow: 0 0 0 3px transparent; } }
+/* calcul en cours : le résultat précédent reste, grisé, sous une barre (js/machine.js, debutCalcul) */
+.resultat.en-calcul > * { opacity: .5; }
+.barre-calcul { margin: 8px 0; }
+.barre-calcul p { margin: 0 0 4px; font-weight: 600; }
+.barre-calcul-piste { display: block; height: 3px; overflow: hidden; background: var(--alt); }
+.barre-calcul-piste > span { display: block; width: 100%; height: 100%; background: var(--accent); }
+.icone { width: 1em; height: 1em; vertical-align: -.125em; flex: none; }
 .titre-resultat { scroll-margin-top: 0; }
 .bilan { background: var(--carte); border: 1px solid var(--bord); border-left: 6px solid var(--bord-fort); border-radius: 8px; padding: 10px 14px 6px; margin: 10px 0 4px; box-shadow: var(--ombre); }
 .bilan.ok { border-left-color: var(--jauge-ok); }
@@ -136,7 +142,7 @@ input[type="checkbox"], label.case input[type="checkbox"] { width: 24px; height:
 .mode-nom { font-weight: 600; font-size: .95rem; }
 .mode.pire .mode-nom::after { content: " · le plus sollicité"; font-weight: 400; font-size: .8rem; color: var(--discret); }
 .jauge { grid-column: 1 / -1; position: relative; height: 12px; border-radius: 6px; background: var(--alt); border: 1px solid var(--bord); }
-.jauge .remplie { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--jauge-ok); min-width: 3px; }
+.jauge .remplie { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--jauge-ok); min-width: 3px; transform-origin: left; }
 .mode.ko .jauge .remplie { background: var(--jauge-ko); }
 .jauge .repere { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--encre); }
 .mode-chiffres { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: .88rem; color: var(--discret); font-variant-numeric: tabular-nums; }
@@ -166,7 +172,6 @@ details.sources-web .sw-liste { list-style: none; margin: 0; padding: 0; } /* pa
 .sw-ecart { padding: 3px 8px; border-left: 4px solid #D9822B; background: var(--warn-fond); color: var(--warn-texte); border-radius: 0 6px 6px 0; }
 .exports { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 6px 0 12px; padding: 8px 12px; background: var(--alt); border: 1px solid var(--bord); border-radius: 8px; }
 .exports-titre { font-weight: 600; font-size: .9rem; }
-@media (prefers-reduced-motion: reduce) { .resultat.eclair { animation: none; } }
 #etat progress { display: block; width: 100%; height: 8px; margin-top: 8px; accent-color: #5C4B99; }
 
 /* page de calcul : saisie à gauche, résultat à droite */
@@ -275,12 +280,15 @@ button.retour-ko { background: var(--err-fond) !important; color: var(--err-text
 /* clavier virtuel ou saisie en cours : la languette s'efface (elle revient dès que le champ perd le focus) */
 body:has(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus, select:focus, textarea:focus) .ia-flottant { opacity: 0; pointer-events: none; }
 .ia-bouton { display: inline-flex; align-items: center; gap: 0; background: var(--accent); color: var(--sur-accent); border-color: var(--accent); font-weight: 600; min-height: 40px; padding: 4px 10px 4px 8px; border-radius: 0 999px 999px 0; border-left: 0; box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
-.ia-fleche { font-size: 1.3rem; line-height: 1; transition: transform .2s; }
+.ia-fleche { font-size: .95rem; line-height: 1; }
+/* languette déployée : le libellé complet remplace « IA » */
+.ia-flottant.ouvert .ia-fleche, .ia-flottant.annonce .ia-fleche, .ia-bouton:focus-visible .ia-fleche { display: none; }
+.ia-flottant.ouvert .ia-bouton .ia-libelle, .ia-flottant.annonce .ia-bouton .ia-libelle, .ia-bouton:focus-visible .ia-libelle { margin-left: 0; }
+@media (hover: hover) { .ia-bouton:hover .ia-fleche { display: none; } .ia-bouton:hover .ia-libelle { margin-left: 0 !important; } }
 .ia-libelle { max-width: 0; overflow: hidden; white-space: nowrap; opacity: 0; transition: max-width .2s, opacity .2s, margin .2s; }
 .ia-flottant.ouvert .ia-libelle, .ia-flottant.annonce .ia-libelle, .ia-bouton:focus-visible .ia-libelle { max-width: 14em; opacity: 1; margin-left: 8px; }
-.ia-flottant.ouvert .ia-fleche { transform: rotate(180deg); }
 @media (hover: hover) { .ia-bouton:hover .ia-libelle { max-width: 14em; opacity: 1; margin-left: 8px; } }
-@media (prefers-reduced-motion: reduce) { .ia-fleche, .ia-libelle { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ia-libelle { transition: none; } }
 .ia-panneau { max-width: min(86vw, 340px); padding: 12px 14px; background: var(--carte); color: var(--encre); border: 1px solid var(--bord-fort); border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
 .ia-panneau p { margin: 0 0 8px; font-size: .9rem; }
 .ia-panneau .ligne { display: flex; flex-wrap: wrap; gap: 6px 8px; }
@@ -605,6 +613,9 @@ button.favori[aria-pressed="true"] { background: var(--warn-fond); color: var(--
 .decision.ko { border-left-color: var(--jauge-ko); }
 .decision.neutre { border-left-color: var(--warn-texte); }
 .decision.info { border-left-color: var(--bord-fort); }
+/* après « Calculer » : un cadre posé sur la tête « Décision » qui s'éteint (opacité seule) */
+.decision { position: relative; }
+.decision::after { content: ""; position: absolute; inset: -1px -1px -1px -6px; border: 3px solid var(--accent); border-radius: 8px; opacity: 0; pointer-events: none; }
 .decision-verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; }
 .decision-etat { display: inline-flex; align-items: center; gap: 6px; padding: 3px 14px; border-radius: 999px; font-size: 1.15rem; font-weight: 700; background: var(--warn-fond); color: var(--warn-texte); }
 .decision.ok .decision-etat { background: var(--ok-fond); color: var(--ok-texte); }
@@ -682,3 +693,30 @@ table.glossaire td.unite { white-space: nowrap; }
 .vos-valeurs { margin: 6px 0; }
 .conv-ligne { display: grid; gap: 4px; max-width: 32rem; margin: 8px 0 12px; }
 
+/* petit écran : « Demander à une IA » est rangé après le résultat (flottant, il recouvrait le texte), onglets plus serrés */
+@media (max-width: 640px) {
+  .calcul .ia-flottant { position: static; order: 10; margin: 14px 0 0; opacity: 1; pointer-events: auto; }
+  .calcul .ia-flottant .ia-bouton { border-radius: 999px; border-left: 1px solid var(--accent); opacity: 1; box-shadow: none; }
+  .calcul .ia-flottant .ia-libelle { max-width: 14em; opacity: 1; margin-left: 0; }
+  .calcul .ia-flottant .ia-fleche { display: none; }
+  .onglets { gap: 3px; }
+  .onglets button { padding: 4px 6px; font-size: .82rem; }
+  .niveau-page > .onglets button { padding: 6px 7px; font-size: .84rem; }
+}
+
+/* pied de page : les liens passent à la ligne sans séparateur orphelin */
+.pied-liens { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; }
+.raccourcis summary { color: var(--lien); text-decoration: underline; }
+
+/* conversion : valeurs près de leurs unités sur grand écran */
+.conv-resultat .tableau table { width: auto; min-width: min(100%, 30rem); }
+
+/* mouvements, seulement si le système ne demande pas de les réduire ; transform et opacity uniquement */
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: transform 100ms ease-out; }
+  button:not(:disabled):active { transform: scale(.98); }
+  .decision.eclair::after { animation: eclair .6s ease-out; }
+  .barre-calcul-piste > span { width: 35%; animation: barre-glisse 1.1s linear infinite; }
+}
+@keyframes eclair { from { opacity: 1; } to { opacity: 0; } }
+@keyframes barre-glisse { from { transform: translateX(-100%); } to { transform: translateX(286%); } }

@@ -38,7 +38,7 @@
 
   // « 1582.9 » ou « 1 582,9 » → nombre ; texte qui n'est pas un nombre seul (« 16 / 73 », « H7/r6 ») → null.
   function nombreDe(t) {
-    const s = String(t ?? "").replace(/[\s  ]/g, "").replace(",", ".").replace("−", "-");
+    const s = String(t ?? "").replace(/·10(⁻?)([⁰¹²³⁴⁵⁶⁷⁸⁹]+)$/, (_m, signe, exp) => "e" + (signe ? "-" : "") + [...exp].map((x) => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(x)).join("")).replace(/[\s  ]/g, "").replace(",", ".").replace("−", "-");
     return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s) && Number.isFinite(Number(s)) ? Number(s) : null;
   }
   const proches = (a, b) => a === b || Math.abs(a - b) <= 1e-9 * Math.max(Math.abs(a), Math.abs(b), 1e-30);
@@ -583,7 +583,7 @@
     const verdictCellule = (r) => ({
       ok: { texte: "✓ Conforme", classe: "cmp-v-ok" },
       ko: { texte: "✗ Non conforme", classe: "cmp-v-ko" },
-      indic: { texte: "⚠ À vérifier", classe: "cmp-v-indic", aide: "Résultat indicatif : la page n'a pas de critère de conformité pour ce calcul." },
+      indic: { texte: "⚠\uFE0E À vérifier", classe: "cmp-v-indic", aide: "Résultat indicatif : la page n'a pas de critère de conformité pour ce calcul." },
     }[r.verdict]);
 
     // Une ligne : cellules = [{ texte, num?, classe?, aide?, neutre? }] ; la différence avec la référence est calculée ici.
@@ -809,7 +809,7 @@
     bloc.addEventListener("input", (ev) => { if (!section.contains(ev.target)) { clearTimeout(minuterieEtat); minuterieEtat = setTimeout(majEtatPage, 300); } });
     bloc.addEventListener("change", (ev) => { if (!section.contains(ev.target)) { clearTimeout(minuterieEtat); minuterieEtat = setTimeout(majEtatPage, 300); } });
     // redimensionnement des figures après l'ouverture ou un changement de thème
-    document.addEventListener("themechange", () => { if (details.open && etat && section.isConnected) rendreSynthese(); });
+    document.addEventListener("themechange", () => { if (details.open && etat && section.isConnected) rendreSynthese(); }, { signal: App.finVue() });
 
     const ouvrir = () => {
       if (!details.open) details.open = true;

@@ -10,12 +10,7 @@
 
   // Le symbole en KaTeX (texte brut si KaTeX n'est pas chargé : le texte du symbole reste lisible et cherchable).
   function symbole(e) {
-    const s = el("span", { class: "symbole", "data-symbole": e.symbole });
-    if (window.katex) {
-      try { katex.render(e.latex, s, { displayMode: false, throwOnError: false, strict: "ignore" }); return s; } catch (err) { /* texte brut */ }
-    }
-    s.textContent = e.symbole;
-    return s;
+    return App.poserFormule(el("span", { class: "symbole", "data-symbole": e.symbole }), e.latex, e.symbole, false);
   }
 
   const lignePages = (pages) => {
@@ -48,7 +43,7 @@
       contenu.append(attente);
       const prete = await App.preparer(page);
       if (perime()) return;
-      if (!prete) return attente.replaceWith(App.messageEchec("Les bibliothèques de cette page n'ont pas pu se charger. Vérifiez la connexion Internet, puis réessayez."));
+      if (!prete) return attente.replaceWith(App.messageEchec("Les bibliothèques de cette page n'ont pas pu se charger. Vérifiez la connexion Internet, puis réessayez.", App.rouvrir));
       attente.remove();
       const r = await App.calculer("glossaire");
       if (perime()) return;
@@ -91,7 +86,7 @@
     if (filtreDemande !== null) App.memoire.ecrire("glossaire.filtre", filtreDemande);
 
     contenu.append(
-      el("p", { class: "legende", texte: "Chaque entrée est lue dans les libellés, les unités et les aides des champs de l'application, et dans les variables du « Formulaire rapide ». Une entrée par sens : un même symbole peut désigner deux grandeurs selon la page. L'unité est celle des champs de saisie ; les formules du « Formulaire rapide » sont en unités du Système international." }),
+      el("p", { class: "legende", texte: "Les symboles utilisés dans l'application, avec leur unité et les pages concernées. Un même symbole peut désigner deux grandeurs selon la page. L'unité est celle des champs de saisie ; les formules du « Formulaire rapide » sont en unités du Système international." }),
       el("label", { for: "glossaire-filtre" }, "Filtrer le glossaire", champ),
       etat,
       el("div", { class: "defile" }, el("table", { class: "glossaire", "aria-label": "Glossaire des symboles" },

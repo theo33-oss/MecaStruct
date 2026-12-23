@@ -195,7 +195,7 @@
         }
         return [tete, el("h3", { class: "guide-titre", texte: "Lire le verdict" }),
           ligne("Attendu :", "rien à saisir, regardez le cadre « Résultat » surligné."),
-          ligne("Exemple :", "« Vérifié » ou « Non vérifié », puis une ligne par mode de ruine ; le trait de la barre marque 100 % de l'admissible."),
+          ligne("Exemple :", "« Conforme » ou « Non conforme », puis une ligne par critère ; le trait de la barre marque 100 % de l'admissible."),
           ligne("Ensuite :", "si la saisie change, le résultat se met à jour" + (auto ? " tout seul." : " après un nouveau clic sur « Calculer ».") )];
       }
 
