@@ -30,7 +30,7 @@ et un dossier qui **refait le calcul à la main**. Tout est calculé dans votre 
 
 1. Ouvrez le **[site](https://theo33-oss.github.io/MecaStruct/)** (15 à 30 s au premier chargement, Internet nécessaire).
 2. Cliquez sur **Commencer par un ajustement ISO 286** : un exemple déjà calculé s'ouvre.
-3. Changez le diamètre ou la qualité : le résultat suit. À 50 mm, le serrage passe de -50 à -9 µm.
+3. Changez le diamètre ou la qualité : le résultat suit. À 50 mm, le serrage va de 9 à 50 µm.
 4. Ouvrez **Explications du calcul**, puis exportez en **Bloc-notes** ou **Excel de validation**.
 
 ## En images
@@ -54,9 +54,9 @@ et un dossier qui **refait le calcul à la main**. Tout est calculé dans votre 
 |---|---|
 | Structures | **Poutres** (2D, ossature 3D, Eurocode 3, fatigue, charge mobile), **Treillis**, **Flambage** |
 | Sections et contraintes | **Sections**, **Sollicitations**, **Tenseurs et critères**, **Hooke et jauges** |
-| Liaisons et guidages | **Ajustements ISO 286**, **Frettage**, **Paliers lisses**, **Roulements** |
+| Liaisons et guidages | **Ajustements ISO 286**, **Frettage**, **Paliers lisses**, **Roulements**, **Filetage et sertissage** |
 | Transmission | **Engrenages**, **Freins et embrayages**, **Dimensionnement moteur** |
-| Données et aide | **Convertisseur**, **Matériaux et profilés**, **Références**, **Limites et vérifications** |
+| Données et aide | **Convertisseur**, **Matériaux et profilés**, **Références**, **Glossaire**, **Limites et vérifications** |
 
 ## Navigateur ou bureau
 
@@ -67,7 +67,7 @@ et un dossier qui **refait le calcul à la main**. Tout est calculé dans votre 
 | Internet | au premier chargement | jamais |
 | En plus | lien de partage d'une étude | dossiers PDF et Word |
 
-Même menu, mêmes pages, même calcul. Une étude enregistrée dans l'une s'ouvre dans l'autre.
+Même menu et même calcul (la page Filetage et sertissage n'existe que sur le site). Une étude enregistrée dans l'une s'ouvre dans l'autre.
 
 ## Limites et avertissement
 
