@@ -34,7 +34,7 @@ class PageTreillis(PageCalcul):
             c.num("Tr", "E", "E", "GPa")
             c.num("Tr", "Re", "Re", "MPa", min_value=0.0)
             c.num("Tr", "S", "S, aire d'une barre", "mm²", min_value=0.0)
-            c.num("Tr", "Imin", "Imin, moment quadratique minimal d'une barre (0 = flambage non vérifié)", "mm⁴",
+            c.num("Tr", "Imin", "Imin d'une barre (0 : flambage non contrôlé)", "mm⁴",
                   help="Toutes les barres ont la même section. Flambage d'Euler des barres comprimées (articulées aux "
                        "deux bouts). Tube Ø60 × 3 : environ 200 000 mm⁴.", min_value=0.0)  # fmt: skip
             c.num("Tr", "s", "Coefficient de sécurité s", "", min_value=0.0)

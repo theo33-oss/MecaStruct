@@ -33,7 +33,7 @@ def test_synthese_statut_valeurs_et_verdict(z):
 
 
 def test_synthese_statut_verdict_apres_deux_points_et_note_neutre(z):
-    synthese_statut(z, "h = 0 (isostatique) — P = 12.5 kN : NON vérifié")
+    synthese_statut(z, "h = 0 (isostatique) — P = 12.5 kN : non vérifié")
     assert z.valeurs[0]["delta"] == "isostatique" and z.valeurs[0]["delta_color"] == "off"
     assert z.valeurs[1]["value"] == "12.5 kN" and z.valeurs[1]["delta_color"] == "red"
 

@@ -20,9 +20,8 @@ class PageGlossaire(Page):
         z.titre("Glossaire")
         z.intro(INTROS["Glossaire"])
         z.legende(
-            "Chaque entrée est lue dans les libellés, les unités et les aides des champs de l'application, et dans les "
-            "variables du « Formulaire rapide ». Une entrée par sens : un même symbole peut désigner deux grandeurs selon "
-            "la page. L'unité est celle des champs de saisie ; les formules du « Formulaire rapide » sont en unités du "
+            "Les symboles utilisés dans l'application, avec leur unité et les pages concernées. Une entrée par sens : "
+            "un même symbole peut désigner deux grandeurs selon la page. L'unité est celle des champs de saisie ; les formules du « Formulaire rapide » sont en unités du "
             "Système international."
         )
         titres = self.fenetre.libelles

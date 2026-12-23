@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from shiboken6 import isValid
 from PySide6.QtCore import QEvent, QSettings, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -34,7 +33,6 @@ from PySide6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QMessageBox,
-    QPlainTextEdit,
     QPushButton,
     QRadioButton,
     QScrollArea,
@@ -45,13 +43,14 @@ from PySide6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from mecastruct.bureau import state, theme
 from mecastruct.bureau.latex_texte import versTexte
+from mecastruct.core.nombres import nombre
 from mecastruct.services.export_texte import fr
 
 _DOSSIER_FIGURES = Path(tempfile.mkdtemp(prefix="mecastruct_"))
@@ -253,7 +252,7 @@ def _ecrit(v: Any, fmt: str | None) -> str:
     if fmt and isinstance(v, int | float):
         return (fmt % v).replace(".", ",")
     if isinstance(v, float):
-        return f"{v:g}".replace(".", ",")
+        return nombre(v, 6)
     if isinstance(v, str) and _NOMBRE_POINT.match(v.strip()):  # « 5.6993 » écrit en texte par le calcul
         return v.replace(".", ",")
     return str(v)
@@ -1039,6 +1038,7 @@ class Zone:
             if i not in faits:
                 faits.add(i)
                 rendus[noms[i]](zones[i])
+                zones[i].d.addStretch(1)  # la hauteur du plus grand onglet allait sinon gonfler les champs des autres
 
         depart = noms.index(state.v[cle]) if state.v.get(cle) in noms else 0
         tabs.setCurrentIndex(depart)

@@ -53,7 +53,7 @@ def test_pastille_et_phrase_de_la_traction(bureau):
     bureau.attend(200)
     (cadre,) = modes(bureau)
     textes = [w.text() for w in cadre.findChildren(object) if hasattr(w, "text") and callable(w.text)]
-    assert "Non vérifié" in textes and "1 mode de ruine non admissible sur 1" in textes
+    assert "Non conforme" in textes and "1 mode de ruine non admissible sur 1" in textes
     assert any("159,2 MPa pour 156,7 MPa admissibles" in t for t in textes)  # virgule, pas de signe ≤ trompeur
     assert any(t.startswith("σmax = 159,2") for t in textes)  # le σ grec n'est pas mis en majuscule
 

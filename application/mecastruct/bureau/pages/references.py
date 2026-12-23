@@ -32,6 +32,6 @@ class PageReferences(Page):
             z.sousTitre(titre_genre)
             for n in (r for r in REFERENCES if r.get("genre", "norme") == genre):
                 c = z.cadre()
-                c.texte(f"**{n['numero']}** — {n['annee']}")
+                c.texte(f"**{n['numero']}**" + (f" — {n['annee']}" if n["annee"] else ""))
                 c.texte(n["titre"])
                 c.legende(f"Dans l'application : {n['role']}")

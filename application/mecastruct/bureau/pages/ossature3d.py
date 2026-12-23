@@ -129,7 +129,7 @@ def _verification(z: Zone, res: dict, data: dict) -> None:
         z.formule(f)
     z.legende(
         "Les sommes doivent être nulles (écart admis : 1e-6 de l'échelle des actions). "
-        + ("Équilibre vérifié." if res["equilibre"]["ok"] else "ÉQUILIBRE NON VÉRIFIÉ : voir l'onglet Synthèse.")
+        + ("Équilibre vérifié." if res["equilibre"]["ok"] else "Équilibre non vérifié : voir l'onglet Synthèse.")
     )
     z.texte(
         "**Contraintes** : σ = |N|/A + |My|/Wy + |Mz|/Wz, maximum sur les 21 points de chaque pièce, comparée à la "

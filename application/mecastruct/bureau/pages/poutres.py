@@ -17,8 +17,8 @@ from mecastruct.core.errors import MecaStructError
 from mecastruct.core.pp import asPP
 from mecastruct.plots import beam_plots, section_plots
 from mecastruct.services import beam_design, beam_services, sources
-from mecastruct.services.etiquettes import ETIQUETTES_APPUI
 from mecastruct.services.compute import _sectionLabel
+from mecastruct.services.etiquettes import ETIQUETTES_APPUI
 
 TYPES_APPUI = ["appui_simple", "rotule", "pivot", "pivot_glissant", "encastrement"]
 CAS = ["G", "Q", "W", "S"]
@@ -213,7 +213,7 @@ class PagePoutres(PageCalcul):
         m = state.v.get("Beam_msg")
         z.messageGarde("Beam_msg")
         if m and m[0] == "tenseur":
-            z.lien("tenseurs", "⭕ Ouvrir Tenseurs et critères")
+            z.lien("tenseurs", "Ouvrir Tenseurs et critères")
 
     # --- volets de saisie --------------------------------------------------------------------------------------------
 
@@ -242,7 +242,14 @@ class PagePoutres(PageCalcul):
 
     def _saisie_origine(self, z: Zone) -> None:
         """Origine de la section : catalogue, forme paramétrée, tige filetée ISO ou valeurs saisies à la main."""
-        from mecastruct.pont.structures import FILETAGES, FORMES_POUTRE, DIMENSIONS, TYPES_PAR_DIMENSION, _etiquette_filetage, tige_filetee
+        from mecastruct.pont.structures import (
+            DIMENSIONS,
+            FILETAGES,
+            FORMES_POUTRE,
+            TYPES_PAR_DIMENSION,
+            _etiquette_filetage,
+            tige_filetee,
+        )
 
         origines = {"catalogue": "Profilé du catalogue", "forme": "Forme paramétrée (mes dimensions)",
                     "tige": "Tige filetée", "saisie": "Valeurs saisies à la main"}
@@ -475,7 +482,7 @@ class PagePoutres(PageCalcul):
         def apres(r) -> None:
             e = r[0]
             if not e["okAll"]:
-                verdict = "NON vérifié"
+                verdict = "non vérifié"
             elif e["pondere"]:
                 verdict = "vérifié"
             else:  # efforts non pondérés : pas de verdict « vérifié »
@@ -512,7 +519,7 @@ class PagePoutres(PageCalcul):
         def apres(r) -> None:
             s, n = state.saisie("Beam"), r[0]["n"]
             ok = n >= s["s"]
-            self._etat(f"Fatigue (Goodman) : n = {n:.3g} pour s = {s['s']:.3g} ({'vérifié' if ok else 'NON vérifié'})", ok, "BeamFat")
+            self._etat(f"Fatigue (Goodman) : n = {n:.3g} pour s = {s['s']:.3g} ({'vérifié' if ok else 'non vérifié'})", ok, "BeamFat")
 
         def lance() -> None:
             s, dm = copy.deepcopy(state.saisie("Beam")), state.dm()
@@ -564,7 +571,7 @@ class PagePoutres(PageCalcul):
         e, bd, sh = res["sol"]["extrema"], res["check"]["bend"], res["check"]["shear"]
         reaction = max((float(np.linalg.norm([r["Rx"], r["Ry"], r["Rz"]])) for r in res["sol"]["reactions"]), default=0.0)
         ok = bool(res["check"]["ok"])
-        tranchant = "tranchant non vérifié" if sh is None else f"VEd/Vpl,Rd {sh['ratio']:.3g}"
+        tranchant = "tranchant non contrôlé" if sh is None else f"VEd/Vpl,Rd {sh['ratio']:.3g}"
         z.synthese([
             {"label": "Réaction max", "value": f"{reaction / 1e3:.4g} kN"},
             {"label": "|T| max", "value": f"{max(abs(e[c][b]) for c in ('Ty', 'Tz') for b in ('max', 'min')) / 1e3:.4g} kN"},
@@ -573,7 +580,7 @@ class PagePoutres(PageCalcul):
             {
                 "label": "Kt·σ max",
                 "value": f"{bd['sigmaMaxKt'] / 1e6:.4g} MPa",
-                "delta": f"{'vérifié' if ok else 'NON vérifié'} (σadm {bd['sigmaAdm'] / 1e6:.4g} ; {tranchant})",
+                "delta": f"{'vérifié' if ok else 'non vérifié'} (σadm {bd['sigmaAdm'] / 1e6:.4g} ; {tranchant})",
                 "delta_color": "green" if ok else "red",
             },
         ])  # fmt: skip

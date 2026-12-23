@@ -324,7 +324,7 @@ class Flexion(_SousPage):
             self.rafraichirSaisie()
             return
         state.v["saisie"]["Fle"] = nouvelle
-        note = "⚠ Résultats NON fiables (hyperstatique, Iyz ≠ 0) — " if res["unreliable"] else ""
+        note = "⚠ Résultats non fiables (hyperstatique, Iyz ≠ 0) — " if res["unreliable"] else ""
         state.v["Fle_msg"] = (
             "info",
             f"{note}Efforts lus sur la poutre en s = {nouvelle['s0']:.4g} m : N = {nouvelle['N']:.4g} kN, "

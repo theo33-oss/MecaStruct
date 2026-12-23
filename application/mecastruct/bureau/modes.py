@@ -103,7 +103,7 @@ class ModesRuine(QFrame):
         col.setContentsMargins(12, 8, 12, 8)
         col.setSpacing(4)
         tete = QHBoxLayout()
-        tete.addWidget(_pastille({None: "Indicatif", True: "Vérifié", False: "Non vérifié"}[ok], etat, "10pt"))
+        tete.addWidget(_pastille({None: "À vérifier", True: "Conforme", False: "Non conforme"}[ok], etat, "10pt"))
         tete.addWidget(_texte(export_texte.phrase_bilan(criteres), "font-weight:bold;font-size:11pt;"), 1)
         col.addLayout(tete)
         echelle = min(2.0, max(1.25, *(c["taux"] * 1.08 for c in criteres)))

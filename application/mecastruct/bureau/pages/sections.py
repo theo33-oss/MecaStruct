@@ -82,7 +82,7 @@ class PageSections(PageCalcul):
             self.rafraichirSaisie()
             return
         state.v["saisie"]["Sec"] = nouvelle
-        note = "⚠ Résultats NON fiables (hyperstatique, Iyz ≠ 0) — " if res["unreliable"] else ""
+        note = "⚠ Résultats non fiables (hyperstatique, Iyz ≠ 0) — " if res["unreliable"] else ""
         msg = (
             f"{note}Efforts lus sur la poutre en s = {nouvelle['s0']:.4g} m : N = {nouvelle['N']:.4g} kN, "
             f"Mfz = {nouvelle['Mfz']:.4g} kN·m, Mfy = {nouvelle['Mfy']:.4g} kN·m"
@@ -130,7 +130,7 @@ class PageSections(PageCalcul):
     def _saisie_efforts_et_methode(self, z: Zone) -> None:
         """Méthode intégrale, matériau, efforts N, Mfz, Mfy, Ty, et Kt pour les contraintes."""
         z.choice("Sec", "mode", "Méthode intégrale", ["symbolique", "numerique"],
-                 format_func=lambda m: {"symbolique": "symbolique (int)", "numerique": "numérique (integral2)"}[m])  # fmt: skip
+                 format_func=lambda m: {"symbolique": "exacte", "numerique": "numérique"}[m])  # fmt: skip
         z.choice("Sec", "mat", "Matériau", state.dm().listMaterials())
         z.num("Sec", "N", "N : traction > 0", "kN")
         z.num("Sec", "Mfz", "Mfz : plan (x, y), fibres du haut comprimées si > 0", "kN·m")

@@ -79,10 +79,10 @@ class PageBaseDeDonnees(Page):
                     "Catégorie": vue["Category"],
                     "E (GPa)": vue["E"] / 1e9,
                     "G (GPa)": vue["G"] / 1e9,
-                    "ν (-)": vue["nu"],
+                    "ν": vue["nu"],
                     "Re (MPa)": vue["Re"] / 1e6,
                     "Rm (MPa)": vue["Rm"] / 1e6,
-                    "α (1e-6/°C)": vue["alpha"] * 1e6,
+                    "α (10⁻⁶/°C)": vue["alpha"] * 1e6,
                     "ρ (kg/m³)": vue["rho"],
                     "Ajouté par": vue["Author"],
                     "Note": vue["Note"],
@@ -98,7 +98,7 @@ class PageBaseDeDonnees(Page):
         z.saisie("Catégorie", "mat_cat", "Utilisateur")
         z.nombre("E (GPa)", "mat_E", 210.0)
         z.nombre("G (GPa), 0 = calculé par G = E/(2(1+ν))", "mat_G", 0.0)
-        z.nombre("ν (-)", "mat_nu", 0.3, mini=-0.999, maxi=0.499)
+        z.nombre("ν", "mat_nu", 0.3, mini=-0.999, maxi=0.499)
         z.nombre("Re (MPa)", "mat_Re", 300.0)
         z.nombre("Rm (MPa)", "mat_Rm", 500.0)
         z.nombre("α (10⁻⁶/°C)", "mat_alpha", 12.0)

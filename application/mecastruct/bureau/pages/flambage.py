@@ -141,10 +141,10 @@ class PageFlambage(PageCalcul):
         res = state.result("Fla")
         if res is not None and math.isfinite(res["result"]["analysis"]["P"]):  # P = 0 : aucune charge, pas de verdict
             b, e = res["result"]["analysis"], res["result"].get("ec3")
-            mot = "vérifié" if b["ok"] else "NON vérifié"
+            mot = "vérifié" if b["ok"] else "non vérifié"
             status, ok = f"P = {b['P'] / 1e3:.5g} kN, Padm = {b['Padm'] / 1e3:.5g} kN : {mot}", bool(b["ok"])
-            if e and e["ok"] is not None:  # un seul mode non admissible rend le calcul « NON vérifié »
-                status += f" — NEd/Nb,Rd = {e['ratio']:.4g} (EC3) : {'vérifié' if e['ok'] else 'NON vérifié'}"
+            if e and e["ok"] is not None:  # un seul mode non admissible rend le calcul « non vérifié »
+                status += f" — NEd/Nb,Rd = {e['ratio']:.4g} (EC3) : {'vérifié' if e['ok'] else 'non vérifié'}"
                 ok = ok and bool(e["ok"])
             modes_resultat(z, "Fla", res, status=status, ok=ok)
         dossier.validation_button(z, "Fla")

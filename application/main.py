@@ -356,7 +356,11 @@ class Fenetre(QMainWindow):
 def _signalerErreur(genre: type, erreur: BaseException, trace: object) -> None:
     """Sans console (pythonw), une erreur inattendue serait muette : elle s'affiche à l'écran."""
     detail = "".join(traceback.format_exception(genre, erreur, trace))
-    QMessageBox.critical(None, "Erreur de l'application", f"{erreur}\n\n{detail[-1500:]}")
+    boite = QMessageBox(QMessageBox.Icon.Critical, "Erreur de l'application",
+                        "Une erreur inattendue est survenue. Votre saisie est conservée ; vous pouvez continuer.\n"
+                        "Pour la signaler, copiez le détail et joignez-le à votre message.")  # fmt: skip
+    boite.setDetailedText(detail[-4000:])
+    boite.exec()
 
 
 def verifier(app: QApplication, fenetre: "Fenetre", sortie: str) -> int:
