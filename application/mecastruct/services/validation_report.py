@@ -23,7 +23,7 @@ import pandas as pd
 from jinja2 import Environment, FileSystemLoader
 from scipy.integrate import quad
 
-from mecastruct.core import data_manager, geometry
+from mecastruct.core import data_manager, geometry, nombres
 from mecastruct.core.beam_solver import solveBeam
 from mecastruct.core.errors import MecaStructError
 from mecastruct.core.pp import asPP, ppEval
@@ -184,17 +184,12 @@ def _oui(v) -> str:
 
 
 def _cell(v) -> str:
-    """Texte d'une cellule de tableau (comme tableHTML de MATLAB : %.6g pour un nombre, oui / non pour un booléen)."""
+    """Texte d'une cellule de tableau : nombre à la française, oui / non, libellé du type d'appui."""
     if isinstance(v, (bool, np.bool_)):
         return _oui(v)
     if isinstance(v, (int, float, np.integer, np.floating)):
-        if isinstance(v, (float, np.floating)):
-            if math.isnan(v):
-                return "NaN"
-            if math.isinf(v):
-                return "Inf" if v > 0 else "-Inf"
-        return f"{v:.6g}"
-    return str(v)
+        return nombres.nombre(float(v))
+    return _APPUIS.get(v, v) if isinstance(v, str) else str(v)
 
 
 def _tableHTML(t: pd.DataFrame, lignes: bool = False) -> str:
@@ -256,7 +251,7 @@ def _val(v, choix: dict | None = None) -> str:
     if choix and v in choix:
         return str(choix[v])
     if isinstance(v, (int, float, np.integer, np.floating)):
-        return f"{v:.6g}"
+        return nombres.nombre(float(v), 6)
     return str(v)
 
 
@@ -923,7 +918,7 @@ def _autoChecks(key: str, saisie: dict, res: dict, dm) -> list[tuple[str, str, s
                 _chk(
                     "LIMITE DU LOGICIEL : poutre hyperstatique avec Iyz ≠ 0",
                     "réactions calculées plan par plan : le couplage y–z des inconnues hyperstatiques est ignoré, "
-                    "réactions, moments et contraintes NON fiables ; saisir la section dans ses axes principaux "
+                    "réactions, moments et contraintes non fiables ; saisir la section dans ses axes principaux "
                     "(Iyz = 0)",
                     "ko",
                 )
@@ -1267,7 +1262,7 @@ def _extraChecks(S: dict, res: dict) -> list[tuple[str, str, str]]:
     if ex.get("profiles") is not None:
         T = ex["profiles"][0]
         r = T["Résistance"].astype(str)
-        ok = ~r.str.contains("NON") & ~r.str.contains("erreur")
+        ok = ~r.str.contains("non vérifié") & ~r.str.contains("erreur")
         chk.append(
             _chk(
                 "Profilé le plus léger : au moins un profilé de la famille vérifie",
@@ -2607,7 +2602,7 @@ def _handBeam(saisie: dict, res: dict) -> list[dict]:
             "MPa",
         )
     )
-    okTxt = "vérifié" if bd["ok"] else "NON VÉRIFIÉ"
+    okTxt = "vérifié" if bd["ok"] else "non vérifié"
     rows.append(
         _grp(
             f"Verdict de résistance : Kt·|σ|max = {bd['sigmaMaxKt'] / 1e6:.6g} MPa "
@@ -3175,7 +3170,7 @@ def _handProfiles(saisie: dict, res: dict, dm) -> list[dict]:
     sadm = T["σadm (MPa)"].to_numpy(dtype=float)
     sadm = sadm[~np.isnan(sadm)]
     r = T["Résistance"].astype(str)
-    ok = (~r.str.contains("NON") & ~r.str.contains("erreur")).to_numpy()
+    ok = (~r.str.contains("non vérifié") & ~r.str.contains("erreur")).to_numpy()
     rows = [
         _grp(f"Profilé le plus léger, famille {B['pfam']} : {len(T)} profilés essayés avec le chargement de l'onglet"),
         _hc("Tri par aire croissante : nombre d'inversions", r"\#\{i:\ S_{i+1}<S_i\}", inv, 0, "", 0.0),
@@ -3710,11 +3705,14 @@ def generate(key: str, saisie: dict, res: dict, dm) -> str:
         }
         for i, t in _SECTIONS
     ]
+    for s in sections:  # notation française ; les annexes (renvois aux normes) restent telles quelles
+        if s["id"] != "annexes":
+            s["html"] = nombres.html_fr(s["html"])
     return _template().render(
         titre=m["title"],
         date=datetime.now().strftime("%d/%m/%Y %H:%M"),
         python=platform.python_version(),
-        statut=res.get("status", ""),
+        statut=nombres.texte_fr(res.get("status", "")),
         bilan=_bilan(nOK, nTot, nWarn, nKo, len(res.get("erreursRecalcul", []))),
         erreurs=res.get("erreursRecalcul", []),
         sections=sections,
@@ -3746,7 +3744,7 @@ def _bilan(nOK: int, nTot: int, nWarn: int, nKo: int, nErr: int = 0) -> str:
     if nTot > nOK:
         h += f' ; <span class="ko">{nTot - nOK} écart(s) à examiner</span>'
     if nKo > 0:
-        h += f' ; <span class="ko">{nKo} hypothèse(s) NON satisfaite(s)</span>'
+        h += f' ; <span class="ko">{nKo} hypothèse(s) non satisfaite(s)</span>'
     if nErr > 0:
         h += f" ; <span class=\"ko\">{nErr} calcul(s) annexe(s) non refait(s) (voir l'encadré d'erreurs)</span>"
     if nWarn > 0:
@@ -3769,7 +3767,12 @@ def fileName(key: str, now: datetime | None = None) -> str:
 
 def explanationRows(key: str, saisie: dict, res: dict, dm) -> list[dict]:
     """Lignes « équation avec valeurs » de l'onglet `key`, avec contrôle à la main (titres de groupe sans contrôle)."""
-    return _handRows(key, saisie, res, dm, withExtras=True)
+    rows = _handRows(key, saisie, res, dm, withExtras=True)
+    for row in rows:  # notation française à l'écran (les valeurs « hand » et « solver » ne changent pas)
+        row["label"] = nombres.texte_fr(row["label"])
+        if row.get("latex"):
+            row["latex"] = nombres.latex_fr(row["latex"])
+    return rows
 
 
 def explanationVerdict(row: dict) -> tuple[float, bool]:

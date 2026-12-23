@@ -10,15 +10,16 @@ import pandas as pd
 
 from mecastruct.core import fits, key_pin, plain_bearing, shrink_fit
 from mecastruct.core.data_manager import DataManager
+from mecastruct.core.nombres import texte_fr
 
 
 def _verdict(ok: bool) -> str:
-    return "vérifié" if ok else "NON vérifié"
+    return "vérifié" if ok else "non vérifié"
 
 
 def _checks(checks: list[tuple]) -> pd.DataFrame:
     return pd.DataFrame(
-        [{"Contrôle": n, "Valeur": v, "Limite": lim, "Résultat": "OK" if ok else "NON"} for n, v, lim, ok in checks]
+        [{"Contrôle": n, "Valeur": v, "Limite": lim, "Résultat": "Admissible" if ok else "Non admissible"} for n, v, lim, ok in checks]
     )
 
 
@@ -42,10 +43,9 @@ def computeFit(s: dict) -> dict:
              "IT (µm)": a["IT"], "Cote maxi (mm)": c["arbreMax"], "Cote mini (mm)": c["arbreMin"]},
         ]
     )  # fmt: skip
-    head = (
-        f"Ajustement {s['d']:g} {s['alesage']}{s['qa']}/{s['arbre']}{s['qb']} {r['type']} : jeu de {r['jeuMin']:+g} "
-        f"à {r['jeuMax']:+g} µm"
-    )
+    jeu = (f"serrage de {-r['jeuMax']:g} à {-r['jeuMin']:g} µm" if r["jeuMax"] <= 0
+           else f"jeu de {r['jeuMin']:+g} à {r['jeuMax']:+g} µm")
+    head = f"Ajustement {s['d']:g} {s['alesage']}{s['qa']}/{s['arbre']}{s['qb']} {r['type']} : {jeu}"
     return {"result": {**r, "rapport": [head, *r["report"]]}, "tables": {"Synthèse": t}, "status": head, "ok": True}
 
 
@@ -89,10 +89,10 @@ def computeShrinkFit(s: dict, dm: DataManager) -> dict:
         ("Coefficient de sécurité arbre / moyeu", f"{r['sArbre']:.3g} / {r['sMoyeu']:.3g}"),
         ("Élévation de température de chauffe ΔT (°C)", r["deltaT"]),
     ]
-    t = pd.DataFrame([{"Grandeur": n, "Valeur": v if isinstance(v, str) else f"{v:.5g}"} for n, v in rows])
+    t = pd.DataFrame([{"Grandeur": n, "Valeur": texte_fr(v if isinstance(v, str) else f"{v:.5g}")} for n, v in rows])
     head = (
         f"Frettage H{s['qm']}/{r['arbre']}{s['qa']} : p = {r['pMinNorm']:.3g} à {r['pMax']:.3g} MPa, "
-        f"chauffe ΔT = {r['deltaT']:.0f} °C — {verdict}"
+        f"chauffe ΔT = {r['deltaT']:.0f} °C ; {verdict}"
     )
     return {"result": {**r, "rapport": [head, *r["report"]]}, "tables": {"Synthèse": t}, "status": head, "ok": ok}
 

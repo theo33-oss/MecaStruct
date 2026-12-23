@@ -620,7 +620,7 @@ def _rapport(m: dict, res: dict, auto: list) -> tuple[list[str], list[str]]:
     eq = res["equilibre"]
     rep.append(
         f"Équilibre global (réactions + charges) : ΣF = {_vec(eq['forces'])} N, ΣM/O = {_vec(eq['moments'])} N·m "
-        f"→ {'vérifié' if eq['ok'] else 'NON VÉRIFIÉ'} (tolérance 1e-6 de l'échelle)."
+        f"→ {'vérifié' if eq['ok'] else 'non vérifié'} (tolérance 1e-6 de l'échelle)."
     )
     rep.append(
         "σmax = maximum, sur les 21 points de chaque élément, de |N|/A + |My|/Wy + |Mz|/Wz (fibre la plus chargée de "

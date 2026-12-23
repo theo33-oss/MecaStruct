@@ -66,7 +66,7 @@ def assemblyChecks(Z1: int, Z21: int, Z22: int, Z4: int, nSat: int) -> list[tupl
         raise MecaStructError(_ID, "Il faut au moins un satellite.")
     ecart = Z4 - (Z1 + Z21 + Z22)
     q = equalSpacing(Z1, Z21, Z22, Z4, nSat)
-    nom = ("Règle du haricot : (Z1 + Z4) / n_sat" if Z21 == Z22
+    nom = ("Condition de montage des satellites : (Z1 + Z4) / n_sat" if Z21 == Z22
            else "Satellites équirépartis : (Z4·Z21 + Z1·Z22) / (n_sat·pgcd(Z21, Z22))")  # fmt: skip
     return [
         ("Entraxes : Z4 − (Z1 + Z21 + Z22)", ecart, ecart == 0),

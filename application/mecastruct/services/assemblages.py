@@ -9,13 +9,14 @@ import pandas as pd
 
 from mecastruct.core import axial_joints as aj
 from mecastruct.core.data_manager import DataManager
+from mecastruct.core.nombres import texte_fr
 from mecastruct.services import criteres
 
 _CONDITION = "articule-articule"
 
 
 def _verdict(ok: bool) -> str:
-    return "assemblage vérifié" if ok else "assemblage NON vérifié"
+    return "assemblage vérifié" if ok else "assemblage non vérifié"
 
 
 def _synthese(rows: list[tuple]) -> pd.DataFrame:
@@ -27,13 +28,13 @@ def _mpa(dm: DataManager, nom: str, cle: str) -> float:
 
 
 def _fin(ident: str, s: dict, r: dict, rows: list[tuple], head: str, extra: dict | None = None) -> dict:
-    """Assemble la sortie et fixe le verdict sur les modes de ruine (un seul mode non admissible : NON vérifié)."""
+    """Assemble la sortie et fixe le verdict sur les modes de ruine (un seul mode non admissible : non vérifié)."""
     res = {"result": {**r, "rapport": [r["report"][0]]}, "tables": {"Synthèse": _synthese(rows), **(extra or {})}}
     crit = criteres.criteres(ident, s, res)
     if not crit:  # criteres() rend [] sur une erreur : ne jamais conclure « vérifié » sans aucun mode de ruine
         raise RuntimeError(f"Modes de ruine introuvables pour le calcul « {ident} ».")
     ok = all(c["ok"] for c in crit)
-    head = f"{head} — {_verdict(ok)}"
+    head = f"{head} ; {_verdict(ok)}"
     res["result"]["rapport"] = [head, *r["report"]]
     return {**res, "status": head, "ok": ok}
 
@@ -57,7 +58,7 @@ def computeScrew(s: dict, dm: DataManager) -> dict:
         ("Contrainte dans la vis σ = F/As (MPa)", r["sigma"]),
         ("Effort d'arrachement des filets de la vis (kN)", r["Fvis"] / 1e3),
         ("Effort d'arrachement des filets du taraudage (kN)", r["Ftar"] / 1e3),
-        ("Facteurs VDI 2230 C1 / C2 / C3", "{C1:.3g} / {C2:.3g} / {C3:.3g}".format(**r["facteurs"])),
+        ("Facteurs VDI 2230 C1 / C2 / C3", texte_fr("{C1:.3g} / {C2:.3g} / {C3:.3g}".format(**r["facteurs"]))),
         ("Rupture de la vis Rm·As (kN)", r["Frupt"] / 1e3),
         ("Longueur en prise pour que la vis casse avant ses filets (mm)", r["LeRupt"]),
         ("Précharge admissible FM,zul, VDI 2230 (kN)", r["FMzul"] / 1e3),
@@ -66,7 +67,7 @@ def computeScrew(s: dict, dm: DataManager) -> dict:
     ]
     if r["flambement"]:
         rows.append(("Charge critique de flambement de la vis (kN)", r["flambement"]["Pcrit"] / 1e3))
-    head = (f"{r['nom']}, {r['sens']} F = {r['F'] / 1e3:.4g} kN — σ = {r['sigma']:.4g} MPa, "
+    head = (f"{r['nom']}, {r['sens']} F = {r['F'] / 1e3:.4g} kN ; σ = {r['sigma']:.4g} MPa, "
             f"F filets = {min(r['Fvis'], r['Ftar']) / 1e3:.4g} kN, FM,zul = {r['FMzul'] / 1e3:.4g} kN, "
             f"MA = {r['MAzul']:.3g} N·m")  # fmt: skip
     return _fin("fil", s, r, rows, head)
@@ -98,7 +99,7 @@ def computeTarget(s: dict, dm: DataManager) -> dict:
     essais = pd.DataFrame([{"Vis": n, "As (mm²)": round(a, 2), "Re·As/s (kN)": round(e / 1e3, 3),
                             "Pcrit/s (kN)": "" if fl is None else round(fl / 1e3, 3), "Retenue": "oui" if ok else "non"}
                            for n, a, e, fl, ok in r["essais"]])  # fmt: skip
-    head = f"{r['nom']}, {r['sens']} F = {r['F'] / 1e3:.4g} kN — Le = {r['Le']:.3g} mm, T = {r['T']:.3g} N·m"
+    head = f"{r['nom']}, {r['sens']} F = {r['F'] / 1e3:.4g} kN ; Le = {r['Le']:.3g} mm, T = {r['T']:.3g} N·m"
     return _fin("eff", s, r, rows, head, {"Vis essayées": essais})
 
 
@@ -123,7 +124,7 @@ def computePullOut(s: dict, dm: DataManager) -> dict:
     if r["flambement"]:
         rows.append(("Flambement, charge admissible Pcrit/γM2 (kN)", r["flambement"]["Padm"] / 1e3))
     plus_faible = min(v for _, v in rows)
-    head = f"{r['nom']}, {r['sens']} FEd = {r['FEd'] / 1e3:.4g} kN — résistance mini = {plus_faible:.4g} kN"
+    head = f"{r['nom']}, {r['sens']} FEd = {r['FEd'] / 1e3:.4g} kN ; résistance mini = {plus_faible:.4g} kN"
     return _fin("arr", s, r, rows, head)
 
 
@@ -145,18 +146,18 @@ def computePress(s: dict, dm: DataManager) -> dict:
     ft = r["fit"]
     rows = [
         ("Ajustement ou pression", r["nomAjustement"]),
-        ("Serrage mini / maxi (µm)", "—" if ft is None else f"{ft['serrageMin']:g} / {ft['serrageMax']:g}"),
-        ("Pression de contact mini / maxi (MPa)", f"{r['pMin']:.4g} / {r['pMax']:.4g}"),
+        ("Serrage mini / maxi (µm)", "—" if ft is None else texte_fr(f"{ft['serrageMin']:g} / {ft['serrageMax']:g}")),
+        ("Pression de contact mini / maxi (MPa)", texte_fr(f"{r['pMin']:.4g} / {r['pMax']:.4g}")),
         ("Effort de retenue axiale au serrage mini (kN)", r["Fret"] / 1e3),
         ("Effort d'emmanchement au serrage maxi (kN)", r["Femm"] / 1e3),
         ("Couple transmissible seul au serrage mini (N·m)", r["couple"]),
-        ("σ équivalente arbre / moyeu (MPa)", f"{r['sigmaArbre']:.4g} / {r['sigmaMoyeu']:.4g}"),
+        ("σ équivalente arbre / moyeu (MPa)", texte_fr(f"{r['sigmaArbre']:.4g} / {r['sigmaMoyeu']:.4g}")),
         ("Serrage mini nécessaire pour s·F, lissage compris (µm)", r["serrageNec"]),
         (
             "Ajustement conseillé pour s·F",
             f"H{s['qm']}/{r['arbreNec']}{s['qa']}" if r["arbreNec"] else "aucun dans la qualité choisie",
         ),
     ]
-    head = (f"Emmanchement {r['nomAjustement']}, {r['sens']} F = {r['F'] / 1e3:.4g} kN — "
+    head = (f"Emmanchement {r['nomAjustement']}, {r['sens']} F = {r['F'] / 1e3:.4g} kN ; "
             f"F retenue = {r['Fret'] / 1e3:.4g} kN, F emmanchement = {r['Femm'] / 1e3:.4g} kN, p = {r['pMin']:.3g} à {r['pMax']:.3g} MPa")  # fmt: skip
     return _fin("ser", s, r, rows, head)

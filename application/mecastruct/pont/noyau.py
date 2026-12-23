@@ -14,6 +14,8 @@ from typing import Any
 
 import numpy as np
 
+from mecastruct.core import nombres
+
 FAMILLES = ("machines", "assemblages", "outils", "base")  # modules du pont chargés au premier appel (numpy, pandas, plotly suffisent)
 FAMILLES_LOURDES = ("structures",)  # chargées par charger() : la page a d'abord chargé scipy et shapely
 _REGISTRE: dict[str, Callable[[dict], Any]] = {}
@@ -84,19 +86,8 @@ def _charger() -> None:
 
 
 def nombreFr(x: float, chiffres: int = 5) -> str:
-    """Nombre lisible à la française : « 1 234,5 », « 0,0012 », « 1,2e-07 » ; NaN et infini en toutes lettres."""
-    if x is None or (isinstance(x, float) and math.isnan(x)):
-        return "–"
-    if math.isinf(x):
-        return "∞" if x > 0 else "−∞"
-    if x == int(x) and abs(x) < 1e12:
-        t = f"{int(x):,}".replace(",", " ")
-    else:
-        t = format(float(x), f".{chiffres}g")
-        if "e" not in t and abs(x) >= 1000:
-            entier, _, dec = t.partition(".")
-            t = f"{int(entier):,}".replace(",", " ") + ("." + dec if dec else "")
-    return t.replace(".", ",").replace("-", "−")
+    """Nombre des tableaux du site (core/nombres.py) : « 1 234,5 », « 0,0012 », « 1,2·10⁻⁷ »."""
+    return nombres.nombre(x, chiffres)
 
 
 def _cellule(v: Any) -> str:
@@ -203,7 +194,7 @@ def appeler(ident: str, saisie_json: str = "{}") -> str:
     try:
         saisie = json.loads(saisie_json or "{}")
         if not ident.startswith("conv") and _trop_grande(saisie):  # le convertisseur accepte toute grandeur
-            raise ValueError(f"Une valeur saisie est trop grande (au-delà de 10¹⁸) : vérifiez les unités.")
+            raise ValueError("Une valeur saisie est trop grande (au-delà de 10¹⁸) : vérifiez les unités.")
         sortie = f(saisie)
         if isinstance(sortie, dict):
             sortie.pop("_brut", None)  # résultat complet du service : sert aux exports (pont/exports.py), pas à la page

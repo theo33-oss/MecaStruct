@@ -55,7 +55,7 @@ def _formulaires() -> dict:
         "aju": {
             "titre": "Ajustement", "defaut": machine.defaultFitInput(), "apercu": False,
             "groupes": [groupe("Ajustement",
-                               nb("d", "Diamètre nominal", "mm", 0.0, 3150.0, "Cote nominale commune à l'alésage et à l'arbre."),
+                               nb("d", "Diamètre nominal", "mm", 0.0, 3150.0, "Cote nominale commune à l'alésage et à l'arbre.", exclu=True),
                                liste("alesage", "Alésage", fits.LETTRES_ALESAGE, "Position de la tolérance de l'alésage (H : écart inférieur nul)."),
                                liste("qa", "Qualité alésage", fits.QUALITES, "Qualité IT : plus le nombre est petit, plus la tolérance est serrée."),
                                liste("arbre", "Arbre", fits.LETTRES_ARBRE, "Position de la tolérance de l'arbre (h : écart supérieur nul)."),

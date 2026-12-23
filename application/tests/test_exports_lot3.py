@@ -220,7 +220,7 @@ def test_bloc_notes_parties_dans_l_ordre_du_gabarit(ident):
 
 def test_bloc_notes_contenu_venu_de_la_page():
     t = sortie("tra.texte")["texte"]
-    assert "NON VÉRIFIÉ" in t.split("DONNÉES")[0]  # conclusion en tête
+    assert "Non conforme" in t.split("DONNÉES")[0]  # conclusion en tête
     fin = t.split("\r\nCONCLUSION\r\n")[1]
     assert "Décision : Non conforme" in fin and "Mode dimensionnant" in fin and "Réduire la charge" in fin
     rlt = sortie("rlt.texte")["texte"]

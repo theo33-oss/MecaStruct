@@ -11,6 +11,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 from mecastruct.core import geometry
+from mecastruct.core.nombres import nombre
 from mecastruct.plots._common import COULEUR, arrow, cote, legende, num, polyShape, rgb, teinte
 
 _VERT = (0.10, 0.55, 0.20)
@@ -130,10 +131,10 @@ def section(sec: dict, P: dict | None = None) -> go.Figure:
     fig.update_yaxes(range=[bb[2] - 0.40 * D, bb[3] + 0.30 * D], title_text="y (mm)", scaleanchor="x", scaleratio=1)
     fig.update_layout(
         title_text=(
-            f"Section : S = {num(P['S'] * 1e6)} mm<sup>2</sup><br>"
-            f"I<sub>Gz</sub> = {num(P['Iz'] * 1e12)} mm<sup>4</sup>, "
-            f"I<sub>Gy</sub> = {num(P['Iy'] * 1e12)} mm<sup>4</sup>, "
-            f"I<sub>yz</sub> = {num(Iyz * 1e12)} mm<sup>4</sup>"
+            f"Section : S = {nombre(P['S'] * 1e6, 4)} mm<sup>2</sup><br>"
+            f"I<sub>Gz</sub> = {nombre(P['Iz'] * 1e12, 4)} mm<sup>4</sup>, "
+            f"I<sub>Gy</sub> = {nombre(P['Iy'] * 1e12, 4)} mm<sup>4</sup>, "
+            f"I<sub>yz</sub> = {nombre(Iyz * 1e12, 4)} mm<sup>4</sup>"
         ),
         height=560,
         plot_bgcolor="white",

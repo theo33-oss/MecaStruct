@@ -10,33 +10,28 @@ from datetime import datetime
 import pandas as pd
 
 from mecastruct import __version__
+from mecastruct.core import nombres
 
 LARGEUR = 100
+URL_LIMITES = "https://github.com/theo33-oss/MecaStruct/blob/main/LIMITES.md"
 _SCALAIRES = ("nombre", "liste", "case", "texte")
 
 
 def nombre(x, chiffres: int = 5) -> str:
-    """Nombre à la française (virgule décimale), sans chiffres inutiles."""
+    """Valeur en texte : oui / non, nombre à la française (core/nombres.py), texte tel quel."""
     if isinstance(x, bool):
         return "oui" if x else "non"
-    if isinstance(x, int):
-        return str(x)
-    if isinstance(x, float):
-        if x != x:  # NaN
-            return "-"
-        if x in (float("inf"), float("-inf")):
-            return "infini"
-        return format(x, f".{chiffres}g").replace(".", ",")
+    if isinstance(x, int | float):
+        return nombres.nombre(x, chiffres)
     return "" if x is None else str(x)
 
 
 _NOMBRE_POINT = re.compile(r"^[-−+]?\d+\.\d+(e[-+]?\d+)?$")
-_DECIMALE = re.compile(r"(\d)\.(\d)")
 
 
 def fr(texte) -> str:
-    """Virgule décimale dans une phrase du calcul (« 159.2 MPa » devient « 159,2 MPa »), comme sur la page."""
-    return _DECIMALE.sub(r"\1,\2", str(texte))
+    """Phrase du calcul à la française (« 159.2 MPa » devient « 159,2 MPa »), comme sur la page."""
+    return nombres.texte_fr(texte)
 
 
 def _visible(champ: dict, saisie: dict) -> bool:
@@ -138,6 +133,9 @@ def invite_ia(titre: str, note: str) -> str:
 def phrase_bilan(crit: list[dict]) -> str:
     """« Les 2 modes de ruine sont admissibles », « 1 mode de ruine non admissible sur 3 »."""
     ko = sum(1 for c in crit if not c["ok"])
+    if crit and all(c.get("genre") == "limite" for c in crit):  # un choix de composant n'a pas de mode de ruine
+        n = len(crit)
+        return f"{n - ko} critère{'s' if n - ko > 1 else ''} sur {n} respecté{'s' if n - ko > 1 else ''}"
     if ko:
         return f"{ko} mode{'s' if ko > 1 else ''} de ruine non admissible{'s' if ko > 1 else ''} sur {len(crit)}"
     return f"Les {len(crit)} modes de ruine sont admissibles" if len(crit) > 1 else "Le mode de ruine est admissible"
@@ -200,7 +198,10 @@ def texte(titre: str, formulaire: dict, saisie: dict, sortie: dict, crit: list[d
 
     quand = quand or datetime.now()
     ok = sortie.get("ok")
-    verdict = "VÉRIFIÉ" if ok is True else "NON VÉRIFIÉ" if ok is False else "sans verdict (calcul d'information)"
+    from mecastruct.services import decision  # à l'appel : decision importe ce module
+
+    niveau = decision.niveau_de(crit, ok)
+    verdict = "sans verdict (calcul d'information)" if niveau == "info" else decision.VERDICTS[niveau][1]
     L = [f"MecaStruct RdM {__version__} - {titre}", f"Calcul du {quand:%d/%m/%Y à %H h %M}", "-" * LARGEUR]
     en_marge = saisie.get("_securite") == "marge"  # réglage de la page : sécurité donnée en marge (%)
     L += _titre("Objet et conclusion")
@@ -213,7 +214,7 @@ def texte(titre: str, formulaire: dict, saisie: dict, sortie: dict, crit: list[d
         L += [f"- {x}" if i == 0 else f"  {x}" for i, x in enumerate(textwrap.wrap(n, LARGEUR - 2))]
     if not notes:
         L.append("Aucune note de modèle sur cette page. Les données saisies sont celles de la section suivante.")
-    L.append("Limites générales de l'outil : fichier LIMITES.md du projet.")
+    L.append(f"Limites générales de l'outil : {URL_LIMITES}")
     L += _titre("Données")
     groupe = None
     for d in donnees(formulaire, saisie):
@@ -247,5 +248,5 @@ def texte(titre: str, formulaire: dict, saisie: dict, sortie: dict, crit: list[d
         L += ["", *web]
     L.append("Normes, cours et documents cités par l'application : page « Références ».")
     L += ["", "-" * LARGEUR, "Outil pédagogique et d'aide au pré-dimensionnement, fourni sans garantie :",
-          "vérifiez les résultats avant tout usage réel. Limites : fichier LIMITES.md du projet."]  # fmt: skip
+          "vérifiez les résultats avant tout usage réel.", f"Limites : {URL_LIMITES}"]  # fmt: skip
     return "﻿" + "\r\n".join(L) + "\r\n"

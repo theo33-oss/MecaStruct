@@ -324,7 +324,7 @@ def _planetary(s: dict, res: dict, dm) -> tuple[list[dict], list[tuple]]:
     residu = (v["couronne"] - v["porte-satellites"]) - R["rb"] * (v["planétaire"] - v["porte-satellites"])
     if Z21 == Z22:  # satellite simple : règle du haricot du cours
         haricot = (Z1 + Z4) / nSat
-        regle, detail = "Règle du haricot : (Z1 + Z4)/n_sat entier", f"({Z1} + {Z4})/{nSat} = {haricot:.4g}"
+        regle, detail = "Condition de montage des satellites : (Z1 + Z4)/n_sat entier", f"({Z1} + {Z4})/{nSat} = {haricot:.4g}"
     else:  # satellite double : (Z4·Z21 + Z1·Z22)/(n_sat·pgcd(Z21, Z22)) entier (UTS 60-1162, satellites identiques)
         g = math.gcd(Z21, Z22)
         haricot = (Z4 * Z21 + Z1 * Z22) / (nSat * g)
@@ -477,7 +477,7 @@ def _motor(s: dict, res: dict, dm) -> tuple[list[dict], list[tuple]]:
     chk = [
         _chk(
             "Couple nominal ≥ couple équivalent thermique",
-            f"Cn = {s['Cn']:g} N·m, C_th = {R['Cth']:.4g} N·m",
+            f"Cn = {s['Cn']:g} N·m, Cth = {R['Cth']:.4g} N·m",
             s["Cn"] >= R["Cth"],
         ),  # fmt: skip
         _chk(

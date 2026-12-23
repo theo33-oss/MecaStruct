@@ -10,7 +10,18 @@ import plotly.graph_objects as go
 
 from mecastruct.core import kt_mohr
 from mecastruct.core.errors import MecaStructError
-from mecastruct.plots._common import COULEUR, arrow, boite_texte, legende, libre_vertical, num, polyShape, rgb, support, teinte
+from mecastruct.plots._common import (
+    COULEUR,
+    arrow,
+    boite_texte,
+    legende,
+    libre_vertical,
+    num,
+    polyShape,
+    rgb,
+    support,
+    teinte,
+)
 
 _ID_KT = "MecaStruct:PlotEngine:unknownKt"
 _GRIS = (0.75, 0.75, 0.75)

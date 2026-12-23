@@ -235,10 +235,10 @@ def test_page_ec3_HEA200_resultat_critere_et_formules():
 
 
 def test_page_ec3_non_verifie_rend_le_calcul_non_verifie():
-    """P trop grand pour Nb,Rd : le calcul est « NON vérifié » (un seul mode non admissible suffit)."""
+    """P trop grand pour Nb,Rd : le calcul est « non vérifié » (un seul mode non admissible suffit)."""
     res = compute.computeBuckling(_saisie(ec3=True, P=1500.0, s=1.0), DataManager())
     assert res["result"]["ec3"]["ok"] is False
-    assert "NON vérifié" in res["status"]
+    assert "non vérifié" in res["status"]
     assert criteres.verdict(res["status"]) is False
 
 

@@ -508,7 +508,7 @@ def _buildReport(r: dict, info: dict, hasP: bool, pNegative: bool) -> list[str]:
     if hasP:
         if pNegative:
             rep.append("   P < 0 interprété comme un effort normal N < 0 (compression) : |P| retenu.")
-        verdict, cmp = ("VÉRIFIÉ", "≤") if r["ok"] else ("NON VÉRIFIÉ (risque de flambage)", ">")
+        verdict, cmp = ("VÉRIFIÉ", "≤") if r["ok"] else ("non vérifié (risque de flambage)", ">")
         rep += [
             f"   P = {r['P']:.5g} N ({r['P'] / 1e3:.4g} kN) ; σ = P/S = {r['sigmaApplied'] / 1e6:.5g} MPa",
             f"   P {cmp} Padm = {r['Padm']:.5g} N → {verdict}",
@@ -519,7 +519,7 @@ def _buildReport(r: dict, info: dict, hasP: bool, pNegative: bool) -> list[str]:
         rep.append("   Aucun effort P fourni : seule la charge admissible Padm est calculée.")
     mc = r["modeCheck"]
     ce = r["charEquation"]
-    mcTxt = "conforme" if mc["ok"] else "NON conforme"
+    mcTxt = "conforme" if mc["ok"] else "non conforme"
     rep += [
         "9) Mode propre de flambage (normalisé, max = 1) :",
         "   " + r["modeText"],
@@ -532,7 +532,7 @@ def _buildReport(r: dict, info: dict, hasP: bool, pNegative: bool) -> list[str]:
         "   E·Imin·v'' = Mf(s) avec Mf = −P·v (+ moment d'encastrement / réaction) ⇒ "
         "v'' + k²·v = second membre, k² = P/(E·Imin).",
         f"   Équation caractéristique : {ce['text']} ⇒ première racine kL = {ce['kL']:.10g} "
-        f"(référence {ce['kLReference']:.10g}) → {'vérifiée' if ce['verified'] else 'NON vérifiée'}.",
+        f"(référence {ce['kLReference']:.10g}) → {'vérifiée' if ce['verified'] else 'non vérifiée'}.",
         "   Solution générale v = A sin(ks) + B cos(ks) + C s + D ; les 4 conditions aux limites donnent",
         "   un système homogène M(kL)·{A B C D} = 0 dont le déterminant s'annule pour la charge critique.",
         f"   k = π/L' = {math.pi / r['Lp']:.5g} m⁻¹ ; P = k²·E·Imin = {r['PE']:.5g} N",
@@ -857,7 +857,7 @@ def stabilityCurve(E: float, Re: float | None = None, lambdaVec=None, lambdaComp
         f"Domaine tracé : λ ∈ [{lam.min():.4g} ; {lam.max():.4g}] ({lam.size} points)",
         f"Palier de compression simple : σ = Re = {Re / 1e6:.4g} MPa pour λ < {lc:.4g}",
         f"Rankine : σR = Re/(1 + (λ/λlim)²) pour {lc:.4g} ≤ λ < {lambdaLim:.4g}",
-        f"Euler : σE = π²E/λ² pour λ ≥ {lambdaLim:.4g} (non défini en λ = 0 : valeur NaN)",
+        f"Euler : σE = π²E/λ² pour λ ≥ {lambdaLim:.4g} (non défini en λ = 0)",
     ]
     if lambdaLim > lc:
         sigmaR = Re / (1 + (lc / lambdaLim) ** 2) / 1e6
@@ -1003,7 +1003,7 @@ def _buildReportEC3(r: dict) -> list[str]:
         f"{r['gM1']:.4g} = {r['NbRd']:.5g} N ({r['NbRd'] / 1e3:.5g} kN)",
     ]
     if math.isfinite(r["NEd"]):
-        mot = "VÉRIFIÉ" if r["ok"] else "NON VÉRIFIÉ (risque de flambement)"
+        mot = "VÉRIFIÉ" if r["ok"] else "non vérifié (risque de flambement)"
         cmp = "≤" if r["ok"] else ">"
         rep.append(
             f"6) Vérification : NEd = {r['NEd']:.5g} N ({r['NEd'] / 1e3:.5g} kN) {cmp} Nb,Rd = {r['NbRd']:.5g} N ; "

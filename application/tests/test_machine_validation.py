@@ -92,7 +92,7 @@ def test_calcul_non_a_jour_non_inclus(dm):
 def test_hypothese_non_satisfaite_comptee(dm):
     s = {**mc.defaultClutchInput(), "CM": 10.0}
     html = mv.generate("Embrayage", [("Embrayage", "clutch", s, mc.computeClutch(s))], dm)
-    assert "NON satisfait" in html and "1 hypothèse(s) NON satisfaite(s)" in html
+    assert "non satisfait" in html.lower() and "1 hypothèse(s) non satisfaite(s)" in html
 
 
 def test_nom_de_fichier():

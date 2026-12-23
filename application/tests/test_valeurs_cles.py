@@ -22,7 +22,7 @@ def test_valeurs_cles_d_une_ligne_d_etat():
     assert [(c["label"], c["value"]) for c in cartes] == [("σI", "87.08 MPa"), ("σIII", "-47.08 MPa"), ("VM", "116.2 MPa")]
     assert cartes[2]["delta"] == "vérifié" and cartes[2]["delta_color"] == "green" and "delta" not in cartes[0]
     assert valeurs_cles.valeurs("Clavette : longueur minimale Lmin = 41.2 mm") == []
-    ko = valeurs_cles.valeurs("h = 0 (isostatique) — P = 12.5 kN : NON vérifié")
+    ko = valeurs_cles.valeurs("h = 0 (isostatique) — P = 12.5 kN : non vérifié")
     assert ko[0]["delta"] == "isostatique" and ko[1]["delta_color"] == "red"
 
 
@@ -37,7 +37,7 @@ def test_le_bureau_utilise_le_meme_analyseur():
             self.valeurs.extend(v)
 
     z = Espion()
-    ligne = "σmax = 159.2 MPa (NON vérifié) — ΔL = 0.7579 mm"
+    ligne = "σmax = 159.2 MPa (non vérifié) — ΔL = 0.7579 mm"
     synthese_statut(z, ligne)
     assert z.valeurs == valeurs_cles.valeurs(ligne)
 

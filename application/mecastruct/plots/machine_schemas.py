@@ -408,10 +408,10 @@ def planetaryTrain(s: dict) -> go.Figure:
         hoverinfo="skip",
     )
     defauts = [f"{n} = {num(x)}" for n, x, ok in planetary.assemblyChecks(Z1, Z21, Z22, Z4, nSat) if not ok]
-    note = "Montage NON vérifié : " + " ; ".join(defauts) if defauts else "Conditions de montage vérifiées"
+    note = "Montage non vérifié : " + " ; ".join(defauts) if defauts else "Conditions de montage vérifiées"
     couleur = "#b3261e" if defauts else "#1d7a3a"
     titre = (
-        f"Train épicycloïdal, {nSat} satellite(s)<br><sup><span style='color:{couleur}'>{note}</span> ; "
+        f"Train épicycloïdal, {nSat} satellite{'s' if nSat > 1 else ''}<br><sup><span style='color:{couleur}'>{note}</span> ; "
         "élément bloqué hachuré ; vitesse > 0 : sens trigonométrique</sup>" + _interference(Z1, Z21, Z22)
     )
     return _vue(fig, titre, 540)

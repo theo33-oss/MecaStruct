@@ -91,7 +91,7 @@ def test_bloc_notes(ident):
 
 def test_bloc_notes_de_la_traction():
     t = appel("tra.texte")["texte"]
-    assert "N (> 0 traction)" in t and "50 kN" in t and "NON VÉRIFIÉ" in t and "159,2 MPa pour 156,7 MPa admissibles" in t
+    assert "N (> 0 traction)" in t and "50 kN" in t and "non vérifié" in t and "159,2 MPa pour 156,7 MPa admissibles" in t
 
 
 # ------------------------------------------------------------------------------------- Excel de validation

@@ -136,8 +136,8 @@ def _num(x, what: str) -> float:
 
 
 def _okText(ok: bool) -> str:
-    """Verdict en français (« vérifié » ou « NON vérifié »)."""
-    return "vérifié" if ok else "NON vérifié"
+    """Verdict en français (« vérifié » ou « non vérifié »)."""
+    return "vérifié" if ok else "non vérifié"
 
 
 def caseFactor(fac: dict, row: dict) -> float:
@@ -400,7 +400,7 @@ def _shearCheck(saisie: dict, Ty: np.ndarray) -> dict | None:
 
     Entrées : `saisie` (section, S en mm², Re en MPa, gM0) ; `Ty` (N, le long de la poutre).
     Sortie : dict VEd (N), Av (m²), Vpl (N), ratio, ok ; None si la section n'est pas un profilé IPE, HEA, HEB, IPN
-    ou un profil en I (tranchant non vérifié, flexion seule).
+    ou un profil en I (tranchant non contrôlé, flexion seule).
     Erreur : MecaStruct:App:invalidInput si Re ou γM0 n'est pas > 0.
     """
     sec = saisie.get("section")
@@ -456,11 +456,11 @@ def _shearGeneral(saisie: dict, Ty: np.ndarray, sec: dict | None) -> dict | None
 
 
 def _shearText(chk: dict) -> str:
-    """Ligne du tranchant : rapport VEd/Vpl,Rd, ou « flexion seule, tranchant non vérifié »."""
+    """Ligne du tranchant : rapport VEd/Vpl,Rd, ou « flexion seule, tranchant non contrôlé »."""
     sh = chk["shear"]
     if sh is None:
         return (
-            "Tranchant : non vérifié (S, Re ou s manquants)."
+            "Tranchant : non contrôlé (S, Re ou s manquants)."
         )
     if sh.get("mode") == "jourawski":
         return (
@@ -575,14 +575,14 @@ def computeBeam(saisie: dict, dm: DataManager) -> dict:
     h = sol["h"]
     hTxt = "isostatique" if sol["isostatic"] else "hyperstatique"
     bd, sh = chk["bend"], chk["shear"]
-    shTxt = "tranchant non vérifié" if sh is None else (f"τ max/τ adm = {sh['ratio']:.3g}" if sh.get("mode") == "jourawski" else f"VEd/Vpl,Rd = {sh['ratio']:.3g}")
+    shTxt = "tranchant non contrôlé" if sh is None else (f"τ max/τ adm = {sh['ratio']:.3g}" if sh.get("mode") == "jourawski" else f"VEd/Vpl,Rd = {sh['ratio']:.3g}")
     status = (
-        f"h = {h['total']} ({hTxt}) — f max = {d['integration']['fmax'] * 1e3:.4g} mm — "
+        f"h = {h['total']} ({hTxt}) ; f max = {d['integration']['fmax'] * 1e3:.4g} mm ; "
         f"Kt·|σ|max = {bd['sigmaMaxKt'] / 1e6:.4g} MPa, {shTxt} ({_okText(chk['ok'])})"
     )
     unreliable = (not sol["isostatic"]) and sol["model"]["Iyz"] != 0
     if unreliable:
-        status = "⚠ LIMITE : hyperstatique avec Iyz ≠ 0, résultats NON fiables — " + status
+        status = "⚠ LIMITE : hyperstatique avec Iyz ≠ 0, résultats non fiables ; " + status
     res = {
         "model": sol["model"],
         "sol": sol,
@@ -609,7 +609,7 @@ def beamReport(res: dict) -> list[str]:
     marge = (adm - sig) / adm * 100
     sh = chk["shear"]
     shTxt = (
-        " Flexion seule, tranchant non vérifié."
+        " Flexion seule, tranchant non contrôlé."
         if sh is None
         else (
             f" Tranchant (Jourawski) : τ max = {sh['tauMax'] / 1e6:.1f} MPa pour {sh['tauAdm'] / 1e6:.1f} MPa admissibles "
@@ -636,7 +636,7 @@ def beamReport(res: dict) -> list[str]:
     lines = [
         verdict,
         "Résultats (unités d'affichage : kN, kN·m, MPa, mm, mrad)",
-        f"Degré d'hyperstatisme : total h = {h['total']} ({hTxt}) — axial {h['axial']}, flexion (x,y) {h['xy']}, "
+        f"Degré d'hyperstatisme : total h = {h['total']} ({hTxt}) ; axial {h['axial']}, flexion (x,y) {h['xy']}, "
         f"flexion (x,z) {h['xz']}, torsion {h['torsion']} ; plan 2D : {h['plan2D']}",
     ]
     for r in sol["reactions"]:
@@ -663,7 +663,7 @@ def beamReport(res: dict) -> list[str]:
         lines.insert(
             0,
             "⚠ LIMITE DE L'APPLICATION : poutre hyperstatique avec Iyz ≠ 0. Les réactions sont calculées plan par plan "
-            "(couplage y–z des inconnues hyperstatiques ignoré) : réactions, moments et contraintes NON fiables. "
+            "(couplage y–z des inconnues hyperstatiques ignoré) : réactions, moments et contraintes non fiables. "
             "Saisir la section dans ses axes principaux (Iyz = 0).",
         )
     for titre, rapport in (
@@ -734,7 +734,7 @@ def beamTables(res: dict) -> dict[str, pd.DataFrame]:
         ("σadm = Re/s", bd["sigmaAdm"] / 1e6, "MPa"),
         (
             "VEd/Vpl,Rd (tranchant, EN 1993-1-1 §6.2.6)",
-            "flexion seule, tranchant non vérifié" if chk["shear"] is None else chk["shear"]["ratio"],
+            "flexion seule, tranchant non contrôlé" if chk["shear"] is None else chk["shear"]["ratio"],
             "-",
         ),
         ("Résistance (flexion et tranchant)", _okText(chk["ok"]), ""),

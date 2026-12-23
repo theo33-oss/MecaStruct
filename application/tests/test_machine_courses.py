@@ -178,7 +178,7 @@ def test_montage_satellite_double():
     assert planetary.assemblyChecks(19, 31, 20, 70, 2)[1][2]
     # satellite simple : on retrouve la règle du haricot, même libellé et même valeur
     nom, q, ok = planetary.assemblyChecks(15, 9, 9, 33, 3)[1]
-    assert nom.startswith("Règle du haricot") and q == 16 and ok
+    assert nom.startswith("Condition de montage des satellites") and q == 16 and ok
 
 
 # ------------------------------------------------------------------------------------ freins et embrayages

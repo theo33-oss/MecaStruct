@@ -88,7 +88,7 @@ def test_filetage_en_compression_flambement_d_euler():
     assert r["flambement"]["Pcrit"] == pytest.approx(Pcr, rel=1e-9)
     assert r["flambement"]["Padm"] == pytest.approx(Pcr / 1.5, rel=1e-9)
     s = appel("fil", sens="compression", Lf=300.0)
-    assert s["ok"] is False and "NON vérifié" in s["status"]  # 10 kN > Pcr/s = 3,3 kN
+    assert s["ok"] is False and "non vérifié" in s["status"]  # 10 kN > Pcr/s = 3,3 kN
     assert any(c["mode"] == "Vis comprimée : flambement" and not c["ok"] for c in s["criteres"])
     assert not any(
         "flambement" in c["mode"] for c in appel("fil", Lf=300.0)["criteres"]

@@ -96,9 +96,9 @@ def plainBearing(p: dict) -> dict:
     if colle:
         report.append(
             f"Collerette : Pa = Fa/(π/4·(Dfl² − d²)) = {colle['Pa']:.4g} MPa, Va = {colle['Va']:.4g} m/s, "
-            f"P limite = {colle['Plim']:.4g} MPa → {'vérifiée' if colle['ok'] else 'NON vérifiée'}"
+            f"P limite = {colle['Plim']:.4g} MPa → {'vérifiée' if colle['ok'] else 'non vérifiée'}"
         )
-    report.append("Palier vérifié." if ok else "Palier NON vérifié.")
+    report.append("Palier vérifié." if ok else "Palier non vérifié.")
     latex = [
         rf"P = \frac{{F_r}}{{d\,L}} = \frac{{{Fr:g}}}{{{d:g}\times{L:g}}} = {P:.4g}\ \mathrm{{MPa}}",
         rf"V = {V:.4g}\ \mathrm{{m/s}},\quad P_{{lim}}(V) = {Plim:.4g}\ \mathrm{{MPa}},\quad PV"

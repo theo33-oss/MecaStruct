@@ -3,13 +3,13 @@
   "numero": "NF EN 1993-1-1",
   "titre": "Eurocode 3 : calcul des structures en acier. Partie 1-1 : règles générales et règles pour les bâtiments",
   "annee": "2005 + A1:2014",
-  "role": "Base de la flexion, du tranchant et du flambement : classes de section, résistances de flexion et de cisaillement, flambement par flexion, déversement, flexion + effort normal (page Poutres, Eurocode 3). Indice de classement AFNOR : à compléter.",
+  "role": "Base de la flexion, du tranchant et du flambement : classes de section, résistances de flexion et de cisaillement, flambement par flexion, déversement, flexion + effort normal (page Poutres, Eurocode 3).",
   "genre": "norme"
  },
  {
   "numero": "NF EN 1993-1-1/NA",
   "titre": "Annexe nationale française à l'Eurocode 3, partie 1-1",
-  "annee": "à compléter",
+  "annee": "",
   "role": "Proposée dans la page Poutres pour les coefficients partiels γM0 et γM1 (valeurs de l'EN). Les autres paramètres de l'annexe ne sont pas appliqués.",
   "genre": "norme"
  },
@@ -78,7 +78,7 @@
  },
  {
   "numero": "Université de Bordeaux, 4TGA901U",
-  "titre": "Éléments de dimensionnement en fatigue : support de cours et annales (Master 2 Génie mécanique, Université de Bordeaux )",
+  "titre": "Éléments de dimensionnement en fatigue : support de cours et annales (Master 2 Génie mécanique, Université de Bordeaux)",
   "annee": "annales de décembre 2017 et 2018",
   "role": "Poutres, fatigue : droite de Goodman (p. 52), limite d'endurance σD mesurée (p. 44 et 84), coefficients d'influence KS, Ke et Kf (p. 59 à 63, 95).",
   "genre": "cours"
@@ -86,14 +86,14 @@
  {
   "numero": "IUT de Bordeaux (GMP), « Calculs de roulements »",
   "titre": "Calcul sur les roulements : durée de vie L10, fiabilité, charge équivalente, ensembles de roulements",
-  "annee": "non indiqué",
+  "annee": "",
   "role": "Roulements : durée de vie et ensembles (p. 10 à 22). Exemple du roulement 6405 (p. 19), vérifié dans les tests de l'application.",
   "genre": "cours"
  },
  {
   "numero": "IUT de Bordeaux (GMP), R3.05 ICM S3",
   "titre": "Liaison pivot par roulements : généralités et règles de montage",
-  "annee": "non indiqué",
+  "annee": "",
   "role": "Roulements : règles de montage et ajustements conseillés (p. 24 à 26).",
   "genre": "cours"
  },
@@ -107,42 +107,42 @@
  {
   "numero": "IUT de Bordeaux (GMP)",
   "titre": "Engrenages droits : relations",
-  "annee": "non indiqué",
+  "annee": "",
   "role": "Engrenages : géométrie, efforts, contrainte en pied de dent, train d'engrenages (p. 12 à 26).",
   "genre": "cours"
  },
  {
   "numero": "IUT de Bordeaux (GMP), R4.05 ICM S4",
   "titre": "Train épicycloïdal",
-  "annee": "non indiqué",
+  "annee": "",
   "role": "Trains épicycloïdaux : formule de Willis, conditions de montage (p. 12 à 19).",
   "genre": "cours"
  },
  {
   "numero": "IUT de Bordeaux (GMP), R5.05 ICM S5",
   "titre": "Frein – Embrayage",
-  "annee": "non indiqué",
+  "annee": "",
   "role": "Freins et embrayages : couple de freinage, synchronisation d'un embrayage (p. 8 à 20).",
   "genre": "cours"
  },
  {
   "numero": "IUT de Bordeaux (GMP), ICM S4",
   "titre": "Description et étude des chaînes de transmission de puissance",
-  "annee": "non indiqué",
+  "annee": "",
   "role": "Dimensionnement moteur : exemple de l'ascenseur, couple équivalent thermique (p. 17 et 18).",
   "genre": "cours"
  },
  {
   "numero": "IUT de Bordeaux (GMP), ICM",
   "titre": "Abaque de frettage",
-  "annee": "non indiqué",
+  "annee": "",
   "role": "Frettage : pression de contact, couple transmissible, contraintes dans l'arbre et le moyeu.",
   "genre": "cours"
  },
  {
   "numero": "IUT de Bordeaux (GMP), DDS",
   "titre": "Exercice 2.5 : DS S2, sans document",
-  "annee": "non indiqué",
+  "annee": "",
   "role": "Poutres : cas de contrôle des réactions et du moment fléchissant d'une équerre.",
   "genre": "cours"
  },

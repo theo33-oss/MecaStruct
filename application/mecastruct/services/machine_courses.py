@@ -126,7 +126,7 @@ def computeBearingSet(s: dict) -> dict:
     nG = int(s["nG"])
     Liso = bearings.isoReliableLife(s["LG"], nG)
     head = (
-        f"Ensemble de {len(durees)} roulement(s) : L_E = {LE:.0f} h ; guidage de {s['LG']:g} h avec "
+        f"Ensemble de {len(durees)} roulement{'s' if len(durees) > 1 else ''} : durée {LE:.0f} h ; guidage de {s['LG']:g} h avec "
         f"{nG} roulements iso-fiables : {Liso:.0f} h chacun"
     )
     rapport = [
@@ -288,13 +288,18 @@ def computePlanetary(s: dict) -> dict:
     checks = planetary.assemblyChecks(Z1, Z21, Z22, Z4, nSat)
     ok = all(c[2] for c in checks)
     head = f"Train épicycloïdal : rb = {rb:.4g}, {sortie} à {v[sortie]:.4g} tr/min, r = {r:.4g}"
+    head += " ; conditions de montage respectées" if ok else " ; conditions de montage non respectées"
+    zmin = gears.minTeeth(gears.ALPHA)
+    if min(Z1, Z21, Z22) < zmin:  # la couronne (denture intérieure) n'est pas concernée par le taillage
+        head += f" ; moins de {zmin} dents : déport de denture nécessaire contre l'interférence de taillage, à vérifier"
+        ok = None if ok else ok  # montage possible, mais pas « Conforme » sans déport
     rapport = [
         f"Raison basique : rb = −Z1·Z22/(Z21·Z4) = −{Z1}·{Z22}/({Z21}·{Z4}) = {rb:.4g}",
         f"Willis : ω_couronne − ω_PS = rb·(ω_planétaire − ω_PS) ; {s['bloque']} bloquée, "
         f"{s['entree']} à {s['Ne']:g} tr/min",
         f"Rapport de réduction r = ω_sortie/ω_entrée = {r:.4g}",
     ]
-    rapport += [f"Montage, {nom} = {val:g} : {'OK' if ok_ else 'NON'}" for nom, val, ok_ in checks]
+    rapport += [f"Montage, {nom} = {val:g} : {'admissible' if ok_ else 'non admissible'}" for nom, val, ok_ in checks]
     latex = [
         rf"r_b = \frac{{\omega_{{couronne}} - \omega_{{PS}}}}{{\omega_{{planétaire}} - \omega_{{PS}}}} = "
         rf"\frac{{-Z_1 Z_{{22}}}}{{Z_{{21}} Z_4}} = {rb:.4g}",
@@ -404,7 +409,7 @@ def defaultMotorInput() -> dict:
     """Exemple du cours (ascenseur, « Chaînes de transmission de puissance », p. 17-18) : 120 N·m en accélération,
     54 N·m en régime établi, 0 N·m au freinage ; moteur retenu : 63 N·m nominal, 126 N·m maxi, 1470 tr/min.
     Le cours ne donne pas les durées des phases. Accélération et freinage : vmax/γmax = 1/2 = 0,5 s (p. 17) ; régime
-    établi : 4,32 s, valeur déduite pour retrouver C_th = 61 N·m du cours (non imprimée).
+    établi : 4,32 s, valeur déduite pour retrouver Cth = 61 N·m du cours (non imprimée).
     """
     return {"Ca": 120.0, "ta": 0.5, "Cc": 54.0, "tc": 4.32, "Cfr": 0.0, "tfr": 0.5, "Cn": 63.0, "Cmax": 126.0,
             "Nmax": 1470.0, "Nreq": 1000.0, "Jm": 0.6, "Js": 1.2, "rs": 1.0}  # fmt: skip
@@ -423,7 +428,7 @@ def computeMotor(s: dict) -> dict:
     checks = transmission.motorChecks(Cth, Cpointe, s["Nreq"], {"Cn": s["Cn"], "Cmax": s["Cmax"], "Nmax": s["Nmax"]})
     J = transmission.reducedInertia(s["Jm"], [(s["Js"], s["rs"])])
     ok = all(c[3] for c in checks)
-    head = f"Moteur : C_th = {Cth:.4g} N·m, couple de pointe {Cpointe:g} N·m ({_verdict(ok)})"
+    head = f"Moteur : Cth = {Cth:.4g} N·m, couple de pointe {Cpointe:g} N·m ({_verdict(ok)})"
     rapport = [
         f"Couple équivalent thermique : √(Σ C²·t / Σ t) = {Cth:.4g} N·m sur {sum(t for _, t in phases):g} s de cycle",
         f"Inertie ramenée à l'arbre moteur : Jm + Js/rs² = {J:.4g} kg·m²",

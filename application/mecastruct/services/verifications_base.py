@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import math
 
+from mecastruct.core.nombres import nombre
+
 TOLERANCE = 1e-9
 
 # genre -> titre affiché, dans l'ordre d'affichage
@@ -25,21 +27,7 @@ GENRES: dict[str, str] = {
 
 def formater(x: float, chiffres: int = 6) -> str:
     """Nombre à la française avec `chiffres` chiffres significatifs : « 1 586,98 », « 1,2·10⁻⁵ »."""
-    if x is None or (isinstance(x, float) and math.isnan(x)):
-        return "–"
-    if x == 0:
-        return "0"
-    if math.isinf(x):
-        return "∞" if x > 0 else "−∞"
-    t = format(float(x), f".{chiffres}g")
-    if "e" in t:
-        mantisse, _, exposant = t.partition("e")
-        n = int(exposant)
-        sup = str(abs(n)).translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹"))
-        return (mantisse.replace(".", ",") + "·10" + ("⁻" if n < 0 else "") + sup).replace("-", "−")
-    entier, _, dec = t.lstrip("-").partition(".")
-    entier = f"{int(entier):,}".replace(",", " ")
-    return ("−" if t.startswith("-") else "") + entier + ("," + dec if dec else "")
+    return nombre(x, chiffres, entiers=False)
 
 
 def formater_ecart(ecart: float) -> str:

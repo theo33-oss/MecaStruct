@@ -773,7 +773,7 @@ def criteria(pr, Re, s=1.0, sigmaR=None) -> dict:
     sfR = _rapport(sigmaR, maxN)
 
     sc = _echelle(p, Re)
-    V = {True: "vérifié", False: "NON vérifié"}
+    V = {True: "vérifié", False: "non vérifié"}
     K = {True: r"\le", False: ">"}
     rep = [
         f"Contraintes principales : σI = {_fmt(_mpa(p[0], sc))} MPa ; σII = {_fmt(_mpa(p[1], sc))} MPa ; "

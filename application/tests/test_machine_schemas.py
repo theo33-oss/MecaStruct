@@ -94,7 +94,7 @@ def test_train_epicycloidal_monte_sans_chevauchement():
 
 def test_train_epicycloidal_signale_un_montage_impossible():
     fig = ms.planetaryTrain({**mc.defaultPlanetaryInput(), "nSat": 5})  # (15 + 33)/5 non entier
-    assert "Montage NON vérifié" in fig.layout.title.text
+    assert "Montage non vérifié" in fig.layout.title.text
     fig = ms.planetaryTrain({**mc.defaultPlanetaryInput(), "entree": "couronne"})  # bloqué = entrée
     assert "Couronne Z4 = 33 : bloquée" in " ".join(t.name for t in fig.data if t.name)
 

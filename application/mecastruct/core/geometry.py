@@ -301,13 +301,13 @@ def integral(sec: dict, mode: str | None = None) -> dict:
     notes = []
     R = None
     if mode == "symbolique" and not hasSymbolic():
-        notes.append("SymPy indisponible : repli sur l'intégration numérique (dblquad).")
+        notes.append("SymPy indisponible : repli sur l'intégration numérique.")
         mode = "numerique"
     if mode == "symbolique":
         try:
             R = _integrateSymbolic(prims)
         except Exception as err:  # repli numérique sur toute erreur SymPy, comme GeometryEngine.m
-            notes.append(f"Échec du calcul symbolique ({err}) : repli sur l'intégration numérique (dblquad).")
+            notes.append(f"Échec du calcul symbolique ({err}) : repli sur l'intégration numérique.")
             mode = "numerique"
     if R is None:
         R = _integrateNumeric(prims)
@@ -323,7 +323,7 @@ def integral(sec: dict, mode: str | None = None) -> dict:
     if symbolique:
         rep = ["Méthode B — intégration surfacique exacte (calcul symbolique SymPy, intégrales imbriquées)"]
     else:
-        rep = ["Méthode B — intégration surfacique numérique (dblquad, tolérance relative 1e-13)"]
+        rep = ["Méthode B — intégration surfacique numérique (tolérance relative 10⁻¹³)"]
     rep += [_describeSection(sec)] + notes
     rep.append(
         "Coordonnées (y, z) dans le repère O1 ; rectangles : dS = dy·dz ; disques et couronnes : dS = r·dr·dθ "
@@ -1585,7 +1585,7 @@ def _commonText(P: dict) -> tuple[list[str], list[str]]:
     rep.append(f"Constante de torsion : J = {_num(P['J'])} m⁴ — {P['Jmethod']}")
     rep.append(
         f"Cisaillement : k = {_num(P['k'])}, ky = {_num(P['ky'])} (source : {P['kSource']}) ; "
-        f"Jourawski kNum = {_num(sh['kNum'])}, énergie kyNum = {_num(sh['kyNum'])} ; kz = {_num(P['kz'])} (Tz)"
+        f"k par Jourawski = {_num(sh['kNum'])}, ky par l'énergie = {_num(sh['kyNum'])} ; kz = {_num(P['kz'])} (Tz)"
     )
     rep += sh["report"][1:]
     tex = [r"$I_x = I_{Gz} + I_{Gy} = " + _texNum(P["Ix"]) + r"\ \mathrm{m^4}$"]

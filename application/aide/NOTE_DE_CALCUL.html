@@ -35,7 +35,7 @@
 <main>
 
 <h1>Note de calcul — MecaStruct RdM</h1>
-<p>Cette note sert à <strong>valider le travail du logiciel</strong>. Pour chaque module, elle donne les hypothèses, les équations utilisées, les conditions aux limites, une démonstration rapide des formules et la fonction MATLAB qui les met en œuvre. Un relecteur peut ainsi vérifier trois choses : le modèle physique est adapté, les équations sont justes, et le code fait bien ce qui est écrit ici.</p>
+<p>Cette note sert à <strong>valider le travail du logiciel</strong>. Pour chaque module, elle donne les hypothèses, les équations utilisées, les conditions aux limites, une démonstration rapide des formules et la fonction Python qui les met en œuvre. Un relecteur peut ainsi vérifier trois choses : le modèle physique est adapté, les équations sont justes, et le code fait bien ce qui est écrit ici.</p>
 
 <div class="box toc"><strong>Sommaire</strong>
 <ol>
@@ -63,7 +63,7 @@
 <ol>
   <li>Lire les <a href="#hyp">hypothèses générales</a> : elles bornent le domaine de validité de tout le logiciel.</li>
   <li>Pour chaque module, comparer les équations de la note à celles de votre cours ou d'un manuel de référence.</li>
-  <li>Refaire à la main les cas de la section <a href="#cas">« Cas de validation »</a> : les valeurs attendues y sont données. Elles sont aussi vérifiées automatiquement par les tests (<code>run('tests/run_all_tests.m')</code>).</li>
+  <li>Refaire à la main les cas de la section <a href="#cas">« Cas de validation »</a> : les valeurs attendues y sont données. Elles sont aussi vérifiées automatiquement par les tests (<code>python -m pytest</code>).</li>
   <li>Lire les <a href="#limites">points à trancher</a> : ce sont les endroits où le logiciel suit une convention ou une valeur du cours qu'un relecteur peut vouloir changer.</li>
 </ol>
 <div class="warn"><strong>Principe de contrôle interne.</strong> Chaque grandeur importante est calculée par au moins deux méthodes indépendantes (analytique, intégrale, énergétique, matricielle). Le rapport de l'application affiche l'écart entre elles. Un écart non nul est un signal d'alerte sur le modèle ou sur le code.</div>
@@ -372,7 +372,7 @@ $$\sigma_{ij}=\lambda\,\mathrm{tr}(\varepsilon)\delta_{ij}+2\mu\,\varepsilon_{ij
 
 <h3>Tests automatiques</h3>
 <p>Tous les tests réussissent (un fichier de tests par moteur : GeometryEngine, BeamAndTrussSolver, SolicitationsEngine, TensorAndCriteriaEngine, DataManager, BucklingEngine, PlotEngine, MecaStruct_App). Les tests comparent les résultats aux formules ci-dessus. Ils vérifient aussi : analytique ≡ intégrale ($10^{-9}$), coupures ≡ intégrale, Ménabréa ≡ intégration, nœuds ≡ rigidités, $S\cdot C=I$ pour Hooke.</p>
-<p><code>run('tests/run_all_tests.m')</code></p>
+<p><code>python -m pytest</code></p>
 
 <!-- ================================================================== -->
 <h2 id="limites">16. Limites connues et points à trancher</h2>
@@ -397,16 +397,16 @@ $$\sigma_{ij}=\lambda\,\mathrm{tr}(\varepsilon)\delta_{ij}+2\mu\,\varepsilon_{ij
 <h2 id="code">17. Correspondance avec le code</h2>
 <table>
   <tr><th>Fichier</th><th>Contenu</th><th>Sections de cette note</th></tr>
-  <tr><td><code>DataManager.m</code></td><td>Matériaux, profilés, pressions de matage, abaques $K_t$, table de Mohr, fiches de formules, conversions d'unités</td><td>14</td></tr>
-  <tr><td><code>GeometryEngine.m</code></td><td>Sections : analytique, intégrale, tabulée, Jourawski (profil), facteurs de cisaillement</td><td>4</td></tr>
-  <tr><td><code>BeamAndTrussSolver.m</code></td><td>Poutres isostatiques et hyperstatiques, torseur de cohésion, treillis</td><td>3, 5, 6</td></tr>
-  <tr><td><code>SolicitationsEngine.m</code></td><td>Traction, cisaillement, matage, clavette, goupille, torsion, flexion, flèche, énergie, Mohr</td><td>5, 7–10</td></tr>
-  <tr><td><code>BucklingEngine.m</code></td><td>Flambage et courbe de stabilité</td><td>11</td></tr>
-  <tr><td><code>TensorAndCriteriaEngine.m</code></td><td>Tenseurs, Mohr, critères, Hooke, jauges, ponts, rosettes</td><td>12, 13</td></tr>
-  <tr><td><code>PlotEngine.m</code></td><td>Tracés uniquement, <strong>aucun calcul mécanique</strong></td><td>—</td></tr>
-  <tr><td><code>MecaStruct_App.m</code></td><td>Interface : convertit les unités, appelle les moteurs, affiche les résultats</td><td>—</td></tr>
+  <tr><td><code>core/data_manager.py</code></td><td>Matériaux, profilés, pressions de matage, abaques $K_t$, table de Mohr, fiches de formules, conversions d'unités</td><td>14</td></tr>
+  <tr><td><code>core/geometry.py</code></td><td>Sections : analytique, intégrale, tabulée, Jourawski (profil), facteurs de cisaillement</td><td>4</td></tr>
+  <tr><td><code>core/beam_solver.py, core/truss_solver.py</code></td><td>Poutres isostatiques et hyperstatiques, torseur de cohésion, treillis</td><td>3, 5, 6</td></tr>
+  <tr><td><code>core/solicitations.py</code></td><td>Traction, cisaillement, matage, clavette, goupille, torsion, flexion, flèche, énergie, Mohr</td><td>5, 7–10</td></tr>
+  <tr><td><code>core/buckling.py</code></td><td>Flambage et courbe de stabilité</td><td>11</td></tr>
+  <tr><td><code>core/tensors.py, core/hooke_gauges.py</code></td><td>Tenseurs, Mohr, critères, Hooke, jauges, ponts, rosettes</td><td>12, 13</td></tr>
+  <tr><td><code>plots/</code></td><td>Tracés uniquement, <strong>aucun calcul mécanique</strong></td><td>—</td></tr>
+  <tr><td><code>bureau/, pont/</code></td><td>Interface : convertit les unités, appelle les moteurs, affiche les résultats</td><td>—</td></tr>
 </table>
-<p>Les moteurs de calcul n'ont aucune dépendance à l'interface graphique : chacun se lance depuis la fenêtre de commande de MATLAB, avec des données en SI, ce qui permet de contrôler un résultat indépendamment de l'interface. Exemple :</p>
+<p>Les moteurs de calcul n'ont aucune dépendance à l'interface graphique : chacun se lance depuis la ligne de commande Python, avec des données en SI, ce qui permet de contrôler un résultat indépendamment de l'interface. Exemple :</p>
 <p><code>r = SolicitationsEngine.torsion(struct('Mt',500,'D',0.04,'G',73.08e9,'L',1,'Re',235e6,'s',1.5));</code></p>
 <p class="ref">Le détail des entrées et des sorties de chaque fonction est dans <code>docs/ARCHITECTURE.md</code>. Le texte source de la demande est dans <code>docs/CAHIER_DES_CHARGES.md</code>.</p>
 <p class="ref">MecaStruct RdM : application de Théo Brun, basée sur son cours de Résistance des Matériaux. Sources détaillées : <code>README.md</code>, section « Auteur et sources ».</p>

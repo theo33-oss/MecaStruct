@@ -18,11 +18,11 @@ _ARRACHEMENT = ("arrachement des filets : aires cisaillées de FED-STD-H28/2B, r
 SOURCES: dict[str, str] = {
     "rlt": (
         f"Source : {_ROULEMENTS}, p. 11 à 19. L'exemple du cours (p. 19) prend Y = 1,31, borne de la table, et annonce "
-        "L10 = 185,3 M tours : ce résultat est celui d'un roulement de C = 61,8 kN, pas de C = 35,8 kN (36,0 M tours). "
-        "Le cours écrit aussi e = 0,0265 pour 0,2657 et Y = 1,59 pour 1,66 (p. 18) : coquilles du cours, ici e et Y sont "
-        "interpolés correctement."
+        "L10 = 185,3 M tours : ce résultat correspond à C = 61,8 kN ; avec C = 35,8 kN, on trouve 36,0 M tours. "
+        "Le cours écrit aussi e = 0,0265 pour 0,2657 et Y = 1,59 pour 1,66 (p. 18) . Ici, e et Y sont "
+        "interpolés."
     ),
-    "rlt_ens": f"Source : {_ROULEMENTS}, p. 12. La formule imprimée de l'ensemble iso-fiable contient une coquille (25000 au lieu de 15000).",
+    "rlt_ens": f"Source : {_ROULEMENTS}, p. 12. Ensemble iso-fiable : la valeur à retenir est 15000 (et non 25000).",
     "rlt_regle": "Source : cours « Liaison pivot par roulements » (R3.05 ICM S3, IUT de Bordeaux), p. 24 à 26.",
     "eng": (
         "Source : cours « Engrenages droits, relations » (IUT de Bordeaux), p. 14 à 26. Les efforts « Fn12 » et « F12 » du "
@@ -79,7 +79,7 @@ SOURCES: dict[str, str] = {
     "hoo": (
         "Source : cours Continuum Mechanics (Université de Bordeaux, 2025), lecture 6. Ordre des cisaillements de la "
         "matrice : xx, yy, zz, yz, xz, xy ; le cours range 11, 22, 33, 12, 13, 23 (diapos 18-19), donc son C44 est la "
-        "case xy ici. Jauges et rosettes : formules classiques de l'extensométrie, sans cours de référence."
+        "case xy ici. Jauges et rosettes : formules classiques de l'extensométrie (Vishay TN-515, voir les sources en ligne)."
     ),
     "jau": "Formules classiques de l'extensométrie (jauge de Bridgman, pont de Wheatstone, rosettes) : aucun cours du dossier de référence ne les traite.",
     "beam": (

@@ -82,7 +82,7 @@ def test_cas_readme_moment_contrainte_fleche(dm):
 def test_computeBeam_renvoie_les_cles_du_contrat(dm):
     r = computeBeam(defaultBeamInput(), dm)
     assert set(r) == {"model", "sol", "defl", "energy", "check", "status", "unreliable", "rapport", "tables"}
-    assert r["status"].startswith("h = 0 (isostatique) — f max = ")
+    assert r["status"].startswith("h = 0 (isostatique) ; f max = ")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -211,13 +211,13 @@ def test_verdict_non_verifie_par_le_tranchant(dm):
     assert sh["VEd"] == pytest.approx(360e3, rel=1e-9)
     assert sh["ratio"] == pytest.approx(1.67, abs=5e-3)
     assert not r["check"]["ok"]
-    assert "NON vérifié" in r["status"] and "VEd/Vpl,Rd = 1.67" in r["status"]
+    assert "non vérifié" in r["status"] and "VEd/Vpl,Rd = 1.67" in r["status"]
     assert "NE résiste PAS au tranchant" in r["rapport"][0]
-    assert r["tables"]["Contraintes"]["Valeur"].iloc[-1] == "NON vérifié"
+    assert r["tables"]["Contraintes"]["Valeur"].iloc[-1] == "non vérifié"
     ec3, _ = checkEurocode(s, dm, "poutre")
     assert sh["Vpl"] == pytest.approx(ec3["Vpl"], rel=1e-12), "Même Vpl,Rd que l'Eurocode 3."
     s["combo"] = [{"name": "ELU", "gG": 1.0, "gQ": 1.0, "gW": 0.0, "gS": 0.0}]
-    assert computeCombinations(s, dm)["Résistance"].iloc[0] == "NON vérifié"
+    assert computeCombinations(s, dm)["Résistance"].iloc[0] == "non vérifié"
 
 
 def test_section_saisie_a_la_main_tranchant_jourawski(dm):

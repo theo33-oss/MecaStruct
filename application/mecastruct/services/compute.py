@@ -305,7 +305,7 @@ def defaultTrussInput() -> dict:
         "S": 500.0,
         "Re": _materiau(dm, "S235", ["Re"])["Re"],
         "s": 1.5,
-        "Imin": 200000.0,  # mm⁴ : tube Ø60 × 3 environ (S = 500 mm²) ; 0 = flambage non vérifié
+        "Imin": 200000.0,  # mm⁴ : tube Ø60 × 3 environ (S = 500 mm²) ; 0 = flambage non contrôlé
         "scale": 0.0,
         "nodes": [
             {"name": "A", "x": 0.0, "y": 0.0},
@@ -416,8 +416,8 @@ def computeTruss(saisie: dict, dm: DataManager) -> dict:
     Re, sec, Imin = float(saisie.get("Re", 235.0)), float(saisie.get("s", 1.5)), float(saisie.get("Imin", 0.0))
     chk = design_checks.trussBars(tsol["N"], tsol["L0"], truss["S"], truss["E"], toSI(Re, "MPa"), sec, toSI(Imin, "mm^4"))
     sansFlambage = bool(chk["comprimees"].any() and not chk["flambageVerifie"])
-    ok = chk["ok"] if not (chk["ok"] and sansFlambage) else None  # flambage non vérifié : pas de « vérifié » complet
-    verdict = ("barres NON vérifiées" if not chk["ok"] else "contrainte vérifiée, flambage non vérifié (Imin = 0)"
+    ok = chk["ok"] if not (chk["ok"] and sansFlambage) else None  # flambage non contrôlé : pas de « vérifié » complet
+    verdict = ("barres non vérifiées" if not chk["ok"] else "contrainte vérifiée, flambage non contrôlé (Imin = 0)"
                if sansFlambage else "barres vérifiées")  # fmt: skip
     tables["Vérification des barres"] = pd.DataFrame(
         {
@@ -429,7 +429,7 @@ def computeTruss(saisie: dict, dm: DataManager) -> dict:
             "Taux σ": chk["tauxSigma"],
             "Charge critique d'Euler (kN)": chk["Pcr"] / 1e3,
             "Taux de flambage": chk["tauxFlambage"],
-            "Résultat": ["OK" if a and bool(b) else "NON" for a, b in zip(chk["okSigma"], chk["okFlambage"], strict=True)],
+            "Résultat": ["Admissible" if a and bool(b) else "Non admissible" for a, b in zip(chk["okSigma"], chk["okFlambage"], strict=True)],
         }
     )
     entete = [
@@ -440,15 +440,15 @@ def computeTruss(saisie: dict, dm: DataManager) -> dict:
     ]
     entete.append(
         f"Vérification : σ ≤ Re/s = {Re:g}/{sec:g} = {Re / sec:.5g} MPa ; flambage d'Euler des barres comprimées "
-        + (f"(articulées aux deux bouts, Imin = {Imin:g} mm⁴) : {verdict}" if chk["flambageVerifie"] else "non vérifié (Imin = 0)")
+        + (f"(articulées aux deux bouts, Imin = {Imin:g} mm⁴) : {verdict}" if chk["flambageVerifie"] else "non contrôlé (Imin = 0)")
     )
     result = {
         "truss": truss,
         "tsol": tsol,
         "check": chk,
-        "rapport": _rapport(entete, [("=== Démarche (moteur, SI) ===", tsol["report"])]),
+        "rapport": _rapport(entete, [("=== Démarche en unités SI ===", tsol["report"])]),
     }
-    status = f"h = {tsol['h']} ({hTxt}) — |N|max = {nMax / 1e3:.4g} kN — {verdict}"
+    status = f"h = {tsol['h']} ({hTxt}) ; |N|max = {nMax / 1e3:.4g} kN ; {verdict}"
     return {"result": result, "tables": tables, "status": status, "ok": ok}
 
 
@@ -608,14 +608,16 @@ def computeTraction(saisie: dict, dm: DataManager) -> dict:
         f"ΔL = {vals[0] * 1e3:.5g} mm (analytique) / {vals[1] * 1e3:.5g} mm (intégrale) / "
         f"{vals[2] * 1e3:.5g} mm (énergétique)"
     ]
-    result = {**r, "x": x, "Sx": Sx, "rapport": _rapport(entete, [("=== Démarche (moteur, SI) ===", r["report"])])}
+    result = {**r, "x": x, "Sx": Sx, "rapport": _rapport(entete, [("=== Démarche en unités SI ===", r["report"])])}
     return {
         "result": result,
         "tables": tables,
-        "status": f"σmax = {fromSI(r['sigmaMax'], 'MPa'):.4g} MPa ({_okText(r['okResistance'])}) — "
+        "status": f"σmax = {fromSI(r['sigmaMax'], 'MPa'):.4g} MPa ({_okText(r['okResistance'])}) ; "
         f"ΔL = {vals[1] * 1e3:.4g} mm",
     }
 
+
+_REGIMES = {"euler": "d'Euler", "rankine": "de Rankine", "compression": "de compression simple"}
 
 # ------------------------------------------------------------------------------- Cisaillement & matage
 
@@ -697,7 +699,7 @@ def computeShear(saisie: dict, dm: DataManager) -> dict:
     return {
         "result": result,
         "tables": tables,
-        "status": f"τmax = {r['tauMax'] / 1e6:.4g} MPa ({_okText(r['ok'])}) — P = {b['P'] / 1e6:.4g} MPa "
+        "status": f"τmax = {r['tauMax'] / 1e6:.4g} MPa ({_okText(r['ok'])}) ; P = {b['P'] / 1e6:.4g} MPa "
         f"({_okText(b['ok'])})",
     }
 
@@ -835,7 +837,7 @@ def computeTorsion(saisie: dict, dm: DataManager) -> dict:
         ("Énergie U", r["U"], "J"),
     ]
     return {
-        "result": {**r, "rapport": _rapport([head], [("=== Démarche (moteur, SI) ===", r["report"])])},
+        "result": {**r, "rapport": _rapport([head], [("=== Démarche en unités SI ===", r["report"])])},
         "tables": {"Synthèse": _kvTable(rows)},
         "status": head,
     }
@@ -907,7 +909,7 @@ def computeBending(saisie: dict, dm: DataManager) -> dict:
             "sec": sec,
             "P": P,
             "bend": bend,
-            "rapport": _rapport(entete, [("=== Démarche (moteur, SI) ===", bend["report"])]),
+            "rapport": _rapport(entete, [("=== Démarche en unités SI ===", bend["report"])]),
         },
         "tables": {"Synthèse": _kvTable(rows)},
         "status": head,
@@ -979,7 +981,7 @@ def computeBuckling(saisie: dict, dm: DataManager) -> dict:
         ("Padm = Pcrit/s", b["Padm"] / 1e3, "kN"),
     ]
     head = (
-        f"λ = {b['lambda']:.4g} (λlim = {b['lambdaLim']:.4g}) : régime {b['regime']} — "
+        f"λ = {b['lambda']:.4g} (λlim = {b['lambdaLim']:.4g}) : régime {_REGIMES.get(b['regime'], b['regime'])}, "
         f"Pcrit = {b['Pcrit'] / 1e3:.5g} kN, Padm = {b['Padm'] / 1e3:.5g} kN"
     )
     if math.isfinite(b["P"]):
@@ -988,8 +990,8 @@ def computeBuckling(saisie: dict, dm: DataManager) -> dict:
             ("σ appliquée", b["sigmaApplied"] / 1e6, "MPa"),
             ("Stabilité (P ≤ Padm)", bool(b["ok"]), ""),
         ]
-        head += f" — P = {b['P'] / 1e3:.5g} kN : {_okText(bool(b['ok']))}"
-    blocs = [("=== Démarche (moteur, SI) ===", b["report"]), ("=== Courbe de stabilité ===", c["report"])]
+        head += f" ; P = {b['P'] / 1e3:.5g} kN : {_okText(bool(b['ok']))}"
+    blocs = [("=== Démarche en unités SI ===", b["report"]), ("=== Courbe de stabilité ===", c["report"])]
     result = {"analysis": b, "curve": c}
     if F.get("ec3"):  # Eurocode 3 en plus d'Euler/Rankine : courbe choisie par l'utilisateur (tableau 6.2 non appliqué)
         pe = {"E": p["E"], "fy": p["Re"], "A": p["S"], "I": b["Imin"], "Lcr": b["Lp"], "curve": F.get("courbe", "b"),
@@ -1006,7 +1008,7 @@ def computeBuckling(saisie: dict, dm: DataManager) -> dict:
             ("EC3 : χ", e["chi"], "-"),
             ("EC3 : Nb,Rd = χ·A·fy/γM1", e["NbRd"] / 1e3, "kN"),
         ]
-        head += f" — Nb,Rd (EC3) = {e['NbRd'] / 1e3:.5g} kN, χ = {e['chi']:.4g}"
+        head += f" ; Nb,Rd (EC3) = {e['NbRd'] / 1e3:.5g} kN, χ = {e['chi']:.4g}"
         if e["ok"] is not None:
             rows += [("EC3 : NEd/Nb,Rd", e["ratio"], "-"), ("Stabilité EC3 (NEd ≤ Nb,Rd)", bool(e["ok"]), "")]
             head += f", NEd/Nb,Rd = {e['ratio']:.4g} : {_okText(bool(e['ok']))}"
@@ -1138,7 +1140,7 @@ def computeTensor(saisie: dict, dm: DataManager) -> dict:
         ),
     }
     status = (
-        f"σI = {p3[0] / 1e6:.4g} MPa, σIII = {p3[2] / 1e6:.4g} MPa — VM = {cr['sigmaEqVM'] / 1e6:.4g} MPa "
+        f"σI = {p3[0] / 1e6:.4g} MPa, σIII = {p3[2] / 1e6:.4g} MPa ; VM = {cr['sigmaEqVM'] / 1e6:.4g} MPa "
         f"({_okText(cr['okVM'])})"
     )
     return {"result": result, "tables": tables, "status": status}

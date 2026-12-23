@@ -37,10 +37,11 @@ def catalogue(_s):
     """Catégories de matériaux, familles de profilés et table de matage."""
     base = dm()
     t = base.BearingPressures
+    t = t.assign(Pmin=t["Pmin"] / 1e6, Pmax=t["Pmax"] / 1e6)  # base en Pa, page en MPa
     return {
         "categories": sorted(base.Materials["Category"].dropna().unique()),
         "familles": base.listProfileFamilies(),
-        "matage": t.drop(columns=[c for c in t.columns if c not in ("Liaison", "Conditions", "Pmin", "Pmax", "Note")]),
+        "matage": t[["Liaison", "Conditions", "Pmin", "Pmax", "Note"]].rename(columns={"Pmin": "Pmin (MPa)", "Pmax": "Pmax (MPa)"}),
         "utilisateur": [n for n in base.Materials.loc[base.Materials["IsUser"], "Name"]],
     }
 
@@ -55,7 +56,7 @@ def materiaux(s):
         vue = vue[vue["Name"].str.contains(recherche, case=False, regex=False)]
     return pd.DataFrame({
         "Nom": vue["Name"], "Catégorie": vue["Category"], "E (GPa)": vue["E"] / 1e9, "G (GPa)": vue["G"] / 1e9,
-        "ν (-)": vue["nu"], "Re (MPa)": vue["Re"] / 1e6, "Rm (MPa)": vue["Rm"] / 1e6, "α (1e-6/°C)": vue["alpha"] * 1e6,
+        "ν": vue["nu"], "Re (MPa)": vue["Re"] / 1e6, "Rm (MPa)": vue["Rm"] / 1e6, "α (10⁻⁶/°C)": vue["alpha"] * 1e6,
         "ρ (kg/m³)": vue["rho"], "Ajouté par": vue["Author"], "Note": vue["Note"],
     })  # fmt: skip
 

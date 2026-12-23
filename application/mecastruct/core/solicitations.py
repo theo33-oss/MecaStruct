@@ -123,7 +123,7 @@ def _seTs(v: float) -> str:
 
 def _seOk(ok) -> str:
     """Verdict en texte."""
-    return "vérifiée" if ok else "NON vérifiée"
+    return "vérifiée" if ok else "non vérifiée"
 
 
 # ----------------------------------------------------------------- intégrales de Castigliano

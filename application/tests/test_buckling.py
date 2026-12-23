@@ -256,7 +256,7 @@ def test_verification_d_un_effort_applique():
     assert any("VÉRIFIÉ" in ligne for ligne in r["report"])
     r = buckling.analyze(base(s=2, P=1.1 * Padm))
     assert r["ok"] is False
-    assert any("NON VÉRIFIÉ" in ligne for ligne in r["report"])
+    assert any("non vérifié" in ligne for ligne in r["report"])
     # effort négatif (convention N < 0 en compression) : |P| retenu
     r = buckling.analyze(base(s=2, P=-0.5 * Padm))
     assert r["ok"] is True

@@ -68,26 +68,14 @@
 <!-- ============================================================ -->
 <h2 id="lancer">1. Lancer l'application</h2>
 <ol>
-  <li>Ouvrez MATLAB (R2025b, testé). Le <em>Symbolic Math Toolbox</em> est facultatif : sans lui, l'application calcule en numérique.</li>
-  <li>Placez le dossier courant de MATLAB sur <code>5_MecaStruct_RdM_Pro</code>.</li>
-  <li>Tapez dans la fenêtre de commande :<br><code>app = MecaStruct_App();</code></li>
+  <li>Installez MecaStruct avec l'installateur Windows (page Releases du projet), puis lancez « MecaStruct RdM » depuis le menu Démarrer. Le site en ligne s'utilise sans installation.</li>
+  <li>Choisissez une famille dans le menu du haut, puis une page.</li>
 </ol>
-<p>À l'ouverture, chaque onglet est déjà rempli avec un <strong>exemple d'école</strong>. Cliquez sur <strong>Calculer</strong> pour voir le résultat, puis modifiez les valeurs pour votre propre problème. Le bouton <strong>Recharger l'exemple</strong> remet les valeurs de départ.</p>
-<p>Pour vérifier que tout fonctionne : <code>run('tests/run_all_tests.m')</code> (tous les tests doivent réussir).</p>
+<p>À l'ouverture, chaque page est déjà remplie avec un <strong>exemple d'école</strong>. Cliquez sur <strong>Calculer</strong> pour voir le résultat, puis modifiez les valeurs pour votre propre problème. Le bouton <strong>Charger l'exemple</strong> remet les valeurs de départ.</p>
 
 <!-- ============================================================ -->
 <h2 id="interface">2. Comprendre l'écran</h2>
-<figure>
-  <img src="img/03_poutre_sollicitations.png" alt="Onglet Poutres : saisie à gauche, diagrammes au centre, formulaire à droite">
-  <figcaption>L'écran a toujours la même organisation en trois colonnes, ici dans l'onglet Poutres.</figcaption>
-</figure>
-<table>
-  <tr><th>Zone</th><th>Contenu</th></tr>
-  <tr><td><strong>Gauche : saisie</strong></td><td>Données du problème (dimensions, matériau, charges) et boutons <em>Calculer</em> et <em>Recharger l'exemple</em>. Les tableaux (appuis, forces, nœuds) ont des boutons <em>Ajouter</em> et <em>Supprimer la sélection</em>.</td></tr>
-  <tr><td><strong>Centre haut : graphiques</strong></td><td>Une ligne de résumé (le résultat clé et la mention vérifié ou NON vérifié), puis des onglets de tracés. <em>Exporter PNG</em> et <em>Exporter PDF</em> enregistrent le tracé affiché.</td></tr>
-  <tr><td><strong>Centre bas : rapport</strong></td><td>Le calcul détaillé étape par étape, avec les formules et les valeurs en unités SI. C'est la partie à lire pour comprendre ou recopier un calcul.</td></tr>
-  <tr><td><strong>Droite : formulaire rapide</strong></td><td>La fiche de cours de l'onglet affiché : formules, signification de chaque lettre, unités. Le menu déroulant permet d'ouvrir une autre fiche.</td></tr>
-</table>
+<p>Chaque page présente les données à saisir, le bouton <strong>Calculer</strong>, puis le verdict, les tableaux, les graphiques et la démarche du calcul avec les formules et les valeurs. La page « Formulaire rapide » rappelle les formules et la signification de chaque lettre.</p>
 <div class="box note"><strong>Unités de saisie.</strong> Dimensions de section en mm, longueurs de poutre en m, forces en kN, moments en kN·m, charges réparties en kN/m, E et G en GPa, contraintes en MPa, déformations en µdéf (10⁻⁶). L'application convertit tout en SI (N, m, Pa) avant de calculer, et le rapport affiche les deux.</div>
 
 <!-- ============================================================ -->

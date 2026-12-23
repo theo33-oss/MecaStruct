@@ -16,6 +16,7 @@ from plotly.subplots import make_subplots
 
 from mecastruct.core import beam_solver, buckling, frame3d, geometry
 from mecastruct.core.data_manager import sectionPresets
+from mecastruct.core.nombres import texte_fr
 from mecastruct.core.pp import asPP
 from mecastruct.core.units import fromSI
 from mecastruct.core.utils import load_json
@@ -88,8 +89,8 @@ def _explications(tab: str, saisie: dict, calc: dict) -> list[dict]:
             lignes.append({"titre": row["label"]})
             continue
         ecart, ok = validation_report.explanationVerdict(row)
-        note = (f"Concorde avec le solveur : {row['solver']:.6g} {row['unit']}" if ok
-                else f"Écart avec le solveur : {ecart:.3g} {row['unit']} (solveur : {row['solver']:.6g})")  # fmt: skip
+        note = texte_fr(f"Concorde avec le solveur : {row['solver']:.6g} {row['unit']}" if ok
+                        else f"Écart avec le solveur : {ecart:.3g} {row['unit']} (solveur : {row['solver']:.6g})")  # fmt: skip
         lignes.append({"label": row["label"], "latex": row["latex"], "note": note, "ok": bool(ok)})
     return lignes
 
@@ -370,7 +371,7 @@ def poutreEurocode(s):
     source = "enveloppe" if s["ecsrc"] == "enveloppe" else "poutre"
     e, T = beam_design.checkEurocode(s, dm(), source)
     if not e["okAll"]:
-        verdict, ok = "NON vérifié", False
+        verdict, ok = "non vérifié", False
     elif e["pondere"]:
         verdict, ok = "vérifié", True
     else:  # efforts non pondérés : pas de verdict « vérifié »
@@ -387,7 +388,7 @@ def poutreFatigue(s):
     _securite(s)
     r, T = beam_design.checkFatigue(s, dm())
     ok = r["n"] >= s["s"]
-    return _complement(f"Fatigue (Goodman) : n = {r['n']:.3g} pour s = {s['s']:.3g} ({'vérifié' if ok else 'NON vérifié'})", ok, {"Fatigue": T},
+    return _complement(f"Fatigue (Goodman) : n = {r['n']:.3g} pour s = {s['s']:.3g} ({'vérifié' if ok else 'non vérifié'})", ok, {"Fatigue": T},
                        crit=_figure(lambda: criteres.fatigue(r, s["s"])))  # fmt: skip
 
 
@@ -645,7 +646,7 @@ def transfertEfforts(s):
     """Efforts de la poutre (N, Mfz, Mfy, Ty) → Sections ou Flexion, en s ou au point le plus sollicité."""
     res = beam_services.computeBeam(s["beam"], dm())
     cible = beam_design.loadFromBeam(s["cible"], res, s["key"], s["mode"])
-    note = "Résultats NON fiables (hyperstatique, Iyz ≠ 0). " if res["unreliable"] else ""
+    note = "Résultats non fiables (hyperstatique, Iyz ≠ 0). " if res["unreliable"] else ""
     info = (f"{note}Efforts lus sur la poutre en s = {cible['s0']:.4g} m : N = {cible['N']:.4g} kN, "
             f"Mfz = {cible['Mfz']:.4g} kN·m, Mfy = {cible['Mfy']:.4g} kN·m.")  # fmt: skip
     return {"cible": cible, "info": info}
@@ -819,7 +820,7 @@ def _formulaires() -> dict:
             "groupes": [
                 groupe("Matériau et section", liste("mat", "Matériau", noms), nb("E", "E", "GPa"), nb("Re", "Re", "MPa", 0.0),
                        nb("S", "S, aire d'une barre", "mm²", 0.0),
-                       nb("Imin", "Imin, moment quadratique minimal d'une barre (0 = flambage non vérifié)", "mm⁴", 0.0,
+                       nb("Imin", "Imin d'une barre (0 : flambage non contrôlé)", "mm⁴", 0.0,
                           aide="Toutes les barres ont la même section. Sert au flambage d'Euler des barres comprimées (barre articulée aux deux bouts). Tube Ø60 × 3 : environ 200 000 mm⁴."),
                        nb("s", "Coefficient de sécurité s", "", 1.0, aide="On exige σ ≤ Re / s et |N| ≤ Pcr / s (typiquement 1,5 à 3)."),
                        nb("scale", "Amplification de la déformée (0 = auto)", "", 0.0)),
@@ -875,7 +876,7 @@ def _formulaires_rdm() -> dict:
                        si(tableau("rects", "Rectangles pleins (repère O1, coin bas-gauche)", [col(k, f"{k} (mm)") for k in ("z1", "z2", "y1", "y2")]), "type", "composite"),
                        si(tableau("holes", "Trous rectangulaires", [col(k, f"{k} (mm)") for k in ("z1", "z2", "y1", "y2")]), "type", "composite")),
                 groupe("Matériau, méthode et efforts pour σ(y) et τ(y)",
-                       liste("mode", "Méthode intégrale", ["symbolique", "numerique"], etiquettes=["symbolique (int)", "numérique (integral2)"]),
+                       liste("mode", "Méthode intégrale", ["symbolique", "numerique"], etiquettes=["exacte", "numérique"]),
                        liste("mat", "Matériau", noms),
                        nb("N", "N : traction > 0", "kN"), nb("Mfz", "Mfz : plan (x, y), fibres du haut comprimées si > 0", "kN·m"),
                        nb("Mfy", "Mfy : plan (x, z), fibres z > 0 tendues si > 0", "kN·m"), nb("Ty", "Ty : tranchant en y", "kN"),

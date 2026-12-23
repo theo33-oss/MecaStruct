@@ -13,6 +13,7 @@ import math
 import re
 from dataclasses import dataclass, field
 
+from mecastruct.core import nombres
 from mecastruct.services.export_texte import nombre
 
 VERDICTS = {
@@ -216,11 +217,10 @@ def causes(cle: str, c: dict) -> list[str]:
 
 
 def nf(x, chiffres: int = 3) -> str:
-    """Nombre à `chiffres` chiffres significatifs, virgule décimale, sans notation scientifique pour les valeurs courantes."""
+    """Nombre à `chiffres` chiffres significatifs (core/nombres.py) ; « ∞ » pour une valeur sans borne."""
     if not isinstance(x, (int, float)) or not math.isfinite(x):
         return "∞"
-    v = float(f"{x:.{chiffres}g}")
-    return (str(int(v)) if v == int(v) and abs(v) < 1e15 else repr(v)).replace(".", ",")
+    return nombres.nombre(float(f"{x:.{chiffres}g}"), 12)
 
 
 def reserve(taux: float) -> str:
@@ -298,7 +298,7 @@ def construire(cle: str, criteres: list[dict], ok: bool | None, saisie: dict | N
                   else f"Revoir la charge ou les dimensions pour « {nom} ».")  # fmt: skip
         d.cause, d.nom_cause = causes(cle, pire_ko), nom
     elif niveau == "ok":
-        action = "Aucune action requise : tous les critères sont admissibles."
+        action = "Tous les critères sont respectés."
     elif niveau == "info":
         action = "Ce calcul donne des valeurs, sans critère de conformité."
     d.action = action

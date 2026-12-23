@@ -23,7 +23,7 @@
     "Rm": 3.4E+8,
     "alpha": 1.2E-5,
     "rho": 7850,
-    "Note": "Eurocode 3 : E = 210 GPa, ν = 0,3, α = 12e-6 /°C, Re = 235 MPa, Rm = 340 MPa (plage du cours : Re = 185 à 355 MPa, Rm = 290 à 490 MPa). ρ : valeur usuelle. G calculé par G = E/(2(1+ν)). Rm = 340 MPa gardé (valeur de la base MATLAB d'origine, vérifiée par un test golden) : l'EN 10025-2 et l'EN 1993-1-1 (tableau 3.1) donnent Rm = 360 MPa, donc 340 MPa est du côté prudent.",
+    "Note": "Eurocode 3 : E = 210 GPa, ν = 0,3, α = 12e-6 /°C, Re = 235 MPa, Rm = 340 MPa (plage du cours : Re = 185 à 355 MPa, Rm = 290 à 490 MPa). ρ : valeur usuelle. G calculé par G = E/(2(1+ν)). Rm = 340 MPa, valeur prudente ; l'EN 10025-2 et l'EN 1993-1-1 (tableau 3.1) donnent 360 MPa.",
     "IsUser": false,
     "Author": "Base fournie"
   },
@@ -37,7 +37,7 @@
     "Rm": 4.3E+8,
     "alpha": 1.2E-5,
     "rho": 7850,
-    "Note": "Eurocode 3 : E = 210 GPa, ν = 0,3, α = 12e-6 /°C, Re = 275 MPa, Rm = 430 MPa (plage du cours : Re = 185 à 355 MPa, Rm = 290 à 490 MPa). Rm : EN 1993-1-1 tableau 3.1 et EN 10025-2, épaisseur t ≤ 40 mm (410 MPa de 40 à 80 mm) ; l'ancienne valeur était 410 MPa. ρ : valeur usuelle. G calculé par G = E/(2(1+ν)).",
+    "Note": "Eurocode 3 : E = 210 GPa, ν = 0,3, α = 12e-6 /°C, Re = 275 MPa, Rm = 430 MPa (plage du cours : Re = 185 à 355 MPa, Rm = 290 à 490 MPa). Rm : EN 1993-1-1 tableau 3.1 et EN 10025-2, épaisseur t ≤ 40 mm (410 MPa de 40 à 80 mm). ρ : valeur usuelle. G calculé par G = E/(2(1+ν)).",
     "IsUser": false,
     "Author": "Base fournie"
   },
@@ -107,7 +107,7 @@
     "Rm": 3.0E+8,
     "alpha": 2.3E-5,
     "rho": 2640,
-    "Note": "Valeurs corrigées : le support de cours donne E = 90 GPa et G = 32 GPa, incohérents avec les alliages d'aluminium (E ≈ 70 à 74 GPa). Retenu : E = 70 GPa, G = 27 GPa, ν = 0,3, α = 23e-6 /°C (EN 1999-1-1, §3.2.5). Re = 200 MPa et Rm = 300 MPa : bornes basses du cours (200 à 220 et 300 à 320 MPa). ρ : valeur usuelle.",
+    "Note": "Le support de cours donne E = 90 GPa et G = 32 GPa, incohérents avec les alliages d'aluminium (E ≈ 70 à 74 GPa). Retenu : E = 70 GPa, G = 27 GPa, ν = 0,3, α = 23e-6 /°C (EN 1999-1-1, §3.2.5). Re = 200 MPa et Rm = 300 MPa : bornes basses du cours (200 à 220 et 300 à 320 MPa). ρ : valeur usuelle.",
     "IsUser": false,
     "Author": "Base fournie"
   },
@@ -121,7 +121,7 @@
     "Rm": 9.0E+8,
     "alpha": 8.6E-06,
     "rho": 4430,
-    "Note": "Valeurs corrigées : le support de cours donne Re = 100 à 120 MPa et Rm = 300 à 350 MPa, valeurs d'un titane non allié. Retenu pour le TA6V recuit : Re = 830 MPa et Rm = 900 MPa (minima usuels ; le rapport « Propriétés mécaniques des matériaux RDM » donne 900 et 950 MPa). E = 110 GPa et α = 8,6e-6 /°C : rapport et tableur des coefficients de dilatation (l'ancienne valeur était E = 116 GPa et α = 9e-6). ν = 0,34 et ρ : valeurs usuelles. G calculé par G = E/(2(1+ν)). Re et Rm sont des minima garantis (ASTM B265 / B348 grade 5 : Rm ≥ 895 MPa, Rp0,2 ≥ 828 MPa), comme les autres valeurs de la base ; les valeurs typiques sont plus hautes (Re 880 à 920 MPa).",
+    "Note": "Le support de cours donne Re = 100 à 120 MPa et Rm = 300 à 350 MPa, valeurs d'un titane non allié. Retenu pour le TA6V recuit : Re = 830 MPa et Rm = 900 MPa (minima usuels ; le rapport « Propriétés mécaniques des matériaux RDM » donne 900 et 950 MPa). E = 110 GPa et α = 8,6e-6 /°C : rapport et tableur des coefficients de dilatation. ν = 0,34 et ρ : valeurs usuelles. G calculé par G = E/(2(1+ν)). Re et Rm sont des minima garantis (ASTM B265 / B348 grade 5 : Rm ≥ 895 MPa, Rp0,2 ≥ 828 MPa), comme les autres valeurs de la base ; les valeurs typiques sont plus hautes (Re 880 à 920 MPa).",
     "IsUser": false,
     "Author": "Base fournie"
   },
@@ -177,7 +177,7 @@
     "Rm": 4.3E+8,
     "alpha": 1.93E-05,
     "rho": 8400,
-    "Note": "Cours : G = 34 GPa (laiton). CW614N, laiton de décolletage, barre état R430 (fiche Euralliage « CuZn39Pb3 ») : Rm = 430 MPa, Rp0,2 ≈ 250 MPa (valeur indicative de la fiche, mise entre parenthèses), ρ = 8,4 g/cm³. α = 19,3e-6 /°C : tableur « Coefficients de dilatation thermique linéaire » (2026), fabricant MSM (l'ancienne valeur était 20,9). E = 96 GPa (mesuré à 98 GPa en TP de flexion) et ν = 0,37 : valeurs usuelles.",
+    "Note": "Cours : G = 34 GPa (laiton). CW614N, laiton de décolletage, barre état R430 (fiche Euralliage « CuZn39Pb3 ») : Rm = 430 MPa, Rp0,2 ≈ 250 MPa (valeur indicative de la fiche, mise entre parenthèses), ρ = 8,4 g/cm³. α = 19,3e-6 /°C : tableur « Coefficients de dilatation thermique linéaire » (2026), fabricant MSM. E = 96 GPa (mesuré à 98 GPa en TP de flexion) et ν = 0,37 : valeurs usuelles.",
     "IsUser": false,
     "Author": "Base fournie"
   },

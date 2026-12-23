@@ -36,10 +36,10 @@ def test_barres_refaites_a_la_main():
 def test_barre_comprimee_elancee_flambe_avant_re():
     """Rond plein de 25 mm : σ reste à 54 MPa mais la barre de 2,5 m flambe sous 6,6 kN."""
     _, r = calcule(Imin=19894.0)
-    assert r["ok"] is False and "NON vérifiées" in r["status"]
+    assert r["ok"] is False and "non vérifiées" in r["status"]
     c = r["result"]["check"]
     assert c["okSigma"].all() and not c["okFlambage"].all()
-    assert r["tables"]["Vérification des barres"]["Résultat"].tolist().count("NON") == 3
+    assert r["tables"]["Vérification des barres"]["Résultat"].tolist().count("Non admissible") == 3
 
 
 def test_contrainte_trop_forte():
@@ -49,12 +49,12 @@ def test_contrainte_trop_forte():
 
 def test_sans_imin_pas_de_verdict_complet():
     _, r = calcule(Imin=0.0)
-    assert r["ok"] is None and "flambage non vérifié" in r["status"]
+    assert r["ok"] is None and "flambage non contrôlé" in r["status"]
     assert np.isnan(r["result"]["check"]["Pcr"]).all()
 
 
 def test_ancien_fichier_sans_les_nouveaux_champs():
-    """Une étude enregistrée avant 1.4.0 n'a ni Re, ni s, ni Imin : le calcul reste possible (flambage non vérifié)."""
+    """Une étude enregistrée avant 1.4.0 n'a ni Re, ni s, ni Imin : le calcul reste possible (flambage non contrôlé)."""
     s = loadExample("Tr")
     for cle in ("Re", "s", "Imin"):
         s.pop(cle)

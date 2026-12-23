@@ -220,7 +220,7 @@ def rendre(lignes: list[dict], bilan: dict, version: str) -> str:
 <p>{methode}</p>
 <ul class="liens">
 <li><a href="index.html#/accueil">Retour à l'application</a></li>
-<li><a href="index.html#/limites">Ce qui n'est PAS vérifié</a></li>
+<li><a href="index.html#/limites">Ce qui n'est pas vérifié</a></li>
 <li><a href="index.html#/limites">Refaire les calculs dans votre navigateur</a> (en bas de la page des limites)</li>
 <li><a href="{DEPOT}">Code source sur GitHub</a></li>
 </ul>

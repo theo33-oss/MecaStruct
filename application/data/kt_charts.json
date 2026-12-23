@@ -34,7 +34,7 @@
         6
       ]
     ],
-    "description": "Arbre de diamètres D et d raccordés par un congé de rayon r. Contrainte nominale dans le petit diamètre : σnom = 32·Mf/(π·d³). Ajustement de Peterson Kt = A·(r/d)^b, A et b tabulés pour D/d = 1.01 ; 1.02 ; 1.03 ; 1.05 ; 1.07 ; 1.1 ; 1.2 ; 1.5 ; 2 ; 3 ; 6 et interpolés linéairement en D/d (D/d hors table : valeurs de la borne la plus proche) ; validité 0,01 ≤ r/d ≤ 0,30 ; Kt ≥ 1.",
+    "description": "Arbre de diamètres D et d raccordés par un congé de rayon r. Contrainte nominale dans le petit diamètre : σnom = 32·Mf/(π·d³). Ajustement de Peterson Kt = A·(r/d)^b, A et b tabulés pour D/d = 1,01 ; 1,02 ; 1,03 ; 1,05 ; 1,07 ; 1,1 ; 1,2 ; 1,5 ; 2 ; 3 ; 6 et interpolés linéairement en D/d (D/d hors table : valeurs de la borne la plus proche) ; validité 0,01 ≤ r/d ≤ 0,30 ; Kt ≥ 1.",
     "paramFields": [
       "rd",
       "Dd"
@@ -128,7 +128,7 @@
         2
       ]
     ],
-    "description": "Arbre de diamètres D et d raccordés par un congé de rayon r. Contrainte nominale dans le petit diamètre : τnom = 16·Mt/(π·d³). Ajustement de Peterson Kt = A·(r/d)^b, A et b tabulés pour D/d = 1.09 ; 1.2 ; 1.33 ; 2 et interpolés linéairement en D/d (D/d hors table : valeurs de la borne la plus proche) ; validité 0,01 ≤ r/d ≤ 0,30 ; Kt ≥ 1.",
+    "description": "Arbre de diamètres D et d raccordés par un congé de rayon r. Contrainte nominale dans le petit diamètre : τnom = 16·Mt/(π·d³). Ajustement de Peterson Kt = A·(r/d)^b, A et b tabulés pour D/d = 1,09 ; 1,2 ; 1,33 ; 2 et interpolés linéairement en D/d (D/d hors table : valeurs de la borne la plus proche) ; validité 0,01 ≤ r/d ≤ 0,30 ; Kt ≥ 1.",
     "paramFields": [
       "rd",
       "Dd"
@@ -180,7 +180,7 @@
         2
       ]
     ],
-    "description": "Arbre de diamètres D et d raccordés par un congé de rayon r. Contrainte nominale dans le petit diamètre : σnom = 4·F/(π·d²). Ajustement de Peterson Kt = A·(r/d)^b, A et b tabulés pour D/d = 1.01 ; 1.02 ; 1.05 ; 1.07 ; 1.1 ; 1.15 ; 1.2 ; 1.3 ; 1.5 ; 2 et interpolés linéairement en D/d (D/d hors table : valeurs de la borne la plus proche) ; validité 0,01 ≤ r/d ≤ 0,30 ; Kt ≥ 1.",
+    "description": "Arbre de diamètres D et d raccordés par un congé de rayon r. Contrainte nominale dans le petit diamètre : σnom = 4·F/(π·d²). Ajustement de Peterson Kt = A·(r/d)^b, A et b tabulés pour D/d = 1,01 ; 1,02 ; 1,05 ; 1,07 ; 1,1 ; 1,15 ; 1,2 ; 1,3 ; 1,5 ; 2 et interpolés linéairement en D/d (D/d hors table : valeurs de la borne la plus proche) ; validité 0,01 ≤ r/d ≤ 0,30 ; Kt ≥ 1.",
     "paramFields": [
       "rd",
       "Dd"

@@ -6,7 +6,15 @@ Même contenu que le bloc du site (docs/js/machine.js) ; logique sans Qt.
 import pytest
 
 from mecastruct.services import criteres, decision
-from mecastruct.services.decision import CAUSES, PORTEE_ENGRENAGE, avertissement, causes, cle_champ, construire, libelle_mode
+from mecastruct.services.decision import (
+    CAUSES,
+    PORTEE_ENGRENAGE,
+    avertissement,
+    causes,
+    cle_champ,
+    construire,
+    libelle_mode,
+)
 
 
 def resistance(mode="Flexion composée : Kt·σ max", valeur=100.0, limite=150.0, s=1.5, groupe=""):
@@ -33,7 +41,7 @@ def test_conforme_donne_le_coefficient_minimal_et_le_mode_dimensionnant():
     assert f["Coefficient de sécurité minimal"].valeur == "s = 2,25"
     assert f["Coefficient de sécurité minimal"].sous == "demandé 1,5"
     assert f["Mode dimensionnant"].valeur == c["mode"] and f["Mode dimensionnant"].sous == "taux 66,7 %"
-    assert d.action == "Aucune action requise : tous les critères sont admissibles."
+    assert d.action == "Tous les critères sont respectés."
     assert d.cause == [] and d.court == "Conforme · s min 2,25"
 
 
@@ -245,7 +253,7 @@ def test_engrenage_sous_zmin_a_verifier_et_charges_nulles_en_information():
 
 
 def test_poutre_charges_non_ponderees_indicatif():
-    """Exemple isostatique : M = 67,22 kN·m « vérifié », enveloppe ELU 94,45 kN·m « NON vérifié » : le bloc le dit."""
+    """Exemple isostatique : M = 67,22 kN·m « vérifié », enveloppe ELU 94,45 kN·m « non vérifié » : le bloc le dit."""
     from mecastruct.services import examples
 
     s = examples.loadExample("Beam", "isostatique")

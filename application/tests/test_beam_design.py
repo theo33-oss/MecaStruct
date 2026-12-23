@@ -99,11 +99,11 @@ def test_profile_le_plus_leger_verifie_le_tranchant(dm):
     T, best = findLightestProfile(s, dm, "IPE", None)
     ligne = T[T["Profilé"] == "IPE 220"].iloc[0]
     assert ligne["Kt·σ max (MPa)"] <= ligne["σadm (MPa)"]
-    assert ligne["Résistance"] == "NON vérifié (tranchant : VEd/Vpl,Rd = 1.67)"
+    assert ligne["Résistance"] == "non vérifié (tranchant : VEd/Vpl,Rd = 1.67)"
     assert best["S"] > dm.getProfile("IPE", "IPE 220")["S"]
     T, _ = findLightestProfile(_readme(dm), dm, "UPN", None)
     # un UPN n'a pas de Vpl,Rd Eurocode : son tranchant est vérifié par Jourawski (τ max ≤ Re/2s), plus « flexion seule »
-    assert not T["Résistance"].str.contains("tranchant non vérifié").any()
+    assert not T["Résistance"].str.contains("tranchant non contrôlé").any()
 
 
 def test_eurocode_par_defaut_enveloppe_et_non_pondere_indicatif(dm):

@@ -6,7 +6,7 @@
 import re
 
 _MORCEAU = re.compile(r"^(?P<label>[^=:]{1,25}?) = (?P<value>[^()]+?)(?: \((?P<note>[^()]+)\))?$")
-_COULEURS = {"vérifié": "green", "NON vérifié": "red"}
+_COULEURS = {"vérifié": "green", "non vérifié": "red"}
 
 
 def valeurs(status: str) -> list[dict]:

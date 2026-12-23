@@ -65,7 +65,7 @@ def test_arbre_en_torsion_28_mm_refuse_et_29_mm_accepte():
         return compute.computeTorsion(s, DM)
 
     r28, r29 = calcul(28.0), calcul(29.0)
-    assert r28["result"]["tauMax"] / 1e6 == pytest.approx(108.26, abs=0.01) and "NON vérifié" in r28["status"]
+    assert r28["result"]["tauMax"] / 1e6 == pytest.approx(108.26, abs=0.01) and "non vérifié" in r28["status"]
     assert r29["result"]["tauMax"] / 1e6 == pytest.approx(97.44, abs=0.01) and "τmax = 97.445 MPa (vérifié)" in r29["status"]
     # même arbre, D = 50 mm : le cours demande σe ≥ 114 MPa, soit s·τmax·2
     s = loadExample("Tor")

@@ -42,8 +42,8 @@ def ligne(mode: str, valeur, limite, unite: str = "", s_demande: float = 1.0, se
 
 
 def verdict(status: str):
-    """Verdict lu dans la ligne d'état d'un calcul : « NON vérifié » → False, « vérifié » → True, sinon None."""
-    if re.search(r"NON vérifi", status):
+    """Verdict lu dans la ligne d'état d'un calcul : « non vérifié » → False, « vérifié » → True, sinon None."""
+    if re.search(r"non vérifi", status):
         return False
     return True if re.search(r"vérifi", status) else None
 
@@ -61,14 +61,14 @@ def completer_cisaillement(status: str, ok, crit: list[dict]) -> tuple[str, obje
     Le calcul ne juge que τ max et la pression de matage : Jourawski, la clavette et la goupille n'étaient dans
     le verdict ni en toutes lettres ni dans « vérifié » (un mode rouge dans le diagramme laissait « vérifié »).
     Chaque étude (Jourawski, Clavette, Goupille) est ajoutée à la ligne d'état, et un seul mode non admissible rend
-    le calcul « NON vérifié ».
+    le calcul « non vérifié ».
     """
     for nom, repere in (("Jourawski", lambda c: c["mode"].startswith("Jourawski")),
                         ("Clavette", lambda c: c.get("groupe") == "Clavette"),
                         ("Goupille", lambda c: c.get("groupe") == "Goupille")):  # fmt: skip
         modes = [c for c in crit if repere(c)]
         if modes:
-            status += f" — {nom} : {'vérifié' if all(c['ok'] for c in modes) else 'NON vérifié'}"
+            status += f" ; {nom} : {'vérifié' if all(c['ok'] for c in modes) else 'non vérifié'}"
     if any(not c["ok"] for c in crit):
         ok = False
     return status, ok
@@ -87,7 +87,7 @@ def depuis_table(table, prefixe: str = "") -> list[dict]:
         nom = str(r["Contrôle"])
         m = _UNITE.search(nom)
         unite = m.group(1) if m else ""
-        ok = None if "Résultat" not in r else str(r["Résultat"]).strip().upper() == "OK"
+        ok = None if "Résultat" not in r else str(r["Résultat"]).strip().upper() == "ADMISSIBLE"
         nom = _UNITE.sub("", nom)
         for court, long in _NOMS_LONGS.items():  # « P », « V » seuls ne disent rien dans le diagramme
             nom = re.sub(rf"(^|: ){re.escape(court)}( |$)", rf"\g<1>{long}\g<2>", nom, count=1)

@@ -276,7 +276,7 @@ def _ec3Rows(r: dict, d: dict, src: str, fy: float, saisie: dict, Lcr: float, Lc
         ]
     elif r["Ncomp"] > 0 and r["MEd"] > 0:
         rows.append(
-            ("ATTENTION", "N de compression et M présents mais section de classe 4 : interaction non vérifiée", "")
+            ("ATTENTION", "N de compression et M présents mais section de classe 4 : interaction non contrôlée", "")
         )
     w = r["web"]
     if w["needed"]:
@@ -410,7 +410,7 @@ def findLightestProfile(
     Sortie : (T, best) : T trié par aire croissante (colonnes Profilé, S (mm²), Masse (kg/m), Kt·σ max (MPa),
     σadm (MPa), f max (mm), L/f (-), Résistance) ; best = profilé du catalogue (getProfile) qui vérifie
     (flexion Kt·σ ≤ Re/s, tranchant VEd/Vpl,Rd ≤ 1 pour IPE, HEA, HEB, IPN et, si demandée, flèche), None sinon.
-    UPN et UAP : flexion seule, tranchant non vérifié (écrit dans la colonne Résistance).
+    UPN et UAP : flexion seule, tranchant non contrôlé (écrit dans la colonne Résistance).
     """
     if deflRatio is None:
         deflRatio = 0.0
@@ -456,7 +456,7 @@ def findLightestProfile(
             ]
             verdict = _okText(ok)
             if sh is None:
-                verdict += " (flexion seule, tranchant non vérifié)"
+                verdict += " (flexion seule, tranchant non contrôlé)"
             elif not sh["ok"]:
                 verdict += f" (tranchant : VEd/Vpl,Rd = {sh['ratio']:.3g})"
         except Exception as err:  # comme MATLAB : un profilé en erreur ne bloque pas les autres

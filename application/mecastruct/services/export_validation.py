@@ -221,7 +221,7 @@ def _emb(s, r, _dm):
 
 def _mot(s, r, _dm):
     return [], [
-        ("t", "Couple équivalent thermique C_th", "√(Σ C²·t / Σ t)", "N·m",
+        ("t", "Couple équivalent thermique Cth", "√(Σ C²·t / Σ t)", "N·m",
          "SQRT(({Ca}^2*{ta}+{Cc}^2*{tc}+{Cfr}^2*{tfr})/({ta}+{tc}+{tfr}))", r["Cth"]),
         ("p", "Couple de pointe", "max |C| des phases de durée non nulle", "N·m",
          "MAX(IF({ta}>0,ABS({Ca}),0),IF({tc}>0,ABS({Cc}),0),IF({tfr}>0,ABS({Cfr}),0))", r["Cpointe"]),
@@ -296,6 +296,19 @@ def _cellule(v):
     return _valeur(v)
 
 
+def _presentation(wb) -> None:
+    """Auteur, impression sur une page de large et valeurs saisies lisibles ; ni formule ni valeur modifiée."""
+    wb.properties.creator = "MecaStruct RdM"
+    for ws in wb.worksheets:
+        ws.page_setup.orientation = "landscape"
+        ws.sheet_properties.pageSetUpPr.fitToPage = True
+        ws.page_setup.fitToWidth, ws.page_setup.fitToHeight = 1, 0
+        for ligne in ws.iter_rows():
+            for c in ligne:
+                if isinstance(c.value, float) and c.number_format == "General" and 1e-3 <= abs(c.value) < 1e9:
+                    c.number_format = "0.######"
+
+
 def classeur(titre: str, formulaire: dict, saisie: dict, sortie: dict, crit: list[dict], refait: tuple | None) -> bytes:
     """Classeur de validation (.xlsx). `sortie` : {status, ok, tables} ; `refait` : résultat de formules() ou None."""
     from openpyxl import Workbook
@@ -322,7 +335,7 @@ def classeur(titre: str, formulaire: dict, saisie: dict, sortie: dict, crit: lis
     ok = sortie.get("ok")
     notes = [
         f"MecaStruct RdM {__version__} - {titre}",
-        "Verdict de MecaStruct : " + ("vérifié" if ok is True else "NON vérifié" if ok is False else "sans verdict"),
+        "Verdict de MecaStruct : " + ("vérifié" if ok is True else "non vérifié" if ok is False else "sans verdict"),
         str(sortie.get("status", "")),
         "",
         "Feuille « Données » : les cellules jaunes sont vos données. Vous pouvez les modifier, les formules suivent.",
@@ -395,5 +408,6 @@ def classeur(titre: str, formulaire: dict, saisie: dict, sortie: dict, crit: lis
             ws.append([_cellule(v) for v in r])
 
     tampon = io.BytesIO()
+    _presentation(wb)
     wb.save(tampon)
     return tampon.getvalue()

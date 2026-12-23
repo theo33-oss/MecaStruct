@@ -110,8 +110,8 @@ def test_section_envoyee_depuis_sections_se_lit_dans_flambage(bureau):
     assert bureau.valeur("S (mm²)") == f"{saisie['S']:.6g}".replace(".", ",")
     assert bureau.a_texte("profil en I")
     bureau.clique("Calculer")
-    assert not state.result("Fla")["result"]["analysis"]["ok"]  # IPE 200 de 4 m sous 300 kN : NON vérifié
-    assert bureau.a_texte("NON vérifié")
+    assert not state.result("Fla")["result"]["analysis"]["ok"]  # IPE 200 de 4 m sous 300 kN : non vérifié
+    assert bureau.a_texte("non vérifié")
 
 
 def test_flambage_importer_depuis_sections_met_a_jour_poutres_et_flambage(bureau):
