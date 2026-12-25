@@ -217,7 +217,7 @@ def _formulaires() -> dict:
 
     noyau._assurer()
     try:
-        noyau.charger("structures")  # scipy, shapely et jinja2 : sans eux, seuls les formulaires des machines sont lus
+        noyau.charger("structures")  # scipy et shapely : sans eux, seuls les formulaires des machines sont lus
     except ImportError:
         pass
     return noyau.tous_formulaires()

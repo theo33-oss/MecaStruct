@@ -14,7 +14,6 @@ from mecastruct.core import geometry as geo
 from tests.golden_tools import assert_matches, case_ids, get_case
 from tests.test_geometry_base import ID, IPE200, SECTIONS, UPN200, _erreur, _verifRel
 
-SYM = pytest.mark.skipif(not geo.hasSymbolic(), reason="SymPy indisponible")
 INTERDITS = [
     "\\iint",
     "\\iiint",
@@ -242,7 +241,6 @@ def test_corniere_l_angle_45():
 # -------------------------------------------------------------------------------------
 
 
-@SYM
 @pytest.mark.parametrize("nom, sec", SECTIONS, ids=[n for n, _ in SECTIONS])
 def test_analytique_egale_integrale_symbolique(nom, sec):
     A = geo.analytical(sec)
@@ -255,6 +253,56 @@ def test_analytique_egale_integrale_symbolique(nom, sec):
         assert math.isnan(B["J"])
     else:
         _verifRel(B["J"], A["J"], 1e-9)
+
+
+def _integrales_sympy(prims):
+    """Aire, moments statiques et quadratiques en G par intégrales imbriquées SymPy (rationnels et π exacts)."""
+    import sympy as sp
+
+    y, z, th = sp.symbols("y z theta", real=True)
+    r = sp.symbols("r", positive=True)
+
+    def exact(v):
+        return sp.Rational(float(v))
+
+    def somme(g):
+        total = 0
+        for p in prims:
+            if p["kind"] == "rect":
+                I = sp.integrate(g(y, z), (y, exact(p["y1"]), exact(p["y2"])), (z, exact(p["z1"]), exact(p["z2"])))
+            else:
+                f = g(exact(p["yc"]) + r * sp.sin(th), exact(p["zc"]) + r * sp.cos(th)) * r
+                I = sp.integrate(f, (r, exact(geo._innerRadius(p)), exact(p["R"])), (th, 0, 2 * sp.pi))
+            total += p["sign"] * I
+        return total
+
+    S = somme(lambda a, b: sp.Integer(1))
+    yG, zG = somme(lambda a, b: a) / S, somme(lambda a, b: b) / S
+    return {
+        "S": S,
+        "yG": yG,
+        "zG": zG,
+        "Iz": somme(lambda a, b: (a - yG) ** 2),
+        "Iy": somme(lambda a, b: (b - zG) ** 2),
+        "Iyz": somme(lambda a, b: (a - yG) * (b - zG)),
+    }
+
+
+def test_integration_exacte_egale_sympy():
+    """L'intégration en nombres rationnels (sans SymPy, donc aussi sur le site) redonne les intégrales de SymPy."""
+    pytest.importorskip("sympy")
+    prims = [
+        {"kind": "rect", "sign": 1, "z1": -0.05, "z2": 0.07, "y1": 0.0, "y2": 0.21},
+        {"kind": "disk", "sign": -1, "yc": 0.13, "zc": 0.012, "Ri": 0.0, "R": 0.017},
+        {"kind": "annulus", "sign": 1, "yc": 0.33, "zc": -0.02, "Ri": 0.011, "R": 0.04},
+    ]
+    obtenu = geo._integrateSymbolic(prims)
+    for cle, valeur in _integrales_sympy(prims).items():
+        assert obtenu[cle] == pytest.approx(float(valeur), rel=4e-16, abs=0), cle
+    import mpmath
+
+    with mpmath.workdps(130):
+        assert abs(mpmath.mpf(geo._PI.numerator) / geo._PI.denominator - mpmath.pi) < mpmath.mpf(10) ** -119
 
 
 @pytest.mark.parametrize("nom, sec", SECTIONS, ids=[n for n, _ in SECTIONS])
@@ -270,7 +318,7 @@ def test_analytique_egale_integrale_numerique(nom, sec):
 def test_integral_champs_et_mode_par_defaut():
     sec = {"type": "I", "h": 0.2, "b": 0.1, "tw": 0.0056, "tf": 0.0085}
     P = geo.integral(sec)
-    assert P["methodUsed"] == ("symbolique" if geo.hasSymbolic() else "numérique")
+    assert P["methodUsed"] == "symbolique"
     assert all(isinstance(s, str) for s in P["integrals"])
     assert len(P["integrals"]) == 7 * 3
     assert all(s.startswith("$") and s.endswith("$") for s in P["integrals"])

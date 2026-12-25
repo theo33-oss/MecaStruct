@@ -13,6 +13,7 @@ from mecastruct.core.errors import MecaStructError
 from mecastruct.core.pp import asPP, ppEval, ppSample
 from mecastruct.plots._common import (
     COULEUR,
+    Figure,
     arcArrow,
     arrow,
     boite_texte,
@@ -74,7 +75,7 @@ def beamSchematic(model: dict, sol: dict | None = None) -> go.Figure:
     if not isinstance(L, (int, float)) or not L > 0:
         raise MecaStructError(_ID, "model.L (longueur, m) doit être un réel strictement positif.")
     L = float(L)
-    fig = go.Figure()
+    fig = Figure()
     fg = COULEUR["trait"]
     cLoad, cDist, cReac = COULEUR["charge"], COULEUR["charge_repartie"], COULEUR["reaction"]
     h, Ha, Hq, Hr = 0.05 * L, 0.20 * L, 0.10 * L, 0.12 * L
@@ -790,7 +791,7 @@ def combinations(T) -> go.Figure:
     Entrée : `T` (DataFrame de computeCombinations : colonnes Combinaison, Mfz max (kN·m), Mfz min (kN·m)).
     Sortie : figure Plotly, en kN·m.
     """
-    fig = go.Figure()
+    fig = Figure()
     fig.add_bar(x=T["Combinaison"], y=T["Mfz max (kN·m)"], name="Mfz max", marker_color=COULEUR["positif"])
     fig.add_bar(x=T["Combinaison"], y=T["Mfz min (kN·m)"], name="Mfz min", marker_color=COULEUR["negatif"])
     fig.update_layout(

@@ -13,7 +13,7 @@ import plotly.graph_objects as go
 
 from mecastruct.core import axial_joints as aj
 from mecastruct.core.errors import MecaStructError
-from mecastruct.plots._common import COULEUR, arrow, cote, num, teinte
+from mecastruct.plots._common import COULEUR, Figure, arrow, cote, num, teinte
 
 _ID = "MecaStruct:Schema:invalidInput"
 _PAS_MAX = 120  # au-delà, filets trop serrés pour être lus : profil dessiné sur 120 pas au plus
@@ -118,7 +118,7 @@ def filetage(s: dict) -> go.Figure:
     Le, sd, sens = float(s["Le"]), float(s.get("sd") or 0.0), s.get("sens", "traction")
     if Le <= 0:
         raise MecaStructError(_ID, "Longueur en prise Le > 0.")
-    fig = go.Figure()
+    fig = Figure()
     xr, yr = _vis_dans_taraudage(fig, g, Le, sd, sens, f"F = {_kN(float(s['F']))} ({sens})", float(s.get("Lf") or 0.0))
     titre = (f"{g['nom']} × {num(g['P'])} en prise sur {num(Le)} mm, {sens}<br><sup>arrachement : F = k<sub>τ</sub>·R<sub>m</sub>·A·C<sub>1</sub>·C<sub>2,3</sub>,"
              " A = aire du cylindre cisaillé (vis : Ø D<sub>1</sub>, taraudage : Ø d) ; cotes en mm</sup>")  # fmt: skip
@@ -128,7 +128,7 @@ def filetage(s: dict) -> go.Figure:
 def effortVoulu(r: dict, s: dict) -> go.Figure:
     """Onglet Effort voulu : la vis retenue et la longueur en prise conseillée, dessinées comme l'onglet Filetage."""
     g, Le, sens = r["geometrie"], r["Le"], r["sens"]
-    fig = go.Figure()
+    fig = Figure()
     xr, yr = _vis_dans_taraudage(fig, g, Le, float(s.get("sd") or 0.0), sens, f"F = {_kN(r['F'])} ({sens})",
                                  float(s.get("Lf") or 0.0))  # fmt: skip
     titre = (f"Effort voulu F = {_kN(r['F'])}, s = {num(r['s'])} → {r['nom']}, L<sub>e</sub> ≥ {num(Le)} mm, "
@@ -143,7 +143,7 @@ def arrachage(s: dict) -> go.Figure:
     g = aj.threadGeometry(s["filetage"])
     sens, Le = s.get("sens", "traction"), float(s["Le"])
     FEd = f"F<sub>Ed</sub> = {_kN(float(s['FEd']))}"
-    fig = go.Figure()
+    fig = Figure()
     if sens == "compression":
         xr, yr = _vis_dans_taraudage(fig, g, Le, float(s.get("sd") or 0.0), sens, FEd, float(s.get("Lf") or 0.0))
         titre = ("Vis comprimée : pas de poinçonnement sous la tête ; résistance A<sub>s</sub>·f<sub>yb</sub>/γ<sub>M2</sub>, "
@@ -187,7 +187,7 @@ def sertissage(r: dict, s: dict) -> go.Figure:
     if not 0 <= di < d < D or L <= 0:
         raise MecaStructError(_ID, "Il faut 0 ≤ di < d < D et L > 0.")
     sens = r["sens"]
-    fig = go.Figure()
+    fig = Figure()
     xa, xb = -0.8 * max(L, d), L + 0.25 * max(L, d)
     if di > 0:
         _poly(fig, [xa, xb, xb, xa], [di / 2, di / 2, d / 2, d / 2], "positif", "Arbre creux", legende=True)

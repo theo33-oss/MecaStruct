@@ -6,7 +6,7 @@ Aucun calcul mécanique ici : on trace les profils fournis par services/compute.
 import numpy as np
 import plotly.graph_objects as go
 
-from mecastruct.plots._common import COULEUR
+from mecastruct.plots._common import COULEUR, Figure
 
 
 def tractionStress(x, N: float, Sx, Kt: float, sigmaAdm: float) -> go.Figure:
@@ -18,7 +18,7 @@ def tractionStress(x, N: float, Sx, Kt: float, sigmaAdm: float) -> go.Figure:
     x, Sx = np.asarray(x, dtype=float), np.asarray(Sx, dtype=float)
     sigma = N / Sx / 1e6
     limite = (1.0 if N >= 0 else -1.0) * sigmaAdm / 1e6
-    fig = go.Figure()
+    fig = Figure()
     fig.add_scatter(x=x, y=sigma, mode="lines", name="σ<sub>xx</sub>(x) = N/S(x)", line={"width": 3})
     fig.add_scatter(x=x, y=Kt * sigma, mode="lines", name="K<sub>t</sub> σ<sub>xx</sub>(x)", line={"dash": "dash"})
     fig.add_scatter(x=[x[0], x[-1]], y=[limite, limite], mode="lines", name="± R<sub>e</sub>/s", line={"dash": "dot"})
@@ -34,7 +34,7 @@ def elongations(dL: dict) -> go.Figure:
     Entrée : `dL` (dict analytique, integrale, energetique, en m).
     """
     vals = [dL["analytique"] * 1e3, dL["integrale"] * 1e3, dL["energetique"] * 1e3]
-    fig = go.Figure(go.Bar(x=["Analytique", "Intégrale", "Énergétique"], y=vals, text=[f"{v:.5g}" for v in vals]))
+    fig = Figure(go.Bar(x=["Analytique", "Intégrale", "Énergétique"], y=vals, text=[f"{v:.5g}" for v in vals]))
     fig.update_layout(title="Allongement : 3 méthodes", yaxis_title="ΔL (mm)")
     return fig
 
@@ -42,7 +42,7 @@ def elongations(dL: dict) -> go.Figure:
 def ratios(labels: list[str], vals: list[float], titre: str, utilisation: bool = True) -> go.Figure:
     """Barres de taux (rouge au-delà de 1) avec la ligne de limite à 1 si `utilisation` (plotRatios de MATLAB)."""
     couleurs = [COULEUR["negatif"] if utilisation and v > 1 else COULEUR["positif"] for v in vals]
-    fig = go.Figure(go.Bar(x=labels, y=vals, marker_color=couleurs, text=[f"{v:.4g}" for v in vals]))
+    fig = Figure(go.Bar(x=labels, y=vals, marker_color=couleurs, text=[f"{v:.4g}" for v in vals]))
     if utilisation:
         fig.add_hline(y=1.0, line_dash="dash", line_color="red")
     fig.update_layout(title=titre)
@@ -55,7 +55,7 @@ def torsionStress(r: dict, D: float) -> go.Figure:
     Entrées : `r` (sortie de solicitations.torsion : rProfile en m, tauProfile, tauMax, tauAdm en Pa) ; `D` (m).
     """
     rr, tt = np.asarray(r["rProfile"]) * 1e3, np.asarray(r["tauProfile"]) / 1e6
-    fig = go.Figure()
+    fig = Figure()
     fig.add_scatter(x=rr, y=tt, mode="lines", name="τ(r) = M<sub>t</sub> r/I<sub>x</sub>", line={"width": 3})
     fig.add_scatter(x=-rr, y=-tt, mode="lines", line={"width": 3}, showlegend=False)
     bord = D / 2 * 1e3
@@ -77,7 +77,7 @@ def torsionAngle(L: float, theta: float, phi: float) -> go.Figure:
     Entrées : `L` (m), `theta` (rad/m), `phi` (rad, φ(L) analytique).
     """
     s = np.linspace(0.0, L, 101)
-    fig = go.Figure(go.Scatter(x=s, y=theta * s * 1e3, mode="lines", line={"width": 3}))
+    fig = Figure(go.Scatter(x=s, y=theta * s * 1e3, mode="lines", line={"width": 3}))
     fig.update_layout(
         title=f"Rotation des sections : φ(L) = {phi * 1e3:.4g} mrad = {np.degrees(phi):.4g}°",
         xaxis_title="s (m)",

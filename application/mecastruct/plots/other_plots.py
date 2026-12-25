@@ -12,6 +12,7 @@ from mecastruct.core import kt_mohr
 from mecastruct.core.errors import MecaStructError
 from mecastruct.plots._common import (
     COULEUR,
+    Figure,
     arrow,
     boite_texte,
     legende,
@@ -58,7 +59,7 @@ def bucklingCurve(curve: dict, b: dict | None = None) -> go.Figure:
     lc, ll = float(curve["lambdaCompression"]), float(curve["lambdaLim"])
     lMax = float(lam.max())
     yMax = 1.35 * Re
-    fig = go.Figure()
+    fig = Figure()
 
     # zones de régime : trapue (compression), moyenne (Rankine), élancée (Euler)
     zc = [_GRIS, _JAUNE, _BLEU_CLAIR]
@@ -244,7 +245,7 @@ def mohr2D(r2D: dict, theta: float | None = None) -> go.Figure:
     ext = max(abs(c) + R, R, 1e-12)
     hmax = max(R, 0.2 * ext)
     fg = COULEUR["trait"]
-    fig = go.Figure()
+    fig = Figure()
 
     arrow(fig, (min(0, c - R) - 0.15 * ext, 0), (max(0, c + R) + 0.2 * ext, 0), fg, 1)
     arrow(fig, (0, -1.25 * hmax), (0, 1.3 * hmax), fg, 1)
@@ -455,7 +456,7 @@ def mohr3D(m3: dict, point=None) -> go.Figure:
     def cercle(c, r):
         return np.column_stack([c + r * np.cos(phi), r * np.sin(phi)])
 
-    fig = go.Figure()
+    fig = Figure()
     # zone admissible : le grand cercle, évidé par les deux petits (remplis de blanc, fond du graphique)
     if ra[2] > 1e-12 * ext and max(ra[0], ra[1]) < (1 - 1e-9) * ra[2]:
         zone = cercle(ce[2], ra[2])
@@ -599,7 +600,7 @@ def yieldLocus(loci: dict, point=None) -> go.Figure:
         ext = max(ext, float(np.max(np.abs(q))))
     e = 1.2 * ext
     fg = COULEUR["trait"]
-    fig = go.Figure()
+    fig = Figure()
 
     fig.add_trace(
         go.Scatter(
@@ -705,7 +706,7 @@ def truss(truss: dict, tsol: dict | None = None, scale: float | None = None) -> 
     )
     fg = COULEUR["trait"]
     hasN = tsol is not None and "N" in tsol
-    fig = go.Figure()
+    fig = Figure()
     # unités du dessin par pixel (approchées, plutôt grandes) et boîtes des étiquettes déjà posées : les étiquettes de
     # charges et de réactions s'écartent de celles-ci (N des barres, noms de nœuds) au lieu de les recouvrir
     etendue = (X3.max(axis=0) - X3.min(axis=0)) + np.array([0.24, 0.6, 0.6]) * span  # taille de la zone tracée
@@ -921,7 +922,7 @@ def ktChart(id: str) -> go.Figure:
     if ch is None:
         raise MecaStructError(_ID_KT, f"Abaque Kt inconnu : « {idc} ».")
     r = np.asarray(ch["ranges"], dtype=float)
-    fig = go.Figure()
+    fig = Figure()
     if not ch["curves"]:
         x = np.linspace(r[0], min(r[1], 0.95), 200)
         fig.add_trace(
@@ -965,7 +966,7 @@ def bucklingMode(b: dict) -> go.Figure:
     Entrée : `b` (buckling.analyze : modeShape, conditionText, Lp en m, L en m). Sortie : figure Plotly.
     """
     s = np.linspace(0.0, float(b["L"]), 201)
-    fig = go.Figure(go.Scatter(x=s, y=np.asarray(b["modeShape"](s), dtype=float), mode="lines", line={"width": 3}))
+    fig = Figure(go.Scatter(x=s, y=np.asarray(b["modeShape"](s), dtype=float), mode="lines", line={"width": 3}))
     fig.update_layout(
         title=f"Mode propre ({b['conditionText']}, L' = {float(b['Lp']):.4g} m)",
         xaxis_title="s (m)",

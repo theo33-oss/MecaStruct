@@ -8,6 +8,7 @@ Les aires sont en m², les moments statiques en m³, les moments quadratiques en
 import copy
 import math
 import re
+from fractions import Fraction
 
 import numpy as np
 import pandas as pd
@@ -246,11 +247,11 @@ def sectionTypes() -> list[dict]:
 
 
 def hasSymbolic() -> bool:
-    """Indique si le calcul symbolique (SymPy, à la place de la Symbolic Math Toolbox) est disponible.
+    """Indique si l'intégration exacte (mode « symbolique ») est disponible : toujours, elle ne demande que Python.
 
     Sortie : bool.
     """
-    return data_manager.hasSymbolic()
+    return True
 
 
 def analytical(sec: dict) -> dict:
@@ -287,26 +288,23 @@ def analytical(sec: dict) -> dict:
 
 
 def integral(sec: dict, mode: str | None = None) -> dict:
-    """Méthode B : intégration surfacique exacte (SymPy) ou numérique (dblquad), primitive par primitive.
+    """Méthode B : intégration surfacique exacte (nombres rationnels) ou numérique (dblquad), primitive par primitive.
 
-    Entrées : `sec` ; `mode` = 'symbolique' ou 'numerique' (alias acceptés) ; None = symbolique si SymPy est disponible.
+    Entrées : `sec` ; `mode` = 'symbolique' ou 'numerique' (alias acceptés) ; None = symbolique.
     Sortie : dict P comme analytical (sans huygens), plus IxDirect (m⁴, ∬ r² dS), methodUsed, method et
     integrals (list[str], intégrales posées en LaTeX). Erreur : MecaStruct:GeometryEngine:unknownMode.
     """
     sec = validateSection(sec)
     if mode is None or mode == "":
-        mode = "symbolique" if hasSymbolic() else "numerique"
+        mode = "symbolique"
     mode = _normalizeMode(mode)
     prims = _buildPrims(sec)
     notes = []
     R = None
-    if mode == "symbolique" and not hasSymbolic():
-        notes.append("SymPy indisponible : repli sur l'intégration numérique.")
-        mode = "numerique"
     if mode == "symbolique":
         try:
             R = _integrateSymbolic(prims)
-        except Exception as err:  # repli numérique sur toute erreur SymPy, comme GeometryEngine.m
+        except Exception as err:  # repli numérique sur toute erreur, comme GeometryEngine.m
             notes.append(f"Échec du calcul symbolique ({err}) : repli sur l'intégration numérique.")
             mode = "numerique"
     if R is None:
@@ -321,7 +319,7 @@ def integral(sec: dict, mode: str | None = None) -> dict:
 
     fs = _num
     if symbolique:
-        rep = ["Méthode B — intégration surfacique exacte (calcul symbolique SymPy, intégrales imbriquées)"]
+        rep = ["Méthode B — intégration surfacique exacte (calcul en nombres rationnels, sans arrondi intermédiaire)"]
     else:
         rep = ["Méthode B — intégration surfacique numérique (tolérance relative 10⁻¹³)"]
     rep += [_describeSection(sec)] + notes
@@ -1773,62 +1771,63 @@ def _integrateNumeric(prims: list[dict]) -> dict:
     }
 
 
+# π à 120 décimales : les sommes et les quotients ci-dessous restent exacts en π (les termes qui se compensent donnent bien 0)
+_PI = Fraction(
+    int(
+        "3141592653589793238462643383279502884197169399375105820974944"
+        "592307816406286208998628034825342117067982148086513282306647"
+    ),
+    10**120,
+)
+
+
+def _momentsExacts(p: dict) -> tuple[Fraction, ...]:
+    """∬ de 1, y, z, y², z² et y·z sur la primitive p, en nombres rationnels exacts ; signe non appliqué.
+
+    Rectangle : primitives des monômes ; disque ou couronne : intégration en r et θ autour du centre, puis transport
+    au repère O1. Les flottants de la saisie sont convertis sans arrondi, comme sym(x) de MATLAB.
+    """
+    if p["kind"] == "rect":
+        y1, y2, z1, z2 = (Fraction(float(p[c])) for c in ("y1", "y2", "z1", "z2"))
+        Y = [(y2**n - y1**n) / n for n in (1, 2, 3)]
+        Z = [(z2**n - z1**n) / n for n in (1, 2, 3)]
+        return Y[0] * Z[0], Y[1] * Z[0], Y[0] * Z[1], Y[2] * Z[0], Y[0] * Z[2], Y[1] * Z[1]
+    yc, zc, Ri, R = (Fraction(float(v)) for v in (p["yc"], p["zc"], _innerRadius(p), p["R"]))
+    S, I0 = _PI * (R**2 - Ri**2), _PI * (R**4 - Ri**4) / 4
+    return S, S * yc, S * zc, S * yc**2 + I0, S * zc**2 + I0, S * yc * zc
+
+
 def _integrateSymbolic(prims: list[dict]) -> dict:
-    """Intégrales doubles exactes par SymPy, primitive par primitive ; résultats convertis en float."""
-    import sympy as sp  # import tardif : SymPy est optionnel
+    """Intégrales doubles exactes (nombres rationnels et π), primitive par primitive ; résultats convertis en float."""
+    M = [[p["sign"] * m for m in _momentsExacts(p)] for p in prims]
+    S, MO1z, MO1y = (sum(m[k] for m in M) for k in range(3))
+    yG, zG = MO1z / S, MO1y / S
+    # moments en G : ∬ (y − yG)² dS = ∬ y² dS − 2·yG·∬ y dS + yG²·∬ dS, de même en z et en y·z
+    Izi = [yy - 2 * yG * y + yG**2 * s for s, y, z, yy, zz, yz in M]
+    Iyi = [zz - 2 * zG * z + zG**2 * s for s, y, z, yy, zz, yz in M]
+    Iyzi = [yz - zG * y - yG * z + yG * zG * s for s, y, z, yy, zz, yz in M]
+    Ixi = [a + b for a, b in zip(Izi, Iyi, strict=True)]
 
-    y, z = sp.symbols("y z", real=True)
-    r = sp.symbols("r", positive=True)
-    th = sp.symbols("theta", real=True)
-
-    def exact(v: float):
-        return sp.Rational(float(v))  # rationnel exact du flottant, comme sym(x) de MATLAB
-
-    def integ(p: dict, g):
-        """∬ g(y, z) dS sur la primitive p, exacte ; signe non appliqué."""
-        if p["kind"] == "rect":
-            inner = sp.integrate(g(y, z), (y, exact(p["y1"]), exact(p["y2"])))
-            return sp.integrate(inner, (z, exact(p["z1"]), exact(p["z2"])))
-        yy = exact(p["yc"]) + r * sp.sin(th)
-        zz = exact(p["zc"]) + r * sp.cos(th)
-        inner = sp.integrate(g(yy, zz) * r, (r, exact(_innerRadius(p)), exact(p["R"])))
-        return sp.integrate(inner, (th, 0, 2 * sp.pi))
-
-    def sums(g):
-        """Termes signés ∬ g dS de chaque primitive, et leur somme."""
-        terms = [p["sign"] * integ(p, g) for p in prims]
-        return terms, sum(terms)
-
-    Si_t, S = sums(lambda a, b: 1)
-    MO1zi_t, MO1z = sums(lambda a, b: a)
-    MO1yi_t, MO1y = sums(lambda a, b: b)
-    yG = MO1z / S
-    zG = MO1y / S
-    Izi_t, Iz = sums(lambda a, b: (a - yG) ** 2)
-    Iyi_t, Iy = sums(lambda a, b: (b - zG) ** 2)
-    Iyzi_t, Iyz = sums(lambda a, b: (a - yG) * (b - zG))
-    Ixi_t, Ix = sums(lambda a, b: (a - yG) ** 2 + (b - zG) ** 2)
-
-    def arr(terms):
-        return np.array([float(t) for t in terms])
+    def arr(termes):
+        return np.array([float(t) for t in termes])
 
     return {
-        "Si": arr(Si_t),
-        "MO1zi": arr(MO1zi_t),
-        "MO1yi": arr(MO1yi_t),
-        "Izi": arr(Izi_t),
-        "Iyi": arr(Iyi_t),
-        "Iyzi": arr(Iyzi_t),
-        "Ixi": arr(Ixi_t),
+        "Si": arr(m[0] for m in M),
+        "MO1zi": arr(m[1] for m in M),
+        "MO1yi": arr(m[2] for m in M),
+        "Izi": arr(Izi),
+        "Iyi": arr(Iyi),
+        "Iyzi": arr(Iyzi),
+        "Ixi": arr(Ixi),
         "S": float(S),
         "MO1z": float(MO1z),
         "MO1y": float(MO1y),
         "yG": float(yG),
         "zG": float(zG),
-        "Iz": float(Iz),
-        "Iy": float(Iy),
-        "Iyz": float(Iyz),
-        "IxDirect": float(Ix),
+        "Iz": float(sum(Izi)),
+        "Iy": float(sum(Iyi)),
+        "Iyz": float(sum(Iyzi)),
+        "IxDirect": float(sum(Ixi)),
     }
 
 

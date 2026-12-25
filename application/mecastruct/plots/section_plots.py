@@ -12,7 +12,7 @@ from plotly.subplots import make_subplots
 
 from mecastruct.core import geometry
 from mecastruct.core.nombres import nombre
-from mecastruct.plots._common import COULEUR, arrow, cote, legende, num, polyShape, rgb, teinte
+from mecastruct.plots._common import COULEUR, Figure, arrow, cote, legende, num, polyShape, rgb, teinte
 
 _VERT = (0.10, 0.55, 0.20)
 _CONTOUR = (0.55, 0.70, 0.90)
@@ -32,7 +32,7 @@ def section(sec: dict, P: dict | None = None) -> go.Figure:
         P = geometry.analytical(sec)
     out = geometry.outline(sec)
     k = 1e3
-    fig = go.Figure()
+    fig = Figure()
     fond = rgb(_CONTOUR, 0.6)
     for contour in out["outer"]:
         polyShape(fig, np.asarray(contour) * k, COULEUR["trait"], 1.5, fond, True)
@@ -357,7 +357,7 @@ def filetage(nom: str, t: dict, diametre: str) -> go.Figure:
         x0 = k * P
         x += [x0 + P / 8, x0 + P / 8 + flanc, x0 + P / 8 + flanc + P / 4, x0 + P]
         y += [r, r1, r1, r]
-    fig = go.Figure()
+    fig = Figure()
     fig.add_trace(go.Scatter(x=x + [x[-1], 0], y=y + [0, 0], mode="lines", fill="toself", fillcolor=rgb(_CONTOUR, 0.55),
                              line=dict(color=COULEUR["trait"], width=1.5), hoverinfo="skip", showlegend=False))
     fin = 3 * P

@@ -12,7 +12,7 @@ import plotly.graph_objects as go
 
 from mecastruct.core import bearings, brake_clutch, gears, planetary, transmission
 from mecastruct.core.errors import MecaStructError
-from mecastruct.plots._common import COULEUR, arrow, num, teinte
+from mecastruct.plots._common import COULEUR, Figure, arrow, num, teinte
 from mecastruct.plots._common import cote as _cote
 
 _ID = "MecaStruct:Schema:invalidInput"
@@ -128,7 +128,7 @@ def gearMesh(s: dict) -> go.Figure:
     _dents(Z1, Z2)
     r1, r2 = m * Z1 / 2, m * Z2 / 2
     a = gears.centerDistance(m, Z1, Z2)
-    fig = go.Figure()
+    fig = Figure()
     # une dent du pignon face à la roue (angle 0) tombe dans un creux de la roue (angle π)
     _surface(fig, _profil(Z1, m, m, 1.25 * m, alpha=alpha), "positif", f"Pignon Z1 = {Z1}")
     _surface(fig, _profil(Z2, m, m, 1.25 * m, math.pi + math.pi / Z2, (a, 0.0), alpha), "aires", f"Roue Z2 = {Z2}")
@@ -180,7 +180,7 @@ def gearTrain(s: dict) -> go.Figure:
     lignes = gears.gearTrain(paires, s["P"], s["N"], s["eta"])
     pas = 0.9 * max(max(p) for p in paires)  # écart horizontal entre deux engrènements
     largeur = 0.18 * pas
-    fig = go.Figure()
+    fig = Figure()
     y = [0.0]
     for zm, zn in paires:
         y.append(y[-1] + (zm + zn) / 2)  # entraxe en « modules »
@@ -218,7 +218,7 @@ def bearingSection(s: dict) -> go.Figure:
     Fr, Fa = float(s["Fr"]), float(s["Fa"])
     if Fr < 0 or Fa < 0:
         raise MecaStructError(_ID, "Charges Fr et Fa positives.")
-    fig = go.Figure()
+    fig = Figure()
     arbre = np.array([[-30, -16], [30, -16], [30, 16], [-30, 16], [-30, -16]], dtype=float)
     _surface(fig, arbre, "appui", "Arbre", alpha=0.6)
     _trait(fig, np.array([[-36, 0], [36, 0]]), COULEUR["trait"], "dashdot")
@@ -255,7 +255,7 @@ def bearingLife(r: dict, s: dict) -> go.Figure:
     n = bearings.EXPOSANT[s["type"]]
     P = np.linspace(0.3 * r["P"], 3 * r["P"], 200)
     L = r["a1"] * 1e6 * (s["C"] / P) ** n / (60 * s["N"])
-    fig = go.Figure()
+    fig = Figure()
     fig.add_scatter(x=P, y=L, mode="lines", name="L<sub>nh</sub>(P)", line={"width": 3, "color": COULEUR["positif"]})
     fig.add_scatter(
         x=[r["P"]],
@@ -283,7 +283,7 @@ def bearingSet(s: dict) -> go.Figure:
     """
     durees = [(f"Roulement {i}", s[f"L{i}"]) for i in (1, 2, 3) if s[f"L{i}"] > 0]
     LE = bearings.lifeSet([d for _, d in durees])
-    fig = go.Figure()
+    fig = Figure()
     fig.add_bar(
         x=[n for n, _ in durees],
         y=[d for _, d in durees],
@@ -339,7 +339,7 @@ def planetaryTrain(s: dict) -> go.Figure:
     def motif(e: str) -> dict:
         return {"fillpattern": {"shape": "/", "fgcolor": COULEUR["trait"], "size": 6}} if e == s["bloque"] else {}
 
-    fig = go.Figure()
+    fig = Figure()
     Rext = Z4 / 2 + 1.25 * m + 2.5 * m
     _surface(
         fig,
@@ -428,7 +428,7 @@ def brakeDisc(s: dict) -> go.Figure:
     Ri, Re = float(s["Ri"]), float(s["Re"])
     if not 0 < Ri < Re:
         raise MecaStructError(_ID, "Rayons : 0 < Ri < Re.")
-    fig = go.Figure()
+    fig = Figure()
     _surface(fig, _cercle(Re, n=200), "non_deforme", "Disque", 0.25)
     t = np.linspace(0, 2 * math.pi, 200)
     couronne = np.column_stack(
@@ -462,7 +462,7 @@ def brakePressure(s: dict) -> go.Figure:
     r = np.linspace(Ri, Re, 100)
     p_unif = brake_clutch.maxPressure(s["F"], Re, Ri, "pression")
     p_usure = brake_clutch.maxPressure(s["F"], Re, Ri, "usure") * Ri / r
-    fig = go.Figure()
+    fig = Figure()
     fig.add_scatter(
         x=r,
         y=np.full_like(r, p_unif),
@@ -492,7 +492,7 @@ def clutchSync(s: dict) -> go.Figure:
     if ts <= 0:
         raise MecaStructError(_ID, "Durée de synchronisation strictement positive.")
     CT = brake_clutch.clutchTorqueFor(s["JR"], 2 * math.pi * NM / 60, s["CR"], ts)
-    fig = go.Figure()
+    fig = Figure()
     fig.add_scatter(
         x=[0, ts, 0, 0],
         y=[0, NM, NM, 0],
@@ -535,7 +535,7 @@ def motorCycle(s: dict) -> go.Figure:
         raise MecaStructError(_ID, "Au moins une phase de durée non nulle.")
     Cth = transmission.thermalTorque([(C, t) for _, C, t in phases])
     x, y, debut = [], [], 0.0
-    fig = go.Figure()
+    fig = Figure()
     for nom, C, t in phases:
         x += [debut, debut + t]
         y += [C, C]

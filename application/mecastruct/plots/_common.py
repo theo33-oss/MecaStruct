@@ -6,6 +6,51 @@ import re
 import numpy as np
 import plotly.graph_objects as go
 
+
+class Figure(go.Figure):
+    """Figure Plotly qui pose en une fois les formes et annotations ajoutées une à une (add_shape, add_annotation).
+
+    Plotly relit et recopie toute la liste à chaque ajout : un schéma de poutre à 40 formes en coûtait 800 copies.
+    Ici elles attendent, dans l'ordre, qu'on lise la mise en page ou la figure ; le résultat est le même.
+    """
+
+    def __init__(self, *args, **kwargs):
+        self._attente: list[tuple] = []
+        super().__init__(*args, **kwargs)
+
+    def _add_annotation_like(self, prop_singular, prop_plural, new_obj, row=None, col=None, **options):
+        if row is None and col is None:
+            self._attente.append((prop_plural, new_obj))
+            return self
+        return super()._add_annotation_like(prop_singular, prop_plural, new_obj, row=row, col=col, **options)
+
+    def _poser(self) -> None:
+        attente, self._attente = self._attente, []
+        for liste in dict.fromkeys(nom for nom, _ in attente):
+            self.layout[liste] += tuple(objet for nom, objet in attente if nom == liste)
+
+    def __getitem__(self, cle):
+        self._poser()
+        return super().__getitem__(cle)
+
+    @property
+    def layout(self):
+        return self["layout"]
+
+    @layout.setter
+    def layout(self, valeur):
+        self._poser()
+        go.Figure.layout.fset(self, valeur)
+
+    def to_dict(self):
+        self._poser()
+        return super().to_dict()
+
+    def to_ordered_dict(self, *args, **kwargs):
+        self._poser()
+        return super().to_ordered_dict(*args, **kwargs)
+
+
 # Couleurs MATLAB de PlotEngine.m (triplets RVB entre 0 et 1)
 _TRIPLETS = {
     "trait": (0.00, 0.00, 0.00),

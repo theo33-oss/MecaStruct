@@ -20,7 +20,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from jinja2 import Environment, FileSystemLoader
 from scipy.integrate import quad
 
 from mecastruct.core import data_manager, geometry, nombres
@@ -3753,6 +3752,8 @@ def _bilan(nOK: int, nTot: int, nWarn: int, nKo: int, nErr: int = 0) -> str:
 
 
 def _template():
+    from jinja2 import Environment, FileSystemLoader  # import tardif : seul le dossier de validation en a besoin (site)
+
     return Environment(loader=FileSystemLoader(_TEMPLATES), autoescape=True).get_template("validation.html.j2")
 
 

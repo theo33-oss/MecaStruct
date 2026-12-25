@@ -7,7 +7,7 @@ import numpy as np
 import plotly.graph_objects as go
 
 from mecastruct.core import plain_bearing
-from mecastruct.plots._common import COULEUR
+from mecastruct.plots._common import COULEUR, Figure
 
 
 def fitZones(r: dict, alesage: str, arbre: str) -> go.Figure:
@@ -16,7 +16,7 @@ def fitZones(r: dict, alesage: str, arbre: str) -> go.Figure:
     Entrées : `r` (sortie de fits.fit), `alesage`, `arbre` (désignations, ex. « H7 », « r6 »).
     """
     h, s = r["hole"], r["shaft"]
-    fig = go.Figure()
+    fig = Figure()
     for (bas, haut), nom, coul in (
         ((h["EI"], h["ES"]), f"Alésage {alesage}", COULEUR["positif"]),
         ((s["ei"], s["es"]), f"Arbre {arbre}", COULEUR["negatif"]),
@@ -40,7 +40,7 @@ def pvDiagram(r: dict) -> go.Figure:
     m = r["materiau"]
     V = np.logspace(-3, np.log10(m["Vmax"]), 200)
     P = [plain_bearing.pLimit(m, v) for v in V]
-    fig = go.Figure()
+    fig = Figure()
     fig.add_scatter(x=V, y=P, mode="lines", name=f"Limite {m['Name']}", line={"width": 3}, fill="tozeroy")
     fig.add_scatter(x=[max(r["V"], 1e-3)], y=[r["P"]], mode="markers", name="Point de fonctionnement",
                     marker={"size": 12, "color": "red"})  # fmt: skip
