@@ -5,7 +5,7 @@
   const { el } = App;
 
   // Section « Vérifications indépendantes » de la page Limites : cas de référence (services/verifications.py), calculés
-  // à l'ouverture de la page seulement (le calcul des poutres demande scipy, chargé à ce moment-là).
+  // à l'ouverture de la page seulement (le calcul des poutres demande scipy et shapely, chargés à ce moment-là).
   function verifications(zone, page, { pret, perime }) {
     const corps = el("div", {});
     zone.append(el("section", { class: "verifications", "aria-labelledby": "verif-titre" },

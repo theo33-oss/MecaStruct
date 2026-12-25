@@ -5,7 +5,7 @@
 // (sur une connexion lente, elle mélangeait une page récente et d'anciens scripts).
 // Les autres (la page elle-même…) : réseau d'abord (toujours la dernière version, 4 s au plus), copie gardée pour le hors ligne.
 // ?verif= et ?maj= (usage unique, horodatage) : toujours le réseau, jamais gardés.
-// Bibliothèques (CDN : Pyodide, plotly.js, KaTeX, paquets PyPI ; dossier paquets/ : plotly allégé) : copie gardée d'abord,
+// Bibliothèques (CDN : Pyodide, plotly.js, KaTeX, paquets PyPI ; dossier paquets/ : plotly et scipy allégés) : copie gardée d'abord,
 // d'une version du site à l'autre ; le cache des CDN porte la version et la distribution de Pyodide, les autres sont effacés.
 // Première visite : ce qui est chargé avant l'installation ne passe pas par ici ; la page envoie ensuite la liste des adresses
 // (message « precache », après « prêt »), prises dans le cache HTTP du navigateur sans nouveau téléchargement.
@@ -15,14 +15,17 @@
 // style.css) : les anciennes copies sont effacées. Le cache du Python compilé (mecastruct-pyc, tenu par le moteur) n'est
 // jamais effacé ici.
 
-const VERSION = "mecastruct-1.7.0-89aafcb9";
+const VERSION = "mecastruct-1.7.0-d0957874";
 const CDN_CACHE = "mecastruct-cdn-314.0.8-pyc"; // posé par construire_web.py : version et distribution de Pyodide ; adresses à version figée
 const CDN = ["https://cdn.jsdelivr.net/", "https://fastly.jsdelivr.net/", "https://cdnjs.cloudflare.com/", "https://unpkg.com/", "https://files.pythonhosted.org/", "https://pypi.org/"];
 
 const estCdn = (url) => CDN.some((c) => url.startsWith(c));
+// roues que le site ne charge plus (remplacées par paquets/ ou inutiles) : 90 Mo rendus aux visiteurs qui les avaient gardées
+const ABANDONNEES = /\/pyodide\/.*\/(scipy|sympy|mpmath|narwhals|packaging)-[^/]*\.whl$/;
+
 const estPaquet = (url) => url.startsWith(self.registration.scope + "paquets/");
 
-// Copies en cours d'écriture : precacher les attend au lieu de retélécharger un gros fichier pas encore rangé (sympy, 8 Mo).
+// Copies en cours d'écriture : precacher les attend au lieu de retélécharger un gros fichier pas encore rangé (pandas, 5 Mo).
 const ecritures = new Map(); // adresse → promesse
 function garder(e, cache, rep) {
   const url = e.request.url;
@@ -31,7 +34,7 @@ function garder(e, cache, rep) {
   try { e.waitUntil(p); } catch (x) { /* réponse déjà rendue (copie servie au bout de 4 s) : l'écriture suit son cours */ }
 }
 
-async function precacher(adresses, page, build) {
+async function precacher(adresses, page, build, paquets) {
   const portee = self.registration.scope;
   for (const url of new Set(adresses)) {
     const externe = estCdn(url);
@@ -49,14 +52,15 @@ async function precacher(adresses, page, build) {
       await cache.put(url, rep);
     } catch (e) { /* hors ligne ou stockage plein : les autres adresses sont tentées */ }
   }
-  // les plotly allégés d'anciennes versions ne servent plus
+  // les paquets allégés d'anciennes versions ne servent plus (`paquets` : ceux de cette version, même pas encore demandés ;
+  // absent : page restée sur la version précédente, qui a encore besoin des siennes)
   const cdn = await caches.open(CDN_CACHE);
-  for (const req of await cdn.keys()) if (estPaquet(req.url) && !adresses.includes(req.url)) await cdn.delete(req);
+  for (const req of await cdn.keys()) if ((estPaquet(req.url) && !(paquets || adresses).includes(req.url)) || (paquets && ABANDONNEES.test(req.url))) await cdn.delete(req);
 }
 
 self.addEventListener("message", (e) => {
   const d = e.data;
-  if (d && d.type === "precache" && Array.isArray(d.adresses)) e.waitUntil(precacher(d.adresses, d.page, d.build));
+  if (d && d.type === "precache" && Array.isArray(d.adresses)) e.waitUntil(precacher(d.adresses, d.page, d.build, d.paquets));
 });
 
 self.addEventListener("install", () => self.skipWaiting());

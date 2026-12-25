@@ -14,8 +14,11 @@ const App = (() => {
   // télécharger une fois, plusieurs secondes de compilation en moins). Secours : l'autre adresse de jsDelivr (autre réseau).
   const PYODIDE = { src: "https://cdn.jsdelivr.net/pyodide/v314.0.8/pyc/pyodide.js", integrity: "sha384-0Tw0jFeRF+UzB1HbzjzDi5ZNMyMclQPHmYkEquv9V+lAj/rZBHxu1c35Uq28kDPo",
     secours: "https://fastly.jsdelivr.net/pyodide/v314.0.8/pyc/pyodide.js" };
-  // Paquets en pur Python absents de Pyodide : version de requirements.lock, empreinte publiée par PyPI (moteur.js, paquets).
-  const ROUES = { openpyxl: [
+  // Paquets déballés directement (moteur.js, paquets), pas pris dans Pyodide. scipy : seulement les fonctions que le calcul
+  // appelle (0,1 Mo au lieu de 13,5 ; construire_web.py), adresse posée dans index.html. openpyxl : pur Python absent de
+  // Pyodide, version de requirements.lock, empreinte publiée par PyPI.
+  const adressePaquet = (nom) => new URL(document.querySelector(`meta[name="${nom}"]`)?.content || "", location.href).href;
+  const ROUES = { scipy: [{ src: adressePaquet("scipy") }], openpyxl: [
     { src: "https://files.pythonhosted.org/packages/c1/8b/5fe2cc11fee489817272089c4203e679c63b570a5aaeb18d852ae3cbba6a/et_xmlfile-2.0.0-py3-none-any.whl", integrity: "sha256-epFyC8dWhDUCw7dQTHe4/kQhfIXFN9hQN/D1NhUbLKo=" },
     { src: "https://files.pythonhosted.org/packages/c0/da/977ded879c29cbd04de313843e76868e6e13408a94ed6b987245dc7c8506/openpyxl-3.1.5-py2.py3-none-any.whl", integrity: "sha256-UoLBKxB7/+74JfRhfcApr69B0Opggju7Zl7zB53HneI=" },
   ] };
@@ -35,13 +38,13 @@ const App = (() => {
     { id: "poutres", titre: "Poutres", famille: "structures", genre: "machine", calculs: ["beam", "ossature"], pont: "structures", texte: "Poutre 2D isostatique ou hyperstatique, ou ossature 3D : réactions, efforts, flèche, contraintes, Eurocode 3 (2D)." },
     { id: "treillis", titre: "Treillis", famille: "structures", genre: "machine", calculs: ["truss"], pont: "structures", texte: "Efforts dans les barres et déplacements des nœuds." },
     { id: "flambage", titre: "Flambage", famille: "structures", genre: "machine", calculs: ["fla"], pont: "structures", texte: "Charge critique d'Euler, courbes de l'Eurocode 3, élancement, conditions aux limites." },
-    { id: "sections-page", titre: "Sections", famille: "sections", genre: "machine", calculs: ["sec"], pont: "structures", paquets: ["sympy"], texte: "Aire, centre de gravité, inerties et modules de sections simples, composées ou profilées." },
+    { id: "sections-page", titre: "Sections", famille: "sections", genre: "machine", calculs: ["sec"], pont: "structures", texte: "Aire, centre de gravité, inerties et modules de sections simples, composées ou profilées." },
     { id: "sollicitations", titre: "Sollicitations", famille: "sections", genre: "machine", calculs: ["tra", "cis", "tor", "fle"], pont: "structures", texte: "Traction, cisaillement (clavette, goupille), torsion, flexion." },
-    { id: "tenseurs", titre: "Tenseurs et critères", famille: "sections", genre: "machine", calculs: ["ten"], pont: "structures", paquets: ["sympy"], texte: "Contraintes principales, cercle de Mohr, Von Mises et Tresca." },
+    { id: "tenseurs", titre: "Tenseurs et critères", famille: "sections", genre: "machine", calculs: ["ten"], pont: "structures", texte: "Contraintes principales, cercle de Mohr, Von Mises et Tresca." },
     { id: "hooke", titre: "Hooke et jauges", famille: "sections", genre: "machine", calculs: ["hoo", "jau"], pont: "structures", texte: "Loi de Hooke généralisée et rosettes de jauges." },
     { id: "ajustements", titre: "Ajustements ISO 286", famille: "liaisons", genre: "machine", calculs: ["aju"], texte: "Écarts, cotes limites, jeu ou serrage d'un ajustement." },
     { id: "frettage", titre: "Frettage", famille: "liaisons", genre: "machine", calculs: ["fre"], texte: "Serrage nécessaire, ajustement normalisé, contraintes, température de chauffe." },
-    { id: "filetage", titre: "Filetage et sertissage", famille: "liaisons", genre: "machine", calculs: ["fil", "eff", "arr", "ser"], pont: "assemblages", paquets: ["scipy"], texte: "Vis et taraudage, effort voulu, arrachage et emmanchement serré, en traction ou en compression." },
+    { id: "filetage", titre: "Filetage et sertissage", famille: "liaisons", genre: "machine", calculs: ["fil", "eff", "arr", "ser"], texte: "Vis et taraudage, effort voulu, arrachage et emmanchement serré, en traction ou en compression." },
     { id: "paliers", titre: "Paliers lisses", famille: "liaisons", genre: "machine", calculs: ["pal"], texte: "Pression, vitesse et produit PV face aux limites du matériau." },
     { id: "roulements", titre: "Roulements", famille: "liaisons", genre: "machine", calculs: ["rlt", "rlt_ens", "rlt_regle"], texte: "Durée de vie, ensemble de roulements, règles de montage." },
     { id: "engrenages", titre: "Engrenages", famille: "transmission", genre: "machine", calculs: ["eng", "trn", "epi"], texte: "Engrènement, train simple et train épicycloïdal." },
@@ -1048,7 +1051,8 @@ const App = (() => {
 
   // ---------- bibliothèques chargées à la demande ----------
 
-  const PAQUETS_PONT = { structures: ["scipy", "shapely", "jinja2"] }; // famille du pont → bibliothèques Pyodide
+  const PAQUETS_PONT = { structures: ["scipy", "shapely"] }; // famille du pont → bibliothèques
+  const PAQUETS_BOUTONS = ["jinja2", "openpyxl"]; // demandés par un bouton (dossier de validation, export Excel), pas par une page
   const charges = new Set();
 
   // Charge des paquets Pyodide (une fois) ; vrai si c'est fait.
@@ -1077,12 +1081,12 @@ const App = (() => {
     return enCours.get(cle);
   }
 
-  // Dès que le calcul est prêt, télécharge en arrière-plan les roues des autres pages (scipy, shapely, jinja2, sympy…) sans
+  // Dès que le calcul est prêt, télécharge en arrière-plan les bibliothèques des autres pages et des exports (1,5 Mo) sans
   // les importer : elles restent dans le cache (navigateur et service worker) et l'import se fait à l'ouverture de la page.
-  // Rien du tout en mode économie de données, sur un appareil à moins de 4 Go de mémoire ou à écran tactile (téléphone) :
-  // il n'y télécharge que ce que la page ouverte demande.
+  // Rien du tout en mode économie de données, sur une connexion lente (3G ou moins), sur un appareil à moins de 4 Go de
+  // mémoire ou à écran tactile (téléphone) : il n'y télécharge que ce que la page ouverte demande.
   const prechargementPermis = () => {
-    if (navigator.connection && navigator.connection.saveData) return false;
+    if (navigator.connection && (navigator.connection.saveData || /^(slow-2g|2g|3g)$/.test(navigator.connection.effectiveType || ""))) return false;
     if (navigator.deviceMemory && navigator.deviceMemory < 4) return false;
     if (window.matchMedia && matchMedia("(pointer: coarse)").matches) return false;
     return true;
@@ -1096,7 +1100,7 @@ const App = (() => {
     const pile = [...noms];
     while (pile.length) {
       const nom = String(pile.pop()).toLowerCase().replace(/_/g, "-");
-      if (vus.has(nom) || deja.has(nom)) continue;
+      if (vus.has(nom) || deja.has(nom) || ROUES[nom]) continue; // ROUES : ajoutés par prechargerPages
       vus.add(nom);
       const p = lock.packages[nom];
       if (!p) continue; // pas un paquet Pyodide (pur Python pris sur PyPI) : rien à télécharger d'avance
@@ -1107,7 +1111,7 @@ const App = (() => {
   }
   async function prechargerPages() {
     if (!prechargementPermis()) return;
-    const noms = new Set();
+    const noms = new Set(PAQUETS_BOUTONS);
     for (const p of PAGES) if (p.pont) for (const n of [...(PAQUETS_PONT[p.pont] || []), ...(p.paquets || [])]) noms.add(n);
     let adresses = [];
     try { adresses = await adressesRoues([...noms]); } catch (e) { return; }
@@ -1115,8 +1119,8 @@ const App = (() => {
       await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 3000 }) : setTimeout(r, 300)));
       try { const r = await fetch(url); if (r.ok) await r.arrayBuffer(); } catch (e) { /* réseau refusé : la page téléchargera elle-même */ }
     }
-    for (const { src, integrity } of Object.values(ROUES).flat()) { // export Excel hors ligne (0,3 Mo)
-      try { await (await fetch(src, { integrity, mode: "cors", credentials: "omit" })).arrayBuffer(); } catch (e) { /* pris au premier export */ }
+    for (const { src, integrity } of Object.values(ROUES).flat()) { // scipy allégé, export Excel hors ligne (0,4 Mo)
+      try { await (await fetch(src, { integrity, mode: "cors", credentials: "omit" })).arrayBuffer(); } catch (e) { /* pris au premier besoin */ }
     }
   }
 
@@ -1435,7 +1439,7 @@ const App = (() => {
     const balises = document.querySelectorAll("script[src], link[rel~=stylesheet], link[rel~=icon], link[rel=manifest], link[rel=apple-touch-icon]");
     const vues = performance.getEntriesByType("resource").map((r) => r.name);
     vues.push(adresseMoteur, ...(await versMoteur("adresses").catch(() => [])));
-    actif.postMessage({ type: "precache", page, build, adresses: [...new Set([page, ...[...balises].map((b) => b.src || b.href), ...vues])] });
+    actif.postMessage({ type: "precache", page, build, paquets: ["plotly", "scipy"].map(adressePaquet), adresses: [...new Set([page, ...[...balises].map((b) => b.src || b.href), ...vues])] });
   }
 
   // Compare le build de cette page à celui du site en ligne : une page ancienne le dit et propose de se mettre à jour.
@@ -1521,7 +1525,7 @@ const App = (() => {
       // tout est chargé par le moteur, la page reste utilisable
       demandeDemarrage = {
         pyodideJs: { adresse: PYODIDE.src, secours: PYODIDE.secours, integrity: PYODIDE.integrity },
-        paquets: ["numpy", "pandas", "narwhals", "packaging"], // un seul passage, sans micropip
+        paquets: ["numpy", "pandas"], // un seul passage, sans micropip
         zip: new URL("mecastruct.zip?v=" + empreinteZip, location.href).href,
         plotly: new URL(adressePlotly, location.href).href,
         clePyc,
@@ -1558,7 +1562,7 @@ const App = (() => {
     document.dispatchEvent(new Event("mecastruct:pret"));
     // fin du chargement : seules les pages qui dépendent du calcul se redessinent (l'accueil et les textes gardent leur défilement et leurs replis)
     if (courante && ["machine", "convertisseur", "base", "references", "glossaire"].includes(courante.genre)) afficher();
-    // une fois les paquets des autres pages téléchargés (scipy, shapely, sympy…), ils rejoignent la copie hors ligne
+    // une fois les paquets des autres pages téléchargés (scipy, shapely…), ils rejoignent la copie hors ligne
     prechargerPages().then(() => preparerHorsLigne(build)).catch(() => {});
   }
 

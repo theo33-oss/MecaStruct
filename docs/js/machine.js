@@ -1712,7 +1712,7 @@
       return;
     }
     if (page.pont) {
-      const attente = App.message("info", "Chargement des bibliothèques de cette page (scipy, shapely)… quelques secondes la première fois.");
+      const attente = App.message("info", "Chargement des bibliothèques de cette page… quelques secondes la première fois.");
       contenu.append(attente);
       const prete = await App.preparer(page);
       if (perime()) return; // page quittée pendant le chargement : rien ne s'ajoute à la page courante

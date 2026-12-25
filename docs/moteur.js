@@ -39,17 +39,17 @@ const lire = (r, quoi) => { if (!r.ok) throw new Error(quoi + " : réponse " + r
 // privée, stockage plein), Python compile comme avant. Compilé après le premier aperçu, par petits morceaux.
 const CACHE_PYC = "mecastruct-pyc"; // jamais effacé par le service worker
 const COMPILER = `
-import asyncio, io, py_compile, sys, zipfile
-BIBLIOS = ("plotly", "numpy", "pandas", "narwhals", "packaging", "dateutil", "pytz", "six")
+import asyncio, io, pathlib, py_compile, sys, zipfile
+BIBLIOS = ("plotly", "_plotly_utils", "scipy", "numpy", "pandas", "dateutil", "pytz", "six")
 async def compiler():
     tampon = io.BytesIO()
-    fichiers = sorted({f for m in list(sys.modules.values()) if (f := getattr(m, "__file__", None)) and f.endswith(".py") and (f.startswith("/app/") or any(f"/site-packages/{b}/" in f or f.endswith(f"/site-packages/{b}.py") for b in BIBLIOS))})
+    # tout le calcul, même les pages pas encore ouvertes (leur première ouverture à la visite suivante ne compile plus rien)
+    fichiers = sorted({str(p) for p in pathlib.Path("/app/mecastruct").rglob("*.py")} | {f for m in list(sys.modules.values()) if (f := getattr(m, "__file__", None)) and f.endswith(".py") and (f.startswith("/app/") or any(f"/site-packages/{b}/" in f or f.endswith(f"/site-packages/{b}.py") for b in BIBLIOS))})
     with zipfile.ZipFile(tampon, "w", zipfile.ZIP_DEFLATED, compresslevel=1) as z:
-        for i, f in enumerate(fichiers):
+        for f in fichiers:
             c = py_compile.compile(f, doraise=True, invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
             z.write(c, c.lstrip("/"))
-            if i % 5 == 4:
-                await asyncio.sleep(0)  # un calcul demandé entre-temps passe sans attendre la fin
+            await asyncio.sleep(0)  # un calcul demandé entre-temps passe sans attendre la fin
     return tampon.getvalue()
 await compiler()
 `;
@@ -75,7 +75,7 @@ async function demarrer({ pyodideJs, paquets, zip, plotly, clePyc, utilisateur }
   const pyc = (async () => (await (await caches.open(CACHE_PYC)).match(clePyc))?.arrayBuffer())().catch(() => undefined); // undefined : on compile
   let compile = false, formulaires, base;
   try {
-    // numpy, pandas (et narwhals, packaging que plotly demande) chargés avec Pyodide : un seul passage, sans micropip
+    // numpy et pandas chargés avec Pyodide : un seul passage, sans micropip
     pyodide = await chrono("python", async () => {
       base = await chargerPyodideJs(pyodideJs);
       return self.loadPyodide({ indexURL: base, packages: paquets });
@@ -83,8 +83,7 @@ async function demarrer({ pyodideJs, paquets, zip, plotly, clePyc, utilisateur }
     await chargerPaquets(paquets); // rien à faire si tout est arrivé ; sinon un second essai, puis une erreur claire
     postMessage({ etat: 3 });
     await chrono("plotly", async () => {
-      const dossier = pyodide.runPython("import site; site.getsitepackages()[0]");
-      pyodide.unpackArchive(await archivePlotly, "zip", { extractDir: dossier });
+      pyodide.unpackArchive(await archivePlotly, "zip", { extractDir: dossierPaquets() });
       pyodide.runPython("import importlib; importlib.invalidate_caches()");
     });
     postMessage({ etat: 4 });
@@ -108,6 +107,7 @@ async function demarrer({ pyodideJs, paquets, zip, plotly, clePyc, utilisateur }
   return { mesures, formulaires, compile, base };
 }
 
+const dossierPaquets = () => pyodide.runPython("import site; site.getsitepackages()[0]");
 const adresses = () => performance.getEntriesByType("resource").map((r) => r.name);
 
 // loadPackage ne lève pas d'erreur quand un téléchargement échoue, et note un paquet comme chargé même si une de ses
@@ -134,14 +134,14 @@ async function chargerPaquets(noms) {
   if (absents.length) throw new Error("bibliothèque non chargée : " + absents.join(", ") + (erreurs.length ? " (" + erreurs.join(" ") + ")" : ""));
 }
 
-// Paquets d'une page (scipy, shapely, sympy…) ; `roues` : paquets en pur Python absents de Pyodide (openpyxl), à version et
-// empreinte fixes (app.js), déballés directement, sans micropip ni question à PyPI : gardés, ils servent aussi hors ligne.
+// Paquets d'une page (scipy, shapely…) ; `roues` : paquets à adresse fixe (app.js, ROUES : scipy allégé, openpyxl), déballés
+// directement, sans micropip ni question à PyPI : gardés, ils servent aussi hors ligne.
 async function paquets(noms, roues = {}) {
   await chargerPaquets(noms.filter((n) => !roues[n]));
   for (const nom of noms.filter((n) => roues[n])) {
     for (const { src, integrity } of roues[nom]) {
       const r = lire(await fetch(src, { integrity, mode: "cors", credentials: "omit" }), nom);
-      pyodide.unpackArchive(await r.arrayBuffer(), "wheel");
+      pyodide.unpackArchive(await r.arrayBuffer(), "wheel", { extractDir: dossierPaquets() });
     }
     pyodide.runPython("import importlib; importlib.invalidate_caches()");
     pyodide.pyimport(nom).destroy(); // déballé mais inutilisable : erreur ici, pas au moment de l'export

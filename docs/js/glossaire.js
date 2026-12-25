@@ -39,7 +39,7 @@
     contenu.append(el("h1", { texte: page.titre }), el("p", { class: "intro", texte: page.texte }));
     if (!pret) return contenu.append(App.attente("Le calcul se charge : le glossaire apparaîtra dans quelques secondes.", page));
     if (!garde) {
-      const attente = App.message("info", "Chargement des formulaires (scipy, shapely)… quelques secondes la première fois.");
+      const attente = App.message("info", "Chargement des formulaires… quelques secondes la première fois.");
       contenu.append(attente);
       const prete = await App.preparer(page);
       if (perime()) return;
