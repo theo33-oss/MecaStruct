@@ -4,16 +4,17 @@ Une Section redessine son contenu avec une fonction `rendu(zone)`. Les champs ga
 leur clé : une section reconstruite les retrouve, comme une page rouverte.
 """
 
+import json
 import math
 import os
 import re
-import tempfile
 import uuid
 from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+import plotly.io
 from PySide6.QtCore import QEvent, QSettings, Qt, QTimer, QUrl, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -48,12 +49,13 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from mecastruct.bureau import state, theme
+from mecastruct.bureau import state, temporaire, theme
 from mecastruct.bureau.latex_texte import versTexte
 from mecastruct.core.nombres import nombre
 from mecastruct.services.export_texte import fr
 
-_DOSSIER_FIGURES = Path(tempfile.mkdtemp(prefix="mecastruct_"))
+_DOSSIER_FIGURES = temporaire.creer()
+VUES_EN_RESERVE_MAX = 8  # vues de graphiques gardées ouvertes par page, pour le prochain redessin
 HAUTEUR_TABLEAU_MAX = 420
 NIVEAUX_MESSAGE = ("info", "succes", "avertissement", "erreur")
 
@@ -115,6 +117,9 @@ def retour_bouton(bouton: QPushButton, ok: bool = True, texte: str | None = None
 
 def copier_image(cible: QWidget, bouton: QPushButton | None = None, page: Any = None, nom: str = "Image") -> bool:
     """Met une image PNG de `cible` dans le presse-papiers ; le bouton et la barre d'état disent le résultat."""
+    if any(v.isVisibleTo(cible) and not v.prete for v in cible.findChildren(VueFigure)):
+        retour_bouton(bouton, False, "Copie impossible", page, f"{nom} : le graphique n'est pas encore tracé.")
+        return False
     pixmap = cible.grab()
     ok = not pixmap.isNull()
     if ok:
@@ -184,11 +189,48 @@ def _renforce(fig: Any) -> None:
     fig.update_yaxes(gridcolor="#8E86AA", linecolor=encre, zerolinecolor=encre, tickfont_size=14)
 
 
+# Remplace la figure d'une page déjà chargée (%s : le HTML du graphique en JSON, %d : le numéro de la figure). Les
+# scripts insérés ainsi s'exécutent comme au chargement. Le titre de la page annonce ensuite que le dessin est fait.
+_JS_REMPLACER = """(function(html, jeton) {
+  if (!window.Plotly) return false;
+  var corps = document.body;
+  corps.querySelectorAll('.js-plotly-plot').forEach(function(g) { Plotly.purge(g); });  // libère aussi les vues 3D
+  var plage = document.createRange();
+  plage.selectNodeContents(corps);
+  corps.replaceChildren(plage.createContextualFragment(html));
+  var g = corps.querySelector('.plotly-graph-div');
+  if (!g || !g._fullLayout) return false;
+  requestAnimationFrame(function() { requestAnimationFrame(function() { document.title = 'figure ' + jeton; }); });
+  return true;
+})(%s, %d)"""
+
+_CONFIG_PLOTLY = {"displaylogo": False, "scrollZoom": False, "modeBarButtonsToRemove": ["lasso2d", "select2d"]}
+
+
 class VueFigure(QWebEngineView):
-    """Figure Plotly interactive, sans Internet : plotly.min.js est écrit une fois dans le dossier temporaire."""
+    """Figure Plotly interactive, sans Internet : plotly.min.js est écrit une fois dans le dossier temporaire.
+
+    La page web est chargée une seule fois ; `montrer` y remplace ensuite la figure (bien plus rapide qu'un nouveau
+    chargement). Pendant le remplacement, un cache uni empêche l'ancienne figure de passer pour la nouvelle."""
 
     def __init__(self, fig: Any) -> None:
         super().__init__()
+        self.jeton = 0  # numéro de la figure demandée
+        self.prete = False  # la figure demandée est tracée
+        self.perdue = False  # processus de rendu arrêté : la vue n'est pas réutilisée
+        self._chargee = False  # la page (et plotly.js) est chargée
+        self._jeton_fichier = 0  # numéro de la figure écrite dans la page en cours de chargement
+        self._cache = QWidget(self)
+        self._cache.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self._cache.hide()
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.loadFinished.connect(self._fin_chargement)
+        self.titleChanged.connect(self._titre)
+        self.renderProcessTerminated.connect(lambda *_: setattr(self, "perdue", True))
+        self.montrer(fig)
+
+    def montrer(self, fig: Any) -> None:
+        """Affiche `fig` ; si plusieurs demandes se suivent, seule la dernière est tracée."""
         if theme.sombre():
             fig = theme.figure_sombre(fig)
         fond = theme.actuel()["carte"]
@@ -196,20 +238,66 @@ class VueFigure(QWebEngineView):
         if contrasteEleve():
             _renforce(fig)
         hauteur = int(fig.layout.height or 450)
+        self.setFixedHeight(hauteur + 2)
+        self.jeton += 1
+        self.prete = False
+        self._figure, self._hauteur = fig, hauteur
+        if self.jeton == 1:
+            self._charger()
+            return
+        self._html = plotly.io.to_html(fig, include_plotlyjs=False, full_html=False, **self._options())
+        self._cache.setStyleSheet(f"background:{fond};")
+        self._cache.setGeometry(0, 0, max(self.width(), 4000), hauteur + 2)
+        self._cache.show()
+        self._cache.raise_()
+        if self._chargee:
+            QTimer.singleShot(0, self, self._remplacer)  # après la mise en page : la vue a sa largeur définitive
+
+    def _options(self) -> dict:
+        return {"default_width": "100%", "default_height": f"{self._hauteur}px", "config": dict(_CONFIG_PLOTLY)}
+
+    def _charger(self) -> None:
+        """Écrit la figure demandée dans une page et la charge (première figure, ou remplacement impossible)."""
+        self._chargee = False
+        self._jeton_fichier = self.jeton
+        _DOSSIER_FIGURES.mkdir(exist_ok=True)
         chemin = _DOSSIER_FIGURES / f"{uuid.uuid4().hex}.html"
-        fig.write_html(
-            chemin,
-            include_plotlyjs="directory",
-            full_html=True,
-            default_width="100%",
-            default_height=f"{hauteur}px",
-            config={"displaylogo": False, "scrollZoom": False, "modeBarButtonsToRemove": ["lasso2d", "select2d"]},
-        )
+        plotly.io.write_html(self._figure, chemin, include_plotlyjs="directory", full_html=True, **self._options())
         html = chemin.read_text(encoding="utf-8").replace("<body>", '<body style="margin:0;overflow:hidden">', 1)
         chemin.write_text(html, encoding="utf-8")
-        self.setFixedHeight(hauteur + 2)
-        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.load(QUrl.fromLocalFile(str(chemin)))
+
+    def _remplacer(self) -> None:
+        jeton, html = self.jeton, self._html
+
+        def fin(ok: Any) -> None:
+            if ok is not True and isValid(self) and jeton == self.jeton:
+                self._charger()
+
+        self.page().runJavaScript(_JS_REMPLACER % (json.dumps(html), jeton), fin)
+
+    def _fin_chargement(self, ok: bool) -> None:
+        self._chargee = ok
+        if not ok:
+            return
+        if self._jeton_fichier == self.jeton:
+            self._tracee()
+        else:  # une autre figure a été demandée pendant le chargement
+            self._remplacer()
+
+    def _titre(self, titre: str) -> None:
+        if titre == f"figure {self.jeton}":
+            self._tracee()
+
+    def _tracee(self) -> None:
+        self.prete = True
+        jeton = self.jeton
+
+        def decouvrir() -> None:
+            if jeton == self.jeton:
+                self._cache.hide()
+
+        QTimer.singleShot(30, self, decouvrir)  # le temps que l'image arrive à l'écran
 
 
 # SVG de la figure affichée : plotly.js le fabrique lui-même (Plotly.Snapshot.toSVG), sans kaleido ni autre paquet.
@@ -222,8 +310,12 @@ def enregistrer_svg(corps: QWidget, bouton: QPushButton, page: Any, nom: str = "
     if vue is None:
         retour_bouton(bouton, False, "Image impossible", page, f"{nom} : aucun graphique à enregistrer.")
         return
+    jeton = vue.jeton
     chemin, _ = QFileDialog.getSaveFileName(page, "Enregistrer l'image (SVG)", "MecaStruct_graphique.svg", "Image SVG (*.svg)")
     if not chemin:
+        return
+    if not (isValid(vue) and vue.prete and vue.jeton == jeton):  # pas encore tracé, ou redessiné entre-temps
+        retour_bouton(bouton, False, "Image impossible", page, f"{nom} : le graphique n'est pas encore tracé.")
         return
 
     def ecrire(texte: Any) -> None:
@@ -934,7 +1026,7 @@ class Zone:
 
     def plot(self, fig: Any) -> None:
         """Graphique Plotly interactif, suivi d'une description en texte (lecture d'écran)."""
-        self.copiable(lambda c: c._ajouter(VueFigure(fig)), nom="Graphique", svg=True)
+        self.copiable(lambda c: c._ajouter(self.page.vue_figure(fig)).show(), nom="Graphique", svg=True)
         if resume := resume_graphique(fig):
             self.legende(resume)
 
@@ -1393,6 +1485,7 @@ class Section(QWidget):
         zone = self._defilement()
         position = zone.verticalScrollBar().value() if zone else 0
         self.setUpdatesEnabled(False)
+        self.page.reserver_vues(self)
         vider(self.disposition)
         self.rendu(Zone(self.page, self.disposition, self))
         self.setUpdatesEnabled(True)
@@ -1423,6 +1516,23 @@ class Page(QWidget):
         self.champs_vivants: dict[Any, QWidget] = {}  # clé de saisie → champ affiché (lien « Aller à la cause »)
         self.libelles_champs: dict[Any, str] = {}  # clé de saisie → libellé du champ (gardé entre deux affichages)
         self.repliables: dict[str, dict] = {}  # titre d'un bloc repliable → ses éléments
+        self.vues_libres: list[VueFigure] = []  # vues de graphiques gardées ouvertes pour le prochain redessin
+
+    def reserver_vues(self, partie: QWidget) -> None:
+        """Avant de redessiner `partie` : met ses vues de graphiques de côté, au lieu de les détruire."""
+        for v in partie.findChildren(VueFigure):
+            if not v.perdue and len(self.vues_libres) < VUES_EN_RESERVE_MAX:
+                v.hide()
+                v.setParent(self)
+                self.vues_libres.append(v)
+
+    def vue_figure(self, fig: Any) -> VueFigure:
+        """Vue affichant `fig` : une vue mise de côté si possible, sinon une neuve."""
+        if not self.vues_libres:
+            return VueFigure(fig)
+        vue = self.vues_libres.pop(0)
+        vue.montrer(fig)
+        return vue
 
     def aller(self, page: str) -> None:
         self.fenetre.aller(page)

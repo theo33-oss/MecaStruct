@@ -42,6 +42,60 @@ def icone() -> Path:
     return ico
 
 
+LANGUES = ("fr", "en")  # traductions de Qt gardées ; pour le moteur web : fr et en-US (sa langue de repli, obligatoire)
+RESSOURCES_INUTILES = (  # chemins sous _internal/PySide6
+    "resources/qtwebengine_devtools_resources*.pak",  # outils de développement du navigateur : 83 Mo
+    "resources/*.debug.*",  # doubles pour la version de débogage de Qt
+    "qml",  # interfaces QML : l'application est en widgets, le moteur web n'en a besoin que dans une page QML
+    "plugins/qmltooling",  # débogueur QML
+    "plugins/position",  # géolocalisation
+    "plugins/platforminputcontexts",  # clavier virtuel de Qt
+    "plugins/imageformats/qpdf.dll",  # lecture d'un PDF comme une image (les PDF sont écrits par reportlab)
+)
+
+
+def imports_dll(fichier: Path) -> set[str]:
+    """Noms (en minuscules) des DLL dont `fichier` dépend, chargement différé compris."""
+    import pefile  # installé avec PyInstaller sous Windows
+
+    genres = ("IMPORT", "DELAY_IMPORT")
+    with pefile.PE(str(fichier), fast_load=True) as pe:
+        pe.parse_data_directories([pefile.DIRECTORY_ENTRY[f"IMAGE_DIRECTORY_ENTRY_{g}"] for g in genres])
+        return {e.dll.decode().lower() for g in genres for e in getattr(pe, f"DIRECTORY_ENTRY_{g}", [])}
+
+
+def alleger(dossier: Path) -> None:
+    """Retire de l'application ce que PyInstaller copie d'office avec Qt et qui ne sert pas ici.
+
+    Les DLL de Qt ne sont pas nommées une à une : seules partent celles dont plus aucun fichier gardé ne dépend.
+    """
+    qt = dossier / "_internal" / "PySide6"
+    for motif in RESSOURCES_INUTILES:
+        for f in list(qt.glob(motif)):
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+    for f in (qt / "translations").glob("*.qm"):
+        if not f.stem.endswith(tuple(f"_{langue}" for langue in LANGUES)):
+            f.unlink()
+    locales = qt / "translations" / "qtwebengine_locales"
+    for f in locales.glob("*.pak"):
+        if f.stem not in ("fr", "en-US"):
+            f.unlink()
+    for nom in ("fr.pak", "en-US.pak"):
+        if not (locales / nom).exists():
+            raise SystemExit(f"Traduction du moteur web absente : {nom}")
+    (dossier / "_internal" / "plotly" / "package_data" / "widgetbundle.js").unlink(missing_ok=True)  # Jupyter seulement
+
+    dll = {f.name.lower(): f for f in qt.glob("Qt6*.dll")}
+    a_lire = [f for f in qt.rglob("*") if f.suffix.lower() in (".pyd", ".dll", ".exe") and f.name.lower() not in dll]
+    utiles: set[str] = set()
+    while a_lire:
+        nouvelles = (imports_dll(a_lire.pop()) & dll.keys()) - utiles
+        utiles |= nouvelles
+        a_lire += [dll[n] for n in nouvelles]
+    for nom in dll.keys() - utiles:
+        dll[nom].unlink()
+
+
 def pyinstaller(ico: Path) -> Path:
     sep = os.pathsep
     args = [
@@ -63,11 +117,12 @@ def pyinstaller(ico: Path) -> Path:
         "--add-data", f"{racine / 'LIMITES.md'}{sep}.",  # page « Limites et vérifications »
         "--add-data", f"{appli / 'mecastruct' / 'services' / 'templates'}{sep}mecastruct/services/templates",
         "--exclude-module", "tkinter", "--exclude-module", "pytest", "--exclude-module", "IPython",
+        # outils de développement et format AVIF : tirés par des imports facultatifs, jamais utilisés par l'application
+        *[a for m in ("_pytest", "pluggy", "setuptools", "pygments", "PIL._avif") for a in ("--exclude-module", m)],
     ]  # fmt: skip
     subprocess.run(args, check=True)
     dossier = dist / "MecaStruct"
-    for inutile in dossier.rglob("qtwebengine_devtools_resources*.pak"):  # outils de développement du navigateur : 83 Mo
-        inutile.unlink()
+    alleger(dossier)
     for nom in ("LICENSE", "LIMITES.md", "LISEZ-MOI.txt"):
         shutil.copyfile(racine / nom, dossier / nom)
     return dossier

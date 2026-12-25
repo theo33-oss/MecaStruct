@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from mecastruct.bureau import etudes, recherche, state, theme, widgets
+from mecastruct.bureau import etudes, recherche, state, temporaire, theme, widgets
 from mecastruct.services.pages_texte import INTROS
 
 URL_EN_LIGNE = "https://theo33-oss.github.io/MecaStruct/"  # la version en ligne, toujours à jour
@@ -490,6 +490,7 @@ def main() -> int:
     app.setWindowIcon(QIcon(str(Path(__file__).resolve().parent / "data" / "icone.svg")))
     fenetre = Fenetre()
     fenetre.show()
+    temporaire.nettoyer_en_fond()  # dossiers de graphiques laissés par d'anciennes sessions
     if "--verifier" in sys.argv:
         return verifier(app, fenetre, sys.argv[sys.argv.index("--verifier") + 1])
     if "--captures" in sys.argv:

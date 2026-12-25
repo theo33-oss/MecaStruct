@@ -348,6 +348,8 @@ def _vue_figure(bureau):
 
 def _figure_tracee(bureau, vue) -> bool:
     """La page Plotly de la vue est chargée et le graphique est tracé."""
+    if not vue.prete:
+        return False
     r: list = []
     vue.page().runJavaScript("!!(window.Plotly && document.querySelector('.js-plotly-plot svg.main-svg'))", r.append)
     bureau.qtbot.waitUntil(lambda: bool(r), timeout=5000)
