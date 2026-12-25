@@ -15,6 +15,8 @@ l'installateur Windows de chaque version est dans les [Releases](https://github.
 - Filetage : facteurs VDI 2230 à l'arrachement des filets ; engrenages et train épicycloïdal signalent le déport nécessaire.
 - Pressions de matage affichées en MPa ; nombres écrits à la française dans les tableaux, le bloc-notes et le dossier.
 - Fichiers et exports : format d'étude versionné, export CSV des diagrammes, image SVG des graphiques.
+- Site : première visite environ deux fois plus légère ; SymPy et une grande partie de SciPy et de Plotly ne sont plus téléchargés.
+- Bureau : application plus petite d'environ un quart, graphiques redessinés plus vite, fichiers temporaires supprimés à la fermeture.
 
 ## 1.7.0 (17 novembre 2026)
 
